@@ -50,6 +50,59 @@
     .game-player-grid,.game-roster-list{grid-template-columns:minmax(0,1fr)}
     .catalog-player-name,.game-player b,.game-roster-row b{font-size:12px;line-height:1.3;overflow-wrap:break-word;word-break:normal;hyphens:none}
     .catalog-player-text,.game-player>div,.game-roster-row>span{min-width:0}
+    .game-state-badge{display:inline-flex;align-items:center;margin-top:6px;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:850;letter-spacing:.04em;background:#fbf4df;color:#7a5914}
+    .game-state-badge.is-official{background:#e4f5d5;color:#27582a}
+    .game-checklist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 18px 12px}
+    .game-check-pill{border:1px solid #e2e8dc;border-radius:10px;background:#f8faf6;padding:7px 8px;display:grid;gap:2px;text-align:center}
+    .game-check-pill small{font-size:9px;color:#6f7d6c;font-weight:750;text-transform:uppercase;letter-spacing:.05em}
+    .game-check-pill strong{font-size:12px;color:#233925;font-weight:900}
+    .game-check-pill.is-ok{border-color:#9bcd72;background:#eff8e6}
+    .game-check-pill.is-ok strong{color:#275b2b}
+    .game-check-pill.is-warn{border-color:#e8b3aa;background:#fff1ef}
+    .game-check-pill.is-warn strong{color:#8c3328}
+    .game-draft-review{margin:0 18px 16px;padding:15px;border:1px solid #cfe0c2;border-radius:14px;background:#f6faf2;display:grid;gap:10px}
+    .game-draft-review-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .game-draft-review-head h4{margin:0;color:#17321f;font-size:14px}
+    .game-draft-review-head p{margin:3px 0 0;color:#5e6f5b;font-size:11px}
+    .game-review-list{display:grid;gap:6px}
+    .game-review-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #e2e9dc;border-radius:10px;padding:8px 10px;font-size:11px}
+    .game-review-info{display:grid;gap:2px;min-width:0}
+    .game-review-info b{color:#17321f;font-size:12px;overflow-wrap:break-word}
+    .game-review-info small{color:#6f7d6c;font-size:10px}
+    .game-club-breakdown{display:flex;flex-wrap:wrap;gap:6px}
+    .game-club-chip{background:#edf4e5;color:#2f5932;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:750}
+    .game-club-chip.is-warn{background:#fff0ed;color:#8c3328}
+    .game-review-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .game-clear-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-radius:10px;background:#fff8e6;border:1px solid #ecdcae;font-size:11px;color:#634d18}
+    .game-tools-3{grid-template-columns:1fr minmax(130px,.45fr) minmax(120px,.38fr)}
+    .game-player.is-selected{border-color:#7fb354;background:#f4faed}
+    .game-player-goals{color:#5e725c!important}
+    .game-swap-preview{font-size:11px;font-weight:750;color:#2f5a32;min-height:16px}
+    .game-swap-preview[data-valid="false"]{color:#8c3328}
+    .game-small-inline{margin:0;color:#99a895;font-size:11px;line-height:1.4}
+    .game-league-detail .game-small-inline,.game-league-list .game-small-inline{color:#6b7968}
+    .game-trade-item{display:grid;gap:6px}
+    .game-trade-item small{color:#5f6f5c;font-size:10px}
+    .game-trade-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+    .game-btn-accept{background:#17321f;color:#fff}
+    .game-btn-reject{background:#fff0ed;color:#8c3328}
+    .btn-ghost{background:#eef3ea;color:#2e4a30}
+    .btn-ghost:hover{background:#e1ebda}
+    .btn-danger{background:#8c3328;color:#fff}
+    .btn-danger:hover{background:#73281f}
+    @media (max-width:640px){
+      .game-checklist{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 12px 10px}
+      .game-check-pill:last-child{grid-column:span 2}
+      .game-draft-review{margin:0 12px 14px;padding:12px}
+      .game-review-actions .btn{width:100%}
+      .game-tools-3{grid-template-columns:1fr}
+      .game-player{grid-template-columns:44px minmax(0,1fr);align-items:center}
+      .game-player button{grid-column:1 / -1;width:100%;padding:9px 10px;font-size:11px}
+      .game-trade-actions .catalog-select{flex:1 1 auto;text-align:center;padding:9px 10px;font-size:11px}
+      .catalog-player{grid-template-columns:50px minmax(0,1fr)}
+      .catalog-actions{grid-column:1 / -1;flex-direction:row}
+      .catalog-actions .catalog-select{flex:1;padding:9px 10px;font-size:11px}
+    }
   </style>
   </head>
 <body>
@@ -92,10 +145,10 @@
     <section class="catalog-section" id="catalogo">
       <div class="wrap">
         <div class="section-head"><div><div class="kicker">Serie A 2026/27</div><h2>Squadre e giocatori.</h2></div><p>Esplora il catalogo della stagione per nome o squadra.</p></div>
-        <p class="catalog-note"><strong>Catalogo consultabile.</strong> È una snapshot della Divisione Calcio a 5, non si aggiorna automaticamente: 14 squadre, 216 schede, 209 fotografie e 7 schede senza foto. I diritti d’uso delle immagini presenti non sono verificati. Le scelte personali qui sono un elenco separato e non sostituiscono la squadra fantasy della sezione Gioca.</p>
-        <div class="catalog-roster" aria-label="Rosa personale dal catalogo">
-          <div><strong>La tua rosa personale · Serie A 2026/27</strong><p id="catalogSelectionStatus" role="status" aria-live="polite">Accedi nella sezione La tua squadra per salvare le scelte.</p></div>
-          <button type="button" class="catalog-roster-toggle" id="catalogShowSelected" aria-pressed="false" disabled>Mostra le mie scelte</button>
+        <p class="catalog-note"><strong>Catalogo consultabile (non è un negozio).</strong> È una snapshot della Divisione Calcio a 5, non si aggiorna automaticamente: 14 squadre, 216 schede, 209 fotografie e 7 schede senza foto. I diritti d’uso delle immagini presenti non sono verificati. I preferiti salvati qui restano in un elenco separato (<code>catalogRosters</code>): non sono acquisti e non vengono trasferiti automaticamente nella rosa ufficiale da 10 giocatori della sezione Gioca (<code>fantasyRosters</code>).</p>
+        <div class="catalog-roster" aria-label="Preferiti personali dal catalogo">
+          <div><strong>I tuoi preferiti del catalogo · Serie A 2026/27</strong><p id="catalogSelectionStatus" role="status" aria-live="polite">Accedi nella sezione Account per salvare i tuoi preferiti nel catalogo (elenco separato dalla rosa ufficiale Fanta Futsal).</p></div>
+          <button type="button" class="catalog-roster-toggle" id="catalogShowSelected" aria-pressed="false" disabled>Mostra i miei preferiti</button>
         </div>
         <div class="catalog-tools"><input type="search" id="catalogSearch" aria-label="Cerca giocatore o squadra" placeholder="Cerca un giocatore o una squadra"><select id="catalogTeam" aria-label="Filtra per squadra"><option value="">Tutte le squadre</option></select></div>
         <div class="catalog-teams" id="catalogTeams" aria-label="Squadre Serie A"></div>
@@ -108,24 +161,40 @@
     <section class="game-section" id="fantasy-game">
       <div class="wrap">
         <div class="section-head"><div><div class="kicker">Regolamento approvato</div><h2>La tua squadra.<br>Le tue scelte.</h2></div><p>Rose e leghe sono private; i punti arrivano solo da eventi di tabellini ufficiali convalidati.</p></div>
-        <div class="game-notice"><strong>Regolamento attivo · catalogo snapshot</strong><span>14 squadre, 216 schede, 209 fotografie e 7 schede senza foto. Le immagini sono quelle presenti nella fonte: i diritti d’uso non sono ancora verificati. I dati non si aggiornano automaticamente. I punteggi derivano da eventi inseriti e convalidati da un amministratore sui tabellini ufficiali della Divisione Calcio a 5.</span></div>
+        <div class="game-notice"><strong>Regolamento attivo · rosa ufficiale separata dai preferiti</strong><span>14 squadre, 216 schede (215 calciatori distinti), 209 fotografie e 7 schede senza foto. I preferiti del catalogo non vengono mai importati automaticamente. I punteggi derivano solo da eventi ufficiali della Divisione Calcio a 5 inseriti e convalidati dall’amministratore verificato.</span></div>
         <div class="game-account"><p id="gameAccountStatus" role="status" aria-live="polite">Accedi per creare la tua squadra.</p><a class="btn" id="gameLoginLink" href="#rosa">Accedi o crea account</a><button type="button" class="game-text-button" id="verifyEmailButton" hidden>Verifica o aggiorna email</button></div>
         <div id="gameUserPanel" hidden>
           <div class="game-grid">
             <article class="game-card">
-              <div class="game-card-head"><div><h3>Costruisci la rosa</h3><p>10 giocatori · 2 portieri · 8 di movimento · massimo 3 per club</p></div><span class="game-budget" id="gameBudget">— / 100 cr</span></div>
-              <div class="game-summary" id="gameRosterSummary" role="status"></div>
+              <div class="game-card-head"><div><h3>Rosa ufficiale Fanta Futsal</h3><p>10 giocatori · 2 portieri · 8 di movimento · massimo 3 per club</p><span class="game-state-badge" id="gameRosterStateBadge">Bozza non ancora salvata</span></div><span class="game-budget" id="gameBudget">0 / 100 cr</span></div>
+              <div class="game-checklist" id="gameRosterChecklist" aria-label="Controlli regolamento rosa"></div>
+              <div class="game-summary" id="gameRosterSummary" role="status" aria-live="polite"></div>
               <div class="game-roster-list" id="gameRosterList"></div>
-              <div class="game-card-head game-picker-head"><div><h4>Catalogo giocatori</h4><p>In composizione: <span id="gameRosterProgress">0 / 10</span></p></div></div>
-              <div class="game-tools"><input type="search" id="gameSearch" aria-label="Cerca calciatore per la rosa" placeholder="Cerca nome o club"><select id="gameTeamFilter" aria-label="Filtra club"><option value="">Tutti i club</option></select></div>
+              <div class="game-draft-review" id="gameDraftReview">
+                <div class="game-draft-review-head"><div><h4>Riepilogo e salva rosa ufficiale</h4><p>Verifica ruoli, limiti per club e budget prima del salvataggio atomico in <code>fantasyRosters</code>.</p></div></div>
+                <div class="game-club-breakdown" id="gameDraftClubBreakdown"></div>
+                <div class="game-review-list" id="gameDraftReviewList"></div>
+                <p id="gameDraftReviewStatus" class="game-small-inline" style="color:#4b5f49" role="status"></p>
+                <div class="game-review-actions">
+                  <button class="btn" type="button" id="gameCommitOfficialRoster" disabled>Conferma e salva rosa ufficiale</button>
+                  <button class="btn btn-ghost" type="button" id="gameClearDraft" disabled>Svuota bozza</button>
+                </div>
+                <div class="game-clear-confirm" id="gameClearDraftConfirm" hidden>
+                  <span>Vuoi svuotare tutti i giocatori nella bozza?</span>
+                  <button class="btn btn-danger" type="button" id="gameConfirmClearDraftYes">Conferma</button>
+                  <button class="btn btn-ghost" type="button" id="gameConfirmClearDraftNo">Annulla</button>
+                </div>
+              </div>
+              <div class="game-card-head game-picker-head"><div><h4>Scegli giocatori dal catalogo</h4><p>In composizione: <span id="gameRosterProgress">0 / 10</span> · prezzo 5 base +1 ogni 3 gol 2025/26 (5–15 cr)</p></div></div>
+              <div class="game-tools game-tools-3"><input type="search" id="gameSearch" aria-label="Cerca calciatore per la rosa" placeholder="Cerca nome o club"><select id="gameTeamFilter" aria-label="Filtra club"><option value="">Tutti i club</option></select><select id="gameRoleFilter" aria-label="Filtra ruolo"><option value="">Tutti i ruoli</option><option value="POR">Portieri (POR)</option><option value="MOV">Movimento</option></select></div>
               <div class="game-player-grid" id="gamePlayerGrid"></div><button type="button" class="catalog-more" id="gameMore" hidden>Mostra altri</button>
-              <div class="game-swap" id="gameSwap" hidden><strong>Mercato · sostituzione</strong><p>Una sostituzione conta come un cambio. Sono consentite fino a 3 per giornata e prima del primo calcio d’inizio.</p><label for="gameSwapOut">Da togliere</label><select id="gameSwapOut"></select><label for="gameSwapIn">Da inserire</label><select id="gameSwapIn"></select><button class="btn" type="button" id="gameConfirmSwap">Conferma sostituzione</button><span id="gameSwapStatus" role="status"></span></div>
+              <div class="game-swap" id="gameSwap" hidden><strong>Mercato · sostituzione (1 per 1)</strong><p>Ogni sostituzione conta come 1 cambio (massimo 3 per giornata, prima del primo calcio d’inizio).</p><label for="gameSwapOut">Da togliere</label><select id="gameSwapOut"></select><label for="gameSwapIn">Da inserire</label><select id="gameSwapIn"></select><span class="game-swap-preview" id="gameSwapPreview" role="status"></span><button class="btn" type="button" id="gameConfirmSwap">Conferma sostituzione</button><span id="gameSwapStatus" role="status"></span></div>
             </article>
             <div class="game-side">
               <article class="game-card game-formation-card">
                 <div class="game-card-head"><div><h3>Formazione personale</h3><p>Schiera 1 portiere e 4 giocatori di movimento; il capitano è scelto fra i titolari.</p></div></div>
                 <div class="game-selection" id="gameStarters"></div>
-                <label class="game-label" for="gameCaptain">Capitano</label><select id="gameCaptain" disabled></select>
+                <label class="game-label" for="gameCaptain">Capitano (raddoppia solo punti positivi)</label><select id="gameCaptain" disabled></select>
                 <button class="btn game-wide" type="button" id="saveGameFormation" disabled>Salva formazione</button>
                 <p class="game-small" id="gameFormationStatus" role="status"></p>
               </article>
@@ -142,16 +211,15 @@
             <div class="game-round-panel"><div><h4>Formazione di giornata</h4><p id="gameRoundStatus">Nessuna giornata aperta.</p></div><form id="gameLineupForm" hidden><label for="gameWeekStarters">Titolari · scegli 1 portiere e 4 di movimento</label><select id="gameWeekStarters" multiple size="7" required></select><label for="gameWeekCaptain">Capitano</label><select id="gameWeekCaptain" required></select><button class="btn" id="gameSubmitLineup" type="submit">Invia formazione</button></form><p id="gameLineupFeedback" role="status"></p></div>
             <div><h4>Classifica cumulativa</h4><div class="game-standings" id="gameStandings"></div></div>
             <div class="game-correction-audit"><h4>Registro rettifiche storico</h4><div id="gameCorrectionAudit" class="game-event-admin-list"></div></div>
-            <div class="game-trades" id="gameTradeCard"><div class="game-card-head"><div><h3>Scambi tra amici</h3><p>La proposta vale solo con l’accettazione del destinatario; poi l’amministratore la regola insieme per entrambe le rose.</p></div></div><form id="gameTradeForm" class="game-form"><label>Destinatario<select id="gameTradeRecipient" required></select></label><label>Offri<select id="gameTradeGive" required></select></label><label>Richiedi<select id="gameTradeReceive" required></select></label><button class="btn" id="gameCreateTrade" type="submit">Invia proposta bilaterale</button></form><div id="gameTradeList" class="game-league-list"></div></div>
+            <div class="game-trades" id="gameTradeCard"><div class="game-card-head"><div><h3>Scambi bilaterali tra amici</h3><p>Richiedono il consenso esplicito di entrambe le parti. Quando il destinatario accetta, lo scambio si applica in modo atomico senza intervento dell’amministratore (conta come 1 cambio per entrambi, prima del calcio d’inizio).</p></div></div><form id="gameTradeForm" class="game-form"><label>Destinatario<select id="gameTradeRecipient" required></select></label><label>Offri (dalla tua rosa ufficiale)<select id="gameTradeGive" required></select></label><label>Richiedi<select id="gameTradeReceive" required></select></label><button class="btn" id="gameCreateTrade" type="submit">Invia proposta bilaterale</button></form><div id="gameTradeList" class="game-league-list"></div></div>
           </article>
           <article class="game-card game-admin" id="gameAdminPanel" hidden>
-            <div class="game-card-head"><div><h3>Gestione giornata · amministratore verificato</h3><p>Inserimento manuale. Controlla ogni evento sul tabellino ufficiale prima della pubblicazione.</p></div><span class="tag">Solo convalida ufficiale</span></div>
+            <div class="game-card-head"><div><h3>Gestione giornata · amministratore verificato</h3><p>Poteri limitati a giornate, eventi ufficiali e punteggi (e lettura rose). Nessuna modifica a utenti, crediti, rose altrui o scambi.</p></div><span class="tag">Solo convalida ufficiale</span></div>
             <form id="gameRoundAdminForm" class="game-admin-form"><label>Numero giornata<input name="round" type="number" min="1" max="40" required></label><label>Primo calcio d’inizio<input name="kickoff" type="datetime-local" required></label><button class="btn" type="submit">Apri giornata</button></form>
             <p id="gameAdminStatus" role="status"></p>
             <form id="gameEventForm" class="game-admin-form" hidden><label>Calciatore<select name="playerId" required></select></label><label>Evento<select name="type" required><option value="goal">Gol (+3)</option><option value="ownGoal">Autogol (−2)</option><option value="yellow">Ammonizione (−1)</option><option value="red">Espulsione (−3)</option></select></label><label>Tabellino ufficiale URL<input name="sourceUrl" type="url" required placeholder="https://divisionecalcioa5.it/partita/?..."></label><button class="btn btn-dark" type="submit">Aggiungi evento verificato</button></form>
             <div id="gameAdminEvents" class="game-event-admin-list"></div><button class="btn" type="button" id="finalizeMatchday" hidden>Convalida risultati e chiudi giornata</button>
-            <label for="scoreRoundId">Giornata chiusa da conteggiare (anche precedente)</label><input id="scoreRoundId" type="number" min="1" max="40" placeholder="Giornata attuale">
-            <button class="btn btn-dark" type="button" id="calculateScores">Calcola i punteggi delle leghe</button><h4 class="game-admin-trades-title">Scambi accettati da completare</h4><div id="gameAdminTrades" class="game-event-admin-list"></div>
+            <div style="padding:0 18px 14px;display:grid;gap:8px"><label class="game-label" style="margin:0" for="scoreRoundId">Giornata chiusa da conteggiare (anche precedente)</label><input id="scoreRoundId" type="number" min="1" max="40" placeholder="Giornata attuale" style="width:100%;padding:10px 11px;border:1px solid #dce5d8;border-radius:10px"><button class="btn btn-dark" type="button" id="calculateScores">Calcola i punteggi delle leghe</button></div>
             <section class="game-admin-corrections" aria-labelledby="correctionTitle">
               <h4 id="correctionTitle">Rettifiche storiche · append-only</h4>
               <p>Ogni rettifica crea un nuovo record immutabile. Una formazione corretta si usa nel calcolo solo con snapshot valido; gli score originali non vengono riscritti.</p>
@@ -219,7 +287,7 @@
           <article class="rule"><span class="rule-num">07 · LEGHE</span><strong>Private</strong><p>Inviti tramite codice, punti di giornata e classifica cumulativa.</p></article>
           <article class="rule"><span class="rule-num">08 · FONTE</span><strong>Convalida admin</strong><p>Solo tabellini ufficiali della Divisione Calcio a 5; nessun feed automatico documentato.</p></article>
         </div>
-        <div class="rules-caution"><span>ⓘ</span><span>Fonte dei gol 2025/26: <a href="https://divisionecalcioa5.it/partita/?match_id=26.5_IT.K.A.SA&season=2025-26&pid=28909&tcpg=1" target="_blank" rel="noreferrer">classifica marcatori ufficiale ↗</a>. Solo 21 associazioni univoche al catalogo sono disponibili; gli altri prezzi usano il fallback da 5 crediti. Le proposte di scambio accettate da entrambe le parti vengono regolate in modo atomico dall’amministratore verificato, prima del calcio d’inizio.</span></div>
+        <div class="rules-caution"><span>ⓘ</span><span>Fonte dei gol 2025/26: <a href="https://divisionecalcioa5.it/partita/?match_id=26.5_IT.K.A.SA&season=2025-26&pid=28909&tcpg=1" target="_blank" rel="noreferrer">classifica marcatori ufficiale ↗</a>. Solo 21 associazioni univoche al catalogo sono disponibili; gli altri prezzi usano il fallback da 5 crediti. Gli scambi vengono regolati in modo atomico solo dopo consenso esplicito di entrambe le parti, prima del primo calcio d’inizio, senza intervento dell’amministratore.</span></div>
       </div>
     </section>
 

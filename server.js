@@ -19,7 +19,9 @@ app.use((req, res, next) => {
     reqPath === '/package.json' ||
     reqPath === '/package-lock.json' ||
     reqPath === '/server.js' ||
-    reqPath === '/metadata.json'
+    reqPath === '/metadata.json' ||
+    reqPath === '/firestore.rules' ||
+    reqPath.startsWith('/tests')
   ) {
     return res.status(404).end();
   }

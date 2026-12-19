@@ -1,4 +1,5 @@
 import { firebaseConfig } from './firebase-config.js';
+import { isGoalkeeper, officialGoalsFor, playerPrice } from './game-rules.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
   collection, deleteDoc, doc, getDoc, getDocs, getFirestore, setDoc
@@ -35,16 +36,16 @@ function updateSelectionStatus() {
   if (selection.message) {
     selectionStatus.textContent = selection.message;
   } else if (selection.loading) {
-    selectionStatus.textContent = 'Caricamento delle tue scelte salvate…';
+    selectionStatus.textContent = 'Caricamento dei tuoi preferiti salvati nel catalogo…';
   } else if (!selection.uid) {
-    selectionStatus.textContent = 'Accedi nella sezione La tua squadra per salvare le scelte.';
+    selectionStatus.textContent = 'Accedi nella sezione Account per salvare i tuoi preferiti nel catalogo (elenco separato dalla rosa ufficiale Fanta Futsal).';
   } else {
     const n = selection.selected.size;
-    const starters = [...selection.selected.values()].filter(Boolean).length;
-    selectionStatus.textContent = `${n} ${n === 1 ? 'calciatore in rosa' : 'calciatori in rosa'} · ${starters} in formazione · salvati nel tuo account. Nessun budget o limite applicato.`;
+    const highlighted = [...selection.selected.values()].filter(Boolean).length;
+    selectionStatus.textContent = `${n} ${n === 1 ? 'preferito nel catalogo' : 'preferiti nel catalogo'} · ${highlighted} in evidenza · elenco separato (non sono acquisti e non entrano automaticamente nella rosa ufficiale da 10 giocatori).`;
   }
   showSelectedButton.disabled = !selection.uid || !selection.ready || selection.loading || selection.selected.size === 0;
-  showSelectedButton.textContent = onlySelected ? 'Mostra tutto il catalogo' : 'Mostra le mie scelte';
+  showSelectedButton.textContent = onlySelected ? 'Mostra tutto il catalogo' : 'Mostra i miei preferiti';
   showSelectedButton.setAttribute('aria-pressed', String(onlySelected));
 }
 
@@ -58,10 +59,10 @@ function render() {
     (!q || normalize(`${p.name} ${p.teamName}`).includes(q)) &&
     (!onlySelected || selection.selected.has(p.id))
   );
-  const viewLabel = onlySelected ? ' · le tue scelte' : '';
-  count.textContent = `${players.length} schede${viewLabel} · ${selection.selected.size} calciatori scelti · ${data.teamCount} squadre · ${data.uniquePlayerIds} giocatori distinti`;
+  const viewLabel = onlySelected ? ' · solo i tuoi preferiti' : '';
+  count.textContent = `${players.length} schede${viewLabel} · ${selection.selected.size} preferiti salvati · ${data.teamCount} squadre · ${data.uniquePlayerIds} giocatori distinti`;
   playersBox.replaceChildren();
-  if (!players.length) playersBox.append(el('p', 'catalog-empty', onlySelected ? 'Non hai ancora scelto calciatori, oppure nessuno corrisponde ai filtri.' : 'Nessun giocatore trovato.'));
+  if (!players.length) playersBox.append(el('p', 'catalog-empty', onlySelected ? 'Non hai ancora salvato preferiti nel catalogo, oppure nessuno corrisponde ai filtri.' : 'Nessun giocatore trovato.'));
   for (const p of players.slice(0, shown)) {
     const card = el('article', 'catalog-player');
     if (p.photo) {
@@ -74,28 +75,33 @@ function render() {
     } else card.append(photoPlaceholder());
     const detail = el('div', 'catalog-player-text');
     detail.append(el('div', 'catalog-player-name', p.name), el('div', 'catalog-player-team', p.teamName));
-    const info = [p.role, p.number ? `#${p.number}` : ''].filter(Boolean).join(' · ');
-    if (info) detail.append(el('div', 'catalog-player-detail', info));
+    const roleLabel = isGoalkeeper(p) ? 'POR' : (p.role && p.role !== '-' ? p.role : 'MOV');
+    const info = [roleLabel, p.number ? `#${p.number}` : ''].filter(Boolean).join(' · ');
+    const goals = officialGoalsFor(p.id);
+    const price = playerPrice(p.id);
+    const metaParts = [info, `Valore Fanta: ${price} cr`];
+    if (goals !== null) metaParts.push(`${goals} gol 25/26`);
+    detail.append(el('div', 'catalog-player-detail', metaParts.filter(Boolean).join(' · ')));
     card.append(detail);
     const selected = selection.selected.has(p.id);
     const saving = selection.saving.has(p.id);
-    const toggle = el('button', 'catalog-select', saving ? 'Salvo…' : selected ? 'Rimuovi' : 'Aggiungi');
+    const toggle = el('button', 'catalog-select', saving ? 'Salvo…' : selected ? 'Rimuovi' : 'Preferito');
     toggle.type = 'button';
     toggle.dataset.catalogPlayerId = p.id;
     toggle.setAttribute('aria-pressed', String(selected));
-    toggle.setAttribute('aria-label', `${selected ? 'Rimuovi' : 'Aggiungi'} ${p.name} ${selected ? 'dalla' : 'alla'} tua rosa personale`);
+    toggle.setAttribute('aria-label', `${selected ? 'Rimuovi' : 'Salva'} ${p.name} ${selected ? 'dai' : 'tra i'} preferiti del catalogo`);
     toggle.dataset.saving = String(saving);
     toggle.disabled = !selection.uid || !selection.ready || selection.loading || saving || !knownPlayerIds.has(p.id);
     const actions = el('div', 'catalog-actions');
     actions.append(toggle);
     if (selected) {
-      const starting = selection.selected.get(p.id);
-      const lineup = el('button', 'catalog-select catalog-lineup', starting ? 'In campo ✓' : 'Schiera');
+      const highlighted = selection.selected.get(p.id);
+      const lineup = el('button', 'catalog-select catalog-lineup', highlighted ? 'In evidenza ✓' : 'Evidenzia');
       lineup.type = 'button';
       lineup.dataset.catalogLineupId = p.id;
       lineup.disabled = !selection.uid || !selection.ready || selection.loading || saving;
-      lineup.setAttribute('aria-pressed', String(starting));
-      lineup.setAttribute('aria-label', `${starting ? 'Togli' : 'Schiera'} ${p.name} ${starting ? 'dalla' : 'nella'} formazione personale`);
+      lineup.setAttribute('aria-pressed', String(highlighted));
+      lineup.setAttribute('aria-label', `${highlighted ? 'Togli' : 'Metti'} ${p.name} ${highlighted ? 'dalla' : 'in'} evidenza nei preferiti del catalogo`);
       actions.append(lineup);
     }
     card.append(actions);
@@ -214,15 +220,15 @@ async function loadPersonalRoster(detail) {
     if (generation !== selection.generation) return;
     selection.loading = false;
     selection.message = error?.code === 'permission-denied'
-      ? 'Firestore ha negato l’accesso alla tua rosa personale; verifica le regole del progetto.'
-      : `Impossibile caricare la rosa personale: ${error?.message || 'verifica la connessione.'} Ricarica la pagina per riprovare.`;
+      ? 'Firestore ha negato l’accesso ai preferiti del catalogo; verifica le regole del progetto.'
+      : `Impossibile caricare i preferiti del catalogo: ${error?.message || 'verifica la connessione.'} Ricarica la pagina per riprovare.`;
     render();
   }
 }
 
 async function togglePersonalPlayer(id) {
   if (!selection.uid || !selection.db) {
-    selection.message = 'Accedi nella sezione La tua squadra per salvare le scelte.';
+    selection.message = 'Accedi nella sezione Account per salvare i preferiti nel catalogo.';
     render();
     return;
   }
@@ -248,7 +254,7 @@ async function togglePersonalPlayer(id) {
   } catch (error) {
     if (generation !== selection.generation) return;
     selection.message = error?.code === 'permission-denied'
-      ? 'Firestore ha negato questa modifica alla rosa personale; controlla le regole del progetto.'
+      ? 'Firestore ha negato questa modifica ai preferiti del catalogo; controlla le regole del progetto.'
       : `Modifica non salvata: ${error?.message || 'verifica la connessione e riprova.'}`;
   } finally {
     if (generation === selection.generation) {
@@ -272,7 +278,7 @@ async function togglePersonalLineup(id) {
     await setDoc(doc(db, 'catalogRosters', uid, 'players', id), {playerId: id, starter});
     if (generation === selection.generation) selection.selected.set(id, starter);
   } catch (error) {
-    if (generation === selection.generation) selection.message = `Formazione non salvata: ${error?.message || 'verifica la connessione e riprova.'}`;
+    if (generation === selection.generation) selection.message = `Evidenziazione non salvata: ${error?.message || 'verifica la connessione e riprova.'}`;
   } finally {
     if (generation === selection.generation) {
       selection.saving.delete(id);
