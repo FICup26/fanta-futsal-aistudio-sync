@@ -1,0 +1,15 @@
+{
+  "name": "fanta-futsal-autonomo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check app.js && node --check catalog.js && node --check catalog-players.js && node --check firebase-config.js && node --check game.js && node --check game-rules.js",
+    "lint": "npm run build"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

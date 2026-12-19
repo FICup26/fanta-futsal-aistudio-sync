@@ -1,0 +1,299 @@
+import { firebaseConfig } from './firebase-config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {
+  collection, deleteDoc, doc, getDoc, getDocs, getFirestore, setDoc
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const CATALOG_APP_NAME = 'fanta-futsal-catalog-public';
+const CATALOG_COLLECTION = 'catalog_futsal_2026_27_snapshots';
+const CATALOG_DOCUMENT = 'serie-a-2026-27';
+const search = document.getElementById('catalogSearch');
+const teamSelect = document.getElementById('catalogTeam');
+const teamsBox = document.getElementById('catalogTeams');
+const playersBox = document.getElementById('catalogPlayers');
+const count = document.getElementById('catalogCount');
+const more = document.getElementById('catalogMore');
+const selectionStatus = document.getElementById('catalogSelectionStatus');
+const showSelectedButton = document.getElementById('catalogShowSelected');
+const pageSize = 24;
+let data;
+let shown = pageSize;
+let onlySelected = false;
+let knownPlayerIds = new Set();
+const selection = {uid: null, db: null, selected: new Map(), saving: new Set(), loading: false, ready: false, generation: 0, message: ''};
+
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const normalize = text => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const photoPlaceholder = () => el('span', 'catalog-placeholder', 'Foto non disponibile');
+
+function updateSelectionStatus() {
+  if (selection.message) {
+    selectionStatus.textContent = selection.message;
+  } else if (selection.loading) {
+    selectionStatus.textContent = 'Caricamento delle tue scelte salvate…';
+  } else if (!selection.uid) {
+    selectionStatus.textContent = 'Accedi nella sezione La tua squadra per salvare le scelte.';
+  } else {
+    const n = selection.selected.size;
+    const starters = [...selection.selected.values()].filter(Boolean).length;
+    selectionStatus.textContent = `${n} ${n === 1 ? 'calciatore in rosa' : 'calciatori in rosa'} · ${starters} in formazione · salvati nel tuo account. Nessun budget o limite applicato.`;
+  }
+  showSelectedButton.disabled = !selection.uid || !selection.ready || selection.loading || selection.selected.size === 0;
+  showSelectedButton.textContent = onlySelected ? 'Mostra tutto il catalogo' : 'Mostra le mie scelte';
+  showSelectedButton.setAttribute('aria-pressed', String(onlySelected));
+}
+
+function render() {
+  if (!data) return;
+  updateSelectionStatus();
+  const q = normalize(search.value.trim());
+  const team = teamSelect.value;
+  const players = data.teams.flatMap(t => t.players).filter(p =>
+    (!team || p.teamId === team) &&
+    (!q || normalize(`${p.name} ${p.teamName}`).includes(q)) &&
+    (!onlySelected || selection.selected.has(p.id))
+  );
+  const viewLabel = onlySelected ? ' · le tue scelte' : '';
+  count.textContent = `${players.length} schede${viewLabel} · ${selection.selected.size} calciatori scelti · ${data.teamCount} squadre · ${data.uniquePlayerIds} giocatori distinti`;
+  playersBox.replaceChildren();
+  if (!players.length) playersBox.append(el('p', 'catalog-empty', onlySelected ? 'Non hai ancora scelto calciatori, oppure nessuno corrisponde ai filtri.' : 'Nessun giocatore trovato.'));
+  for (const p of players.slice(0, shown)) {
+    const card = el('article', 'catalog-player');
+    if (p.photo) {
+      const image = el('img', 'catalog-photo');
+      image.src = p.photo;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.addEventListener('error', () => image.replaceWith(photoPlaceholder()), {once:true});
+      card.append(image);
+    } else card.append(photoPlaceholder());
+    const detail = el('div', 'catalog-player-text');
+    detail.append(el('div', 'catalog-player-name', p.name), el('div', 'catalog-player-team', p.teamName));
+    const info = [p.role, p.number ? `#${p.number}` : ''].filter(Boolean).join(' · ');
+    if (info) detail.append(el('div', 'catalog-player-detail', info));
+    card.append(detail);
+    const selected = selection.selected.has(p.id);
+    const saving = selection.saving.has(p.id);
+    const toggle = el('button', 'catalog-select', saving ? 'Salvo…' : selected ? 'Rimuovi' : 'Aggiungi');
+    toggle.type = 'button';
+    toggle.dataset.catalogPlayerId = p.id;
+    toggle.setAttribute('aria-pressed', String(selected));
+    toggle.setAttribute('aria-label', `${selected ? 'Rimuovi' : 'Aggiungi'} ${p.name} ${selected ? 'dalla' : 'alla'} tua rosa personale`);
+    toggle.dataset.saving = String(saving);
+    toggle.disabled = !selection.uid || !selection.ready || selection.loading || saving || !knownPlayerIds.has(p.id);
+    const actions = el('div', 'catalog-actions');
+    actions.append(toggle);
+    if (selected) {
+      const starting = selection.selected.get(p.id);
+      const lineup = el('button', 'catalog-select catalog-lineup', starting ? 'In campo ✓' : 'Schiera');
+      lineup.type = 'button';
+      lineup.dataset.catalogLineupId = p.id;
+      lineup.disabled = !selection.uid || !selection.ready || selection.loading || saving;
+      lineup.setAttribute('aria-pressed', String(starting));
+      lineup.setAttribute('aria-label', `${starting ? 'Togli' : 'Schiera'} ${p.name} ${starting ? 'dalla' : 'nella'} formazione personale`);
+      actions.append(lineup);
+    }
+    card.append(actions);
+    playersBox.append(card);
+  }
+  more.hidden = shown >= players.length;
+  more.textContent = `Mostra altri (${Math.min(pageSize, Math.max(players.length - shown, 0))})`;
+  teamsBox.querySelectorAll('button').forEach(button => {
+    const active = button.dataset.teamId === team;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function validateCatalog(catalog) {
+  if (!catalog || !Array.isArray(catalog.teams) || !catalog.teams.every(team =>
+    team && typeof team.id === 'string' && typeof team.name === 'string' && Array.isArray(team.players) && team.players.every(player =>
+      player && typeof player.id === 'string' && typeof player.name === 'string' && typeof player.teamName === 'string' && typeof player.teamId === 'string'
+    )
+  )) {
+    throw new Error('Il campo payload non contiene il formato previsto per il catalogo Serie A 2026/27.');
+  }
+}
+
+function showCatalogError(error) {
+  console.error('Errore caricamento catalogo Firestore:', error);
+  const code = error?.code || '';
+  let message = 'Impossibile caricare il catalogo da Firestore. Verifica connessione e configurazione e riprova.';
+  if (code === 'permission-denied') message = 'Firestore ha negato la lettura pubblica del documento catalogo. Verifica le regole di lettura.';
+  else if (code === 'unavailable' || code === 'network-request-failed') message = 'Firestore non è raggiungibile. Verifica la connessione e riprova.';
+  else if (error?.message) message = `Errore Firestore/catalogo: ${error.message}`;
+  count.setAttribute('role', 'alert');
+  count.setAttribute('aria-live', 'assertive');
+  count.textContent = message;
+  playersBox.replaceChildren();
+  teamsBox.replaceChildren();
+  more.hidden = true;
+}
+
+async function loadCatalog() {
+  try {
+    const configReady = firebaseConfig.projectId === 'fanta-futsal-autonomo' &&
+      Object.values(firebaseConfig).every(value => typeof value === 'string' && value.trim() && !value.startsWith('INSERIRE_'));
+    if (!configReady) throw new Error('Configurazione Firebase non valida: controlla firebase-config.js.');
+
+    // App nominata e Firestore dedicato: non condivide l'app predefinita usata da app.js.
+    const catalogApp = initializeApp(firebaseConfig, CATALOG_APP_NAME);
+    const catalogDb = getFirestore(catalogApp);
+    const snapshot = await getDoc(doc(catalogDb, CATALOG_COLLECTION, CATALOG_DOCUMENT));
+    if (!snapshot.exists()) throw new Error(`Documento Firestore mancante: ${CATALOG_COLLECTION}/${CATALOG_DOCUMENT}.`);
+
+    const payload = snapshot.data().payload;
+    if (typeof payload !== 'string') throw new Error('Il documento Firestore non contiene un campo stringa payload.');
+    const catalog = JSON.parse(payload);
+    validateCatalog(catalog);
+    data = catalog;
+    knownPlayerIds = new Set(data.teams.flatMap(t => t.players.map(p => p.id)));
+
+    for (const team of data.teams) {
+      const option = document.createElement('option');
+      option.value = team.id;
+      option.textContent = team.name;
+      teamSelect.append(option);
+
+      const button = el('button', 'catalog-team');
+      button.type = 'button';
+      button.dataset.teamId = team.id;
+      button.setAttribute('aria-label', `Filtra ${team.name}`);
+      if (team.logo) {
+        const logo = document.createElement('img');
+        logo.src = team.logo;
+        logo.alt = '';
+        logo.loading = 'lazy';
+        button.append(logo);
+      }
+      button.append(el('span', '', team.name));
+      button.addEventListener('click', () => {
+        teamSelect.value = teamSelect.value === team.id ? '' : team.id;
+        shown = pageSize;
+        render();
+      });
+      teamsBox.append(button);
+    }
+    render();
+  } catch (error) {
+    showCatalogError(error);
+  }
+}
+
+async function loadPersonalRoster(detail) {
+  const generation = ++selection.generation;
+  selection.uid = detail?.uid || null;
+  selection.db = detail?.db || null;
+  selection.selected = new Map();
+  selection.saving = new Set();
+  selection.message = '';
+  selection.ready = false;
+  selection.loading = Boolean(selection.uid && selection.db);
+  if (!selection.uid) {
+    selection.loading = false;
+    if (onlySelected) onlySelected = false;
+    render();
+    return;
+  }
+  render();
+  try {
+    const ref = collection(selection.db, 'catalogRosters', selection.uid, 'players');
+    const snapshots = await getDocs(ref);
+    if (generation !== selection.generation) return;
+    selection.selected = new Map(snapshots.docs.map(snapshot => [snapshot.id, snapshot.data().starter === true]));
+    selection.loading = false;
+    selection.ready = true;
+    selection.message = '';
+    render();
+  } catch (error) {
+    if (generation !== selection.generation) return;
+    selection.loading = false;
+    selection.message = error?.code === 'permission-denied'
+      ? 'Firestore ha negato l’accesso alla tua rosa personale; verifica le regole del progetto.'
+      : `Impossibile caricare la rosa personale: ${error?.message || 'verifica la connessione.'} Ricarica la pagina per riprovare.`;
+    render();
+  }
+}
+
+async function togglePersonalPlayer(id) {
+  if (!selection.uid || !selection.db) {
+    selection.message = 'Accedi nella sezione La tua squadra per salvare le scelte.';
+    render();
+    return;
+  }
+  if (!selection.ready || !knownPlayerIds.has(id) || selection.saving.has(id)) return;
+  const generation = selection.generation;
+  const uid = selection.uid;
+  const db = selection.db;
+  const wasSelected = selection.selected.has(id);
+  selection.saving.add(id);
+  selection.message = '';
+  render();
+  try {
+    const ref = doc(db, 'catalogRosters', uid, 'players', id);
+    if (wasSelected) await deleteDoc(ref);
+    else await setDoc(ref, {playerId: id, starter: false});
+    if (generation !== selection.generation) return;
+    if (wasSelected) {
+      selection.selected.delete(id);
+      if (!selection.selected.size) onlySelected = false;
+    }
+    else selection.selected.set(id, false);
+    selection.message = '';
+  } catch (error) {
+    if (generation !== selection.generation) return;
+    selection.message = error?.code === 'permission-denied'
+      ? 'Firestore ha negato questa modifica alla rosa personale; controlla le regole del progetto.'
+      : `Modifica non salvata: ${error?.message || 'verifica la connessione e riprova.'}`;
+  } finally {
+    if (generation === selection.generation) {
+      selection.saving.delete(id);
+      render();
+    }
+  }
+}
+
+
+async function togglePersonalLineup(id) {
+  if (!selection.uid || !selection.db || !selection.ready || !selection.selected.has(id) || selection.saving.has(id)) return;
+  const generation = selection.generation;
+  const uid = selection.uid;
+  const db = selection.db;
+  const starter = !selection.selected.get(id);
+  selection.saving.add(id);
+  selection.message = '';
+  render();
+  try {
+    await setDoc(doc(db, 'catalogRosters', uid, 'players', id), {playerId: id, starter});
+    if (generation === selection.generation) selection.selected.set(id, starter);
+  } catch (error) {
+    if (generation === selection.generation) selection.message = `Formazione non salvata: ${error?.message || 'verifica la connessione e riprova.'}`;
+  } finally {
+    if (generation === selection.generation) {
+      selection.saving.delete(id);
+      render();
+    }
+  }
+}
+
+search.addEventListener('input', () => { shown = pageSize; render(); });
+teamSelect.addEventListener('change', () => { shown = pageSize; render(); });
+more.addEventListener('click', () => { shown += pageSize; render(); });
+showSelectedButton.addEventListener('click', () => {
+  onlySelected = !onlySelected;
+  shown = pageSize;
+  render();
+});
+playersBox.addEventListener('click', event => {
+  const button = event.target.closest('button[data-catalog-player-id]');
+  if (button) void togglePersonalPlayer(button.dataset.catalogPlayerId);
+  const lineup = event.target.closest('button[data-catalog-lineup-id]');
+  if (lineup) void togglePersonalLineup(lineup.dataset.catalogLineupId);
+});
+window.addEventListener('futsal-auth-state', event => void loadPersonalRoster(event.detail));
+void loadCatalog();
