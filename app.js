@@ -4,7 +4,7 @@ import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut, onAuthStateChanged, updateProfile, sendEmailVerification, reload
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { initializeFirestore } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 let auth = null;
 let db = null;
@@ -137,7 +137,7 @@ if (!configReady) {
   try {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
-    db = getFirestore(app);
+    db = initializeFirestore(app, {experimentalForceLongPolling: true});
     onAuthStateChanged(auth, user => {
       showAuthError('');
       // Contratto mantenuto per game.js e catalog.js.
@@ -190,3 +190,40 @@ window.addEventListener('focus', refreshAdminAuthState);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshAdminAuthState();
 });
+
+const mobileNavToggle = byId('mobileNavToggle');
+const mobileNavMenu = byId('mobileNavMenu');
+if (mobileNavToggle && mobileNavMenu) {
+  const closeMobileNav = (restoreFocus = false) => {
+    if (mobileNavMenu.hidden) return;
+    mobileNavMenu.hidden = true;
+    mobileNavToggle.setAttribute('aria-expanded', 'false');
+    mobileNavToggle.setAttribute('aria-label', 'Apri menu di navigazione');
+    if (restoreFocus) mobileNavToggle.focus();
+  };
+  const openMobileNav = () => {
+    mobileNavMenu.hidden = false;
+    mobileNavToggle.setAttribute('aria-expanded', 'true');
+    mobileNavToggle.setAttribute('aria-label', 'Chiudi menu di navigazione');
+  };
+  mobileNavToggle.addEventListener('click', event => {
+    event.stopPropagation();
+    if (mobileNavMenu.hidden) openMobileNav();
+    else closeMobileNav(false);
+  });
+  mobileNavMenu.addEventListener('click', event => {
+    if (event.target.closest('a')) closeMobileNav(false);
+  });
+  document.addEventListener('click', event => {
+    if (!mobileNavMenu.hidden && !mobileNavMenu.contains(event.target) && !mobileNavToggle.contains(event.target)) {
+      closeMobileNav(false);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !mobileNavMenu.hidden) closeMobileNav(true);
+  });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 640) closeMobileNav(false);
+  });
+}
+

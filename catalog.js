@@ -1,11 +1,9 @@
 import { firebaseConfig } from './firebase-config.js';
 import { isGoalkeeper, officialGoalsFor, playerPrice } from './game-rules.js';
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, getFirestore, setDoc
+  collection, deleteDoc, doc, getDocs, setDoc
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-const CATALOG_APP_NAME = 'fanta-futsal-catalog-public';
 const CATALOG_COLLECTION = 'catalog_futsal_2026_27_snapshots';
 const CATALOG_DOCUMENT = 'serie-a-2026-27';
 const search = document.getElementById('catalogSearch');
@@ -141,20 +139,55 @@ function showCatalogError(error) {
   more.hidden = true;
 }
 
+async function fetchPublicCatalogPayload() {
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/(default)/documents/${encodeURIComponent(CATALOG_COLLECTION)}/${encodeURIComponent(CATALOG_DOCUMENT)}`;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {Accept: 'application/json'},
+      signal: controller.signal
+    });
+    if (response.status === 403) {
+      const err = new Error('Firestore ha negato la lettura pubblica del documento catalogo.');
+      err.code = 'permission-denied';
+      throw err;
+    }
+    if (response.status === 404) {
+      throw new Error(`Documento Firestore mancante: ${CATALOG_COLLECTION}/${CATALOG_DOCUMENT}.`);
+    }
+    if (!response.ok) {
+      const err = new Error(`Risposta Firestore non valida (HTTP ${response.status}).`);
+      err.code = response.status >= 500 ? 'unavailable' : '';
+      throw err;
+    }
+    const json = await response.json();
+    const payload = json?.fields?.payload?.stringValue;
+    if (typeof payload !== 'string') {
+      throw new Error('Il documento Firestore non contiene un campo stringa payload.');
+    }
+    return payload;
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      const err = new Error('Timeout durante il caricamento del catalogo da Firestore.');
+      err.code = 'unavailable';
+      throw err;
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
 async function loadCatalog() {
   try {
     const configReady = firebaseConfig.projectId === 'fanta-futsal-autonomo' &&
       Object.values(firebaseConfig).every(value => typeof value === 'string' && value.trim() && !value.startsWith('INSERIRE_'));
     if (!configReady) throw new Error('Configurazione Firebase non valida: controlla firebase-config.js.');
 
-    // App nominata e Firestore dedicato: non condivide l'app predefinita usata da app.js.
-    const catalogApp = initializeApp(firebaseConfig, CATALOG_APP_NAME);
-    const catalogDb = getFirestore(catalogApp);
-    const snapshot = await getDoc(doc(catalogDb, CATALOG_COLLECTION, CATALOG_DOCUMENT));
-    if (!snapshot.exists()) throw new Error(`Documento Firestore mancante: ${CATALOG_COLLECTION}/${CATALOG_DOCUMENT}.`);
-
-    const payload = snapshot.data().payload;
-    if (typeof payload !== 'string') throw new Error('Il documento Firestore non contiene un campo stringa payload.');
+    // Lettura REST del solo documento pubblico catalogo: evita una seconda connessione WebChannel dedicata.
+    const payload = await fetchPublicCatalogPayload();
     const catalog = JSON.parse(payload);
     validateCatalog(catalog);
     data = catalog;

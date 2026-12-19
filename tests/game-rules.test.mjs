@@ -269,3 +269,103 @@ test('Security invariants: rules scope admin strictly and prohibit admin trade s
   // Ensure no unsafe DOM/dialog APIs introduced
   assert.doesNotMatch(gameText, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
 });
+
+test('Per-league role isolation invariants in firestore.rules', () => {
+  const rulesText = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+
+  // Helper definitions scoped to leagueId
+  assert.match(rulesText, /function isLeagueOwner\(leagueId\)/);
+  assert.match(rulesText, /function isLeagueAdmin\(leagueId\)/);
+  assert.match(rulesText, /get\(memberPath\)\.data\.get\('role', 'member'\) == 'admin'/);
+
+  // League update limited to owner with immutable ownerUid & createdAt
+  assert.match(rulesText, /allow update: if isLeagueOwner\(leagueId\)/);
+  assert.match(rulesText, /request\.resource\.data\.ownerUid == resource\.data\.ownerUid/);
+
+  // Anti-escalation on member join & no self-demotion/self-removal
+  assert.match(rulesText, /request\.resource\.data\.get\('role', 'owner'\) == 'owner'/);
+  assert.match(rulesText, /request\.resource\.data\.get\('role', 'member'\) == 'member'/);
+  assert.match(rulesText, /memberUid != request\.auth\.uid/);
+  assert.match(rulesText, /request\.resource\.data\.role in \['member', 'admin'\]/);
+
+  // Append-only adminLogs with verified actorEmail
+  assert.match(rulesText, /match \/adminLogs\/\{logId\}/);
+  assert.match(rulesText, /allow read: if isLeagueAdmin\(leagueId\) \|\| isVerifiedAdmin\(\);/);
+  assert.match(rulesText, /request\.resource\.data\.actorEmail == request\.auth\.token\.email/);
+  assert.match(rulesText, /request\.resource\.data\.action in \['rename_league', 'rotate_invite', 'promote_admin', 'demote_admin', 'remove_member'\]/);
+
+  // Invite creation restricted to league owner; deletion allowed only when rotating away
+  assert.match(rulesText, /getAfter\(\/databases\/\$\(database\)\/documents\/fantasyLeagues\/\$\(request\.resource\.data\.leagueId\)\)\.data\.ownerUid == request\.auth\.uid/);
+  assert.match(rulesText, /getAfter\(\/databases\/\$\(database\)\/documents\/fantasyLeagues\/\$\(resource\.data\.leagueId\)\)\.data\.inviteCode != code/);
+
+  // Atomic user-league index cleanup on member removal
+  assert.match(rulesText, /!existsAfter\(\/databases\/\$\(database\)\/documents\/fantasyLeagues\/\$\(leagueId\)\/members\/\$\(uid\)\)/);
+
+  // Lineups readable by league admin only inside their own league
+  assert.match(rulesText, /allow read: if isVerifiedAdmin\(\) \|\| isLeagueAdmin\(leagueId\)/);
+
+  // Global rounds/events remain strictly restricted to global verified admin
+  assert.match(rulesText, /match \/fantasyRounds\/\{roundId\}[\s\S]*allow create: if isVerifiedAdmin\(\)/);
+  assert.match(rulesText, /match \/events\/\{eventId\}[\s\S]*allow create: if isVerifiedAdmin\(\)/);
+});
+
+test('Hero logo, stronger tilt, and accessible mobile hamburger menu invariants', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+
+  assert.ok(indexText.includes('https://i.ibb.co/k2sp4kSR/image-de89ce2f.png'), 'New hero logo URL must be present');
+  assert.ok(!indexText.includes('https://i.ibb.co/h1YnBGyB/image-de89ce2f.jpg'), 'Old hero logo URL must be replaced');
+  assert.match(indexText, /transform:\s*rotate\(6deg\)/);
+  assert.match(indexText, /transform:\s*rotate\(-6deg\)/);
+
+  assert.match(indexText, /id="mobileNavToggle"/);
+  assert.match(indexText, /aria-controls="mobileNavMenu"/);
+  assert.match(indexText, /aria-expanded="false"/);
+  assert.match(indexText, /id="mobileNavMenu"[^>]*hidden/);
+  assert.match(appText, /key === 'Escape'/);
+  assert.match(appText, /mobileNavToggle\.focus\(\)/);
+  assert.doesNotMatch(appText, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
+});
+
+test('League join fix, matches/corrections rules, WhatsApp invites, and futsal pitch invariants', () => {
+  const rulesText = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+
+  // members: self-get allowed for joinLeague; list strictly limited to league members / global admin
+  assert.match(rulesText, /allow get: if isOwner\(memberUid\) \|\| isLeagueMember\(leagueId\) \|\| isVerifiedAdmin\(\);/);
+  assert.match(rulesText, /allow list: if isLeagueMember\(leagueId\) \|\| isVerifiedAdmin\(\);/);
+
+  // fantasyInvites: optional non-sensitive leagueName, owner-only update
+  assert.match(rulesText, /'leagueName'/);
+  assert.match(rulesText, /allow update: if isLeagueOwner\(resource\.data\.leagueId\)/);
+
+  // matches & corrections strictly limited to global verified admin and marked manualEntry == true
+  assert.match(rulesText, /match \/matches\/\{matchId\}/);
+  assert.match(rulesText, /request\.resource\.data\.manualEntry == true/);
+  assert.match(rulesText, /match \/corrections\/\{corrId\}/);
+
+  // WhatsApp sharing & ?invite= auto-fill without personal data
+  assert.match(indexText, /id="shareLeagueWhatsapp"/);
+  assert.match(indexText, /id="copyLeagueInviteMessage"/);
+  assert.match(indexText, /id="invitePreviewBanner"/);
+  assert.match(gameText, /https:\/\/wa\.me\/\?text=/);
+  assert.match(gameText, /params\.get\('invite'\)/);
+  assert.match(gameText, /url\.searchParams\.set\('invite', code\)/);
+
+  // Partite e risultati & honest rating/feed disclosure
+  assert.match(indexText, /id="partite"/);
+  assert.match(indexText, /Voto non disponibile/);
+  assert.match(indexText, /nessun feed automatico/i);
+
+  // Futsal pitch lineup selector + accessible list mode
+  assert.match(indexText, /id="futsalPitch"/);
+  assert.match(indexText, /id="pitchBenchList"/);
+  assert.match(indexText, /id="lineupModePitchBtn"/);
+  assert.match(indexText, /id="lineupModeListBtn"/);
+  assert.match(indexText, /id="pitchAccessibleChecklist"/);
+  assert.match(indexText, /id="gameLeagueMemberLineups"/);
+  assert.doesNotMatch(gameText, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
+});
+
+
