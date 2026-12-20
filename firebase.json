@@ -1,0 +1,26 @@
+{
+  "hosting": {
+    "target": "production",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      "**/.*",
+      "**/node_modules/**",
+      "android-apk/**",
+      "server.js",
+      "package.json",
+      "package-lock.json",
+      "bun.lock",
+      "*.py",
+      "firestore.rules",
+      "tests/**",
+      "README.md",
+      "metadata.json",
+      "*.backup",
+      "*.jks",
+      "*.keystore",
+      "*.env*"
+    ]
+  }
+}

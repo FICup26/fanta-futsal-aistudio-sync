@@ -1,0 +1,13 @@
+{
+  "projects": {},
+  "targets": {
+    "fanta-futsal-autonomo": {
+      "hosting": {
+        "production": [
+          "fantafutsal"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
