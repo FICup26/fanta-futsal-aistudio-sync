@@ -20,7 +20,12 @@
       "*.backup",
       "*.jks",
       "*.keystore",
-      "*.env*"
+      "*.env*",
+      "Firestore.rules",
+      "backups/**",
+      "fanta-futsal-icona-aggiornata.zip",
+      "SHA256SUMS_ORIGINAL.txt",
+      "SHA256SUMS_MODIFIED.txt"
     ]
   }
 }

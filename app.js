@@ -403,31 +403,104 @@ window.addEventListener('futsal-request-view', event => {
 
 setActiveView(resolveInitialView(), {updateHash: false, scrollTop: false});
 
-// --- PWA: registrazione service worker sicura, installazione e stato offline ---
-const pwaInstallBtn = byId('pwaInstallBtn');
-const pwaMenuInstallBtn = byId('pwaMenuInstallBtn');
+// --- PWA: registrazione service worker sicura, flusso installazione unificato e stato offline ---
+const pwaInstallButtons = [...document.querySelectorAll('[data-pwa-install]')];
+const pwaStatusNodes = [...document.querySelectorAll('[data-pwa-status]')];
 const pwaIosGuide = byId('pwaIosGuide');
+const pwaIosGuideTitle = byId('pwaIosGuideTitle');
+const pwaInstallGuideIntro = byId('pwaInstallGuideIntro');
+const pwaInstallGuideSteps = byId('pwaInstallGuideSteps');
+const pwaInstallGuideNote = byId('pwaInstallGuideNote');
 const pwaIosGuideClose = byId('pwaIosGuideClose');
 const offlineBanner = byId('offlineBanner');
 
-let deferredInstallPrompt = null;
+let deferredInstallPrompt = window.__ficupDeferredInstallPrompt || null;
+let appInstalledEventSeen = window.__ficupAppInstalled === true;
+let lastPromptOutcome = '';
 const standaloneMedia = typeof window.matchMedia === 'function'
   ? window.matchMedia('(display-mode: standalone)')
   : null;
 const isStandaloneMode = () =>
+  appInstalledEventSeen ||
   Boolean(standaloneMedia?.matches) ||
   window.navigator.standalone === true;
-const isIOSDevice = /iphone|ipad|ipod/.test((window.navigator.userAgent || '').toLowerCase()) ||
+const userAgentLower = (window.navigator.userAgent || '').toLowerCase();
+const isIOSDevice = /iphone|ipad|ipod/.test(userAgentLower) ||
   (window.navigator.platform === 'MacIntel' && (window.navigator.maxTouchPoints || 0) > 1);
+const isAndroidDevice = /android/.test(userAgentLower);
+
+function renderInstallGuide() {
+  if (!pwaInstallGuideSteps) return;
+  let title = 'Installa Fanta Futsal';
+  let intro = 'Segui questi passaggi nel tuo browser per installare la versione ufficiale aggiornata:';
+  let steps = [
+    'Cerca l’icona di installazione nella barra degli indirizzi oppure apri il menu del browser.',
+    'Seleziona «Installa Fanta Futsal» o «Aggiungi al Dock / schermata Home».',
+    'Avvia l’app dalla nuova icona per aprirla a schermo intero.'
+  ];
+  let note = 'Se avevi già salvato una vecchia icona o un’app precedente, rimuovila e reinstalla da questo indirizzo.';
+
+  if (isIOSDevice) {
+    title = 'Installa Fanta Futsal su iPhone o iPad';
+    intro = 'Su Safari iOS l’installazione si completa dal menu Condividi:';
+    steps = [
+      'Tocca il pulsante Condividi nella barra di Safari.',
+      'Scorri l’elenco e scegli «Aggiungi alla schermata Home».',
+      'Conferma con «Aggiungi» e apri l’app dalla nuova icona.'
+    ];
+  } else if (isAndroidDevice) {
+    title = 'Installa Fanta Futsal su Android';
+    intro = 'Il prompt automatico non è disponibile in questo momento: puoi installare subito la versione ufficiale dal menu del browser.';
+    steps = [
+      'Tocca il menu del browser (tre puntini ⋮ in alto a destra su Chrome).',
+      'Scegli «Installa app» oppure «Aggiungi a schermata Home».',
+      'Conferma l’installazione e apri l’app dalla nuova icona.'
+    ];
+    note = 'Rimuovi eventuali icone o versioni precedenti collegate a vecchi indirizzi per avere sempre l’ultima versione.';
+  }
+
+  if (pwaIosGuideTitle) pwaIosGuideTitle.textContent = title;
+  if (pwaInstallGuideIntro) pwaInstallGuideIntro.textContent = intro;
+  if (pwaInstallGuideNote) pwaInstallGuideNote.textContent = note;
+
+  while (pwaInstallGuideSteps.firstChild) {
+    pwaInstallGuideSteps.removeChild(pwaInstallGuideSteps.firstChild);
+  }
+  for (const text of steps) {
+    const item = document.createElement('li');
+    item.textContent = text;
+    pwaInstallGuideSteps.appendChild(item);
+  }
+}
 
 function updatePwaInstallControls() {
   const standalone = isStandaloneMode();
   document.documentElement.dataset.standalone = standalone ? 'true' : 'false';
-  const canShow = !standalone && (Boolean(deferredInstallPrompt) || isIOSDevice);
-  for (const btn of [pwaInstallBtn, pwaMenuInstallBtn]) {
-    if (!btn) continue;
-    btn.hidden = !canShow;
-    btn.textContent = isIOSDevice && !deferredInstallPrompt ? 'Installa su iPhone' : 'Installa app';
+
+  const statusMessage = standalone
+    ? 'App installata su questo dispositivo. Apri Fanta Futsal direttamente dall’icona nella schermata Home.'
+    : deferredInstallPrompt
+      ? 'Versione ufficiale pronta: premi «Installa app» per aggiungerla alla schermata Home con la nuova icona.'
+      : lastPromptOutcome === 'accepted'
+        ? 'Installazione confermata: in attesa del completamento da parte del browser.'
+        : lastPromptOutcome === 'dismissed'
+          ? 'Installazione annullata. Puoi riprovare quando il browser renderà di nuovo disponibile il prompt oppure installare dal menu del browser.'
+          : 'Aggiungi Fanta Futsal alla schermata Home: premi «Installa app» per avviare l’installazione o vedere le istruzioni del tuo browser.';
+
+  for (const btn of pwaInstallButtons) {
+    btn.hidden = false;
+    btn.disabled = standalone;
+    btn.classList.toggle('is-installed', standalone);
+    if (standalone) {
+      btn.setAttribute('aria-disabled', 'true');
+      btn.textContent = 'App installata';
+    } else {
+      btn.removeAttribute('aria-disabled');
+      btn.textContent = 'Installa app';
+    }
+  }
+  for (const node of pwaStatusNodes) {
+    node.textContent = statusMessage;
   }
 }
 
@@ -437,42 +510,68 @@ async function handlePwaInstallClick() {
     return;
   }
   if (deferredInstallPrompt) {
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    window.__ficupDeferredInstallPrompt = null;
     try {
-      await deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice?.outcome === 'accepted') deferredInstallPrompt = null;
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      lastPromptOutcome = choice?.outcome === 'accepted' ? 'accepted' : choice?.outcome === 'dismissed' ? 'dismissed' : '';
     } catch {
-      deferredInstallPrompt = null;
+      lastPromptOutcome = '';
+      // Se il prompt nativo non può essere completato, mostra la guida browser.
+      renderInstallGuide();
+      if (pwaIosGuide) pwaIosGuide.hidden = false;
     }
     updatePwaInstallControls();
     return;
   }
-  if (isIOSDevice && pwaIosGuide) {
-    pwaIosGuide.hidden = false;
-  }
+  renderInstallGuide();
+  if (pwaIosGuide) pwaIosGuide.hidden = false;
 }
 
-for (const btn of [pwaInstallBtn, pwaMenuInstallBtn]) {
-  if (btn) btn.addEventListener('click', () => { void handlePwaInstallClick(); });
+for (const btn of pwaInstallButtons) {
+  btn.addEventListener('click', () => { void handlePwaInstallClick(); });
 }
 if (pwaIosGuideClose && pwaIosGuide) {
   pwaIosGuideClose.addEventListener('click', () => { pwaIosGuide.hidden = true; });
   pwaIosGuide.addEventListener('click', event => {
     if (event.target === pwaIosGuide) pwaIosGuide.hidden = true;
   });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !pwaIosGuide.hidden) pwaIosGuide.hidden = true;
+  });
 }
+
+const syncDeferredPrompt = () => {
+  if (window.__ficupDeferredInstallPrompt) {
+    deferredInstallPrompt = window.__ficupDeferredInstallPrompt;
+    lastPromptOutcome = '';
+  }
+  updatePwaInstallControls();
+};
+
+const syncAppInstalled = () => {
+  appInstalledEventSeen = true;
+  deferredInstallPrompt = null;
+  window.__ficupDeferredInstallPrompt = null;
+  lastPromptOutcome = 'accepted';
+  if (pwaIosGuide) pwaIosGuide.hidden = true;
+  updatePwaInstallControls();
+};
+
+window.addEventListener('ficup-install-prompt-ready', syncDeferredPrompt);
+window.addEventListener('ficup-app-installed', syncAppInstalled);
 
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
+  window.__ficupDeferredInstallPrompt = event;
   deferredInstallPrompt = event;
+  lastPromptOutcome = '';
   updatePwaInstallControls();
 });
 
-window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
-  if (pwaIosGuide) pwaIosGuide.hidden = true;
-  updatePwaInstallControls();
-});
+window.addEventListener('appinstalled', syncAppInstalled);
 
 if (standaloneMedia?.addEventListener) {
   standaloneMedia.addEventListener('change', updatePwaInstallControls);
@@ -489,57 +588,18 @@ if (offlineBanner) {
 
 updatePwaInstallControls();
 
-// --- Sezione "Scarica l'app Android": collegamento diretto all'asset APK della Release v1.0.0 ---
-const ANDROID_APK_URL = 'https://github.com/FICup26/fanta-futsal-aistudio-sync/releases/download/v1.0.0/FantaFutsal-Release.apk';
-const androidApkStatus = byId('androidApkStatus');
-const androidApkDownloadLink = byId('androidApkDownloadLink');
-const heroAndroidApkLink = byId('heroAndroidApkLink');
-
-function getValidatedApkUrl(rawUrl) {
-  if (typeof rawUrl !== 'string') return '';
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return '';
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:') return '';
-    if (parsed.username || parsed.password) return '';
-    if (!parsed.hostname || parsed.hostname.endsWith('.example') || parsed.hostname === 'example.com') return '';
-    if (!parsed.pathname.toLowerCase().endsWith('.apk')) return '';
-    return parsed.href;
-  } catch {
-    return '';
-  }
-}
-
-function updateAndroidDownloadControl() {
-  const validUrl = getValidatedApkUrl(ANDROID_APK_URL);
-  for (const link of [heroAndroidApkLink, androidApkDownloadLink]) {
-    if (!link) continue;
-    if (validUrl) {
-      link.href = validUrl;
-      link.setAttribute('download', 'FantaFutsal-Release.apk');
-      link.hidden = false;
-    } else {
-      link.removeAttribute('href');
-      link.removeAttribute('download');
-      link.hidden = true;
-    }
-  }
-  if (androidApkStatus) {
-    androidApkStatus.textContent = validUrl
-      ? 'Installa Fanta Futsal sul tuo Android'
-      : 'APK non ancora disponibile.';
-  }
-}
-
-updateAndroidDownloadControl();
-
-if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', {scope: '/'}).catch(() => {
-      // Registrazione non critica in ambienti anteprima non compatibili.
-    });
-  });
+if (
+  !window.__ficupSwRegistrationPromise &&
+  'serviceWorker' in navigator &&
+  (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+) {
+  window.__ficupSwRegistrationPromise = navigator.serviceWorker
+    .register('/sw.js', {scope: '/'})
+    .then(registration => {
+      registration.update().catch(() => {});
+      return registration;
+    })
+    .catch(() => null);
 }
 
 

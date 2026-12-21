@@ -11,9 +11,42 @@
   <meta name="apple-mobile-web-app-title" content="FantaFutsal">
   <meta name="description" content="FICUP Fanta Futsal: rosa ufficiale, mercato, calendario, formazione e leghe private.">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa-192x192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
   <title>FICUP · Fanta Futsal Serie A</title>
+  <script>
+    (function () {
+      window.__ficupDeferredInstallPrompt = null;
+      window.__ficupAppInstalled = false;
+      window.__ficupSwRegistrationPromise = null;
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.__ficupDeferredInstallPrompt = event;
+        window.dispatchEvent(new CustomEvent('ficup-install-prompt-ready'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__ficupDeferredInstallPrompt = null;
+        window.__ficupAppInstalled = true;
+        window.dispatchEvent(new CustomEvent('ficup-app-installed'));
+      });
+      if (
+        'serviceWorker' in navigator &&
+        (window.location.protocol === 'https:' ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1')
+      ) {
+        window.__ficupSwRegistrationPromise = navigator.serviceWorker
+          .register('/sw.js', { scope: '/' })
+          .then(function (registration) {
+            registration.update().catch(function () {});
+            return registration;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+    })();
+  </script>
   <style>
     :root{--ink:#101b15;--deep:#07110b;--deep2:#0b1910;--panel:#102117;--paper:#f4f6ef;--white:#fff;--muted:#a9b4a9;--line:rgba(255,255,255,.11);--darkline:#e4e9df;--lime:#a8e063;--gold:#e5bd56;--red:#e26e61;--green:#336c3a;--radius:22px;--shadow:0 18px 48px rgba(0,0,0,.18)}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}img{display:block;max-width:100%}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}
@@ -437,7 +470,8 @@
     .nav-secondary{display:flex;gap:4px;align-items:center;border-left:1px solid var(--line);padding-left:10px;margin-left:4px}
     .nav-secondary a{font-size:11.5px;font-weight:650;padding:6px 9px;color:#aeb9ac}
     .pwa-install-btn{border:1px solid rgba(168,224,99,.45);background:rgba(168,224,99,.12);color:var(--lime);border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:800;white-space:nowrap}
-    .pwa-install-btn:hover{background:rgba(168,224,99,.24)}
+    .pwa-install-btn:hover:not(:disabled){background:rgba(168,224,99,.24)}
+    .pwa-install-btn.is-installed,[data-pwa-install].is-installed{opacity:.78;cursor:default;background:rgba(168,224,99,.08);border-color:rgba(168,224,99,.32);color:#c7dfa8}
     .pwa-install-btn[hidden]{display:none!important}
     body:not([data-is-admin="true"]) [data-admin-nav]{display:none!important}
     .mobile-nav a.is-active,.mobile-nav a[aria-current="page"]{background:rgba(168,224,99,.18);color:var(--lime)}
@@ -445,6 +479,7 @@
     .mobile-nav-group + .mobile-nav-group{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}
     .mobile-nav-label{padding:6px 14px 4px;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#8fa08e}
     .mobile-nav button.mobile-nav-action{border:1px solid rgba(168,224,99,.38);background:rgba(168,224,99,.12);color:var(--lime);border-radius:10px;padding:11px 14px;text-align:left;font-weight:800;font-size:14px;margin:6px 4px 0}
+    .mobile-nav button.mobile-nav-action.is-installed{opacity:.78;cursor:default}
     .mobile-nav button.mobile-nav-action[hidden]{display:none!important}
     /* --- Navigazione a 3 aree + Barra contestuale + Schermate app --- */
     .nav-dropdowns{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
@@ -633,7 +668,10 @@
     .pwa-modal[hidden]{display:none!important}
     .pwa-modal-card{width:min(380px,100%);background:#fff;color:#17251a;border-radius:18px;padding:20px;display:grid;gap:12px;box-shadow:var(--shadow)}
     .pwa-modal-card h3{margin:0;font-size:17px;color:#17321f}
+    .pwa-modal-card p{margin:0;font-size:12.5px;color:#4a5d48;line-height:1.45}
     .pwa-modal-card ol{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:#3d4f3c;line-height:1.45}
+    .app-install-note{font-size:11.5px;color:#c2d4be}
+    .app-android-card button.is-installed{background:rgba(168,224,99,.22);color:#d6f5ab;border:1px solid rgba(168,224,99,.45)}
     .app-bottom-nav{display:none}
     .app-view-footer{margin-bottom:0}
     @media (max-width:860px){
@@ -840,7 +878,7 @@
         </span>
       </nav>
       <div class="nav-actions">
-        <button type="button" class="pwa-install-btn" id="pwaInstallBtn" hidden>Installa app</button>
+        <button type="button" class="pwa-install-btn" id="pwaInstallBtn" data-pwa-install>Installa app</button>
         <a class="nav-cta" href="#view-rosa" data-app-tab="rosa">La mia rosa</a>
         <button type="button" class="nav-toggle" id="mobileNavToggle" aria-label="Apri menu di navigazione" aria-expanded="false" aria-controls="mobileNavMenu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
@@ -874,7 +912,7 @@
         <a href="#view-account" data-app-tab="account">Account</a>
         <a href="#view-admin" data-app-tab="admin" data-admin-nav>Amministrazione</a>
       </div>
-      <button type="button" class="mobile-nav-action" id="pwaMenuInstallBtn" hidden>Installa app</button>
+      <button type="button" class="mobile-nav-action" id="pwaMenuInstallBtn" data-pwa-install>Installa app</button>
     </nav>
   </header>
   <div class="area-subnav" data-area-nav="lega" aria-label="Sottomenu La mia lega">
@@ -920,13 +958,6 @@
             <h1>Il futsal.<br>La tua lega.<br><span style="color:var(--lime)">Un’altra partita.</span></h1>
             <p class="hero-copy">Gestisci rosa ufficiale, formazione sul campo 3D, mercato, calendario della lega e risultati ufficiali della Serie A in tre aree chiare.</p>
             <div class="hero-actions"><a class="btn" href="#view-rosa" data-app-tab="rosa">Apri La mia rosa <span aria-hidden="true">→</span></a><a class="btn btn-outline" href="#view-account" data-app-tab="account">Accedi / Account</a></div>
-            <div class="hero-android-cta">
-              <a class="btn btn-android-download" id="heroAndroidApkLink" href="https://github.com/FICup26/fanta-futsal-aistudio-sync/releases/download/v1.0.0/FantaFutsal-Release.apk" download="FantaFutsal-Release.apk" rel="noopener noreferrer">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                SCARICA APP ANDROID
-              </a>
-              <p class="hero-android-caption">Installa Fanta Futsal sul tuo Android</p>
-            </div>
             <div class="hero-meta">
               <div>Catalogo<b>Serie A 2026/27</b></div><div>Rosa fantasy<b>10 giocatori</b></div><div>Budget regolamento<b>100 crediti</b></div>
             </div>
@@ -982,15 +1013,12 @@
               </div>
             </article>
           </div>
-          <div class="app-pwa-note">
-            <span><strong>Modalità app senza barra del browser:</strong> installa FICUP Fanta Futsal sulla schermata Home del telefono e aprila dall’icona.</span>
-          </div>
-          <section class="app-android-card" id="androidDownloadSection" aria-labelledby="androidDownloadTitle">
+          <section class="app-android-card" id="appInstallSection" aria-labelledby="appInstallTitle">
             <div class="app-android-card-text">
-              <strong id="androidDownloadTitle">App Android · Release v1.0.0</strong>
-              <p id="androidApkStatus" role="status">Installa Fanta Futsal sul tuo Android</p>
+              <strong id="appInstallTitle">Installa Fanta Futsal · Versione ufficiale</strong>
+              <p id="appInstallStatus" data-pwa-status role="status" aria-live="polite">Aggiungi Fanta Futsal alla schermata Home per aprirla a schermo intero con l’icona aggiornata.</p>
             </div>
-            <a class="btn" id="androidApkDownloadLink" href="https://github.com/FICup26/fanta-futsal-aistudio-sync/releases/download/v1.0.0/FantaFutsal-Release.apk" download="FantaFutsal-Release.apk" rel="noopener noreferrer">SCARICA APP ANDROID</a>
+            <button type="button" class="btn" id="homePwaInstallBtn" data-pwa-install>Installa app</button>
           </section>
         </div>
       </section>
@@ -1632,12 +1660,14 @@
   </div>
   <div id="pwaIosGuide" class="pwa-modal" role="dialog" aria-modal="true" aria-labelledby="pwaIosGuideTitle" hidden>
     <div class="pwa-modal-card">
-      <h3 id="pwaIosGuideTitle">Installa Fanta Futsal su iPhone</h3>
-      <ol>
-        <li>Tocca il pulsante <strong>Condividi</strong> nella barra di Safari.</li>
-        <li>Scorri e scegli <strong>Aggiungi alla schermata Home</strong>.</li>
-        <li>Apri l’app dalla nuova icona per usarla senza barra del browser.</li>
+      <h3 id="pwaIosGuideTitle">Installa Fanta Futsal</h3>
+      <p id="pwaInstallGuideIntro">Segui questi passaggi nel tuo browser per aggiungere l’app ufficiale con l’icona aggiornata:</p>
+      <ol id="pwaInstallGuideSteps">
+        <li>Apri il menu del browser.</li>
+        <li>Scegli <strong>Installa app</strong> oppure <strong>Aggiungi alla schermata Home</strong>.</li>
+        <li>Apri Fanta Futsal dalla nuova icona per usarla senza barra del browser.</li>
       </ol>
+      <p id="pwaInstallGuideNote">Se vedi ancora una vecchia icona, rimuovi la scorciatoia precedente dalla Home e aggiungi nuovamente l’app da questo sito.</p>
       <button type="button" class="btn btn-dark" id="pwaIosGuideClose">Chiudi</button>
     </div>
   </div>
