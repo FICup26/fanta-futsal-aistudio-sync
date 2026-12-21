@@ -471,16 +471,13 @@
     .nav-secondary a{font-size:11.5px;font-weight:650;padding:6px 9px;color:#aeb9ac}
     .pwa-install-btn{border:1px solid rgba(168,224,99,.45);background:rgba(168,224,99,.12);color:var(--lime);border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:800;white-space:nowrap}
     .pwa-install-btn:hover:not(:disabled){background:rgba(168,224,99,.24)}
-    .pwa-install-btn.is-installed,[data-pwa-install].is-installed{opacity:.78;cursor:default;background:rgba(168,224,99,.08);border-color:rgba(168,224,99,.32);color:#c7dfa8}
+    .pwa-install-btn.is-installed{opacity:.78;cursor:default;background:rgba(168,224,99,.08);border-color:rgba(168,224,99,.32);color:#c7dfa8}
     .pwa-install-btn[hidden]{display:none!important}
     body:not([data-is-admin="true"]) [data-admin-nav]{display:none!important}
     .mobile-nav a.is-active,.mobile-nav a[aria-current="page"]{background:rgba(168,224,99,.18);color:var(--lime)}
     .mobile-nav-group{display:grid;gap:2px}
     .mobile-nav-group + .mobile-nav-group{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}
     .mobile-nav-label{padding:6px 14px 4px;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#8fa08e}
-    .mobile-nav button.mobile-nav-action{border:1px solid rgba(168,224,99,.38);background:rgba(168,224,99,.12);color:var(--lime);border-radius:10px;padding:11px 14px;text-align:left;font-weight:800;font-size:14px;margin:6px 4px 0}
-    .mobile-nav button.mobile-nav-action.is-installed{opacity:.78;cursor:default}
-    .mobile-nav button.mobile-nav-action[hidden]{display:none!important}
     /* --- Navigazione a 3 aree + Barra contestuale + Schermate app --- */
     .nav-dropdowns{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
     .nav-dropdown{position:relative}
@@ -629,21 +626,6 @@
     .app-quick-card strong{font-size:15px;color:#17321f}
     .app-quick-card span{font-size:12px;color:#5a6b57;line-height:1.35}
     .app-quick-icon{width:34px;height:34px;border-radius:10px;background:#edf5e5;color:#27582a;display:grid;place-items:center}
-    .app-pwa-note{margin-top:16px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #dce5d7;color:#4a5d48;font-size:12px;line-height:1.45;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-    .app-pwa-note strong{color:#17321f}
-    .app-android-card{margin-top:12px;padding:16px;border-radius:14px;background:#102318;border:1px solid #20412c;color:#e7efe3;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-    .app-android-card-text{display:grid;gap:3px;min-width:0;flex:1 1 220px}
-    .app-android-card strong{color:#fff;font-size:14px}
-    .app-android-card p{margin:0;color:#c2d4be;font-size:12px;line-height:1.4}
-    .app-android-card a[hidden]{display:none!important}
-    .hero-android-cta{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-    .btn-android-download{background:#fff;color:#122518;border:1.5px solid rgba(168,224,99,.85);box-shadow:0 8px 22px rgba(0,0,0,.22);letter-spacing:.03em}
-    .btn-android-download:hover{background:#e9f7d6;color:#0f2014}
-    .hero-android-caption{margin:0;font-size:12.5px;color:#d6e4d2;font-weight:650}
-    @media (max-width:640px){
-      .hero-android-cta{flex-direction:column;align-items:stretch}
-      .btn-android-download{width:100%}
-    }
     .rosa-market-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid #edf1ea;background:#f7faf4}
     .rosa-market-bar p{margin:0;color:#4f624c;font-size:12px;line-height:1.35}
     .market-credits-banner{margin:0 18px 12px;padding:12px 14px;border-radius:12px;background:#102318;color:#f3f7ef;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -670,8 +652,6 @@
     .pwa-modal-card h3{margin:0;font-size:17px;color:#17321f}
     .pwa-modal-card p{margin:0;font-size:12.5px;color:#4a5d48;line-height:1.45}
     .pwa-modal-card ol{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:#3d4f3c;line-height:1.45}
-    .app-install-note{font-size:11.5px;color:#c2d4be}
-    .app-android-card button.is-installed{background:rgba(168,224,99,.22);color:#d6f5ab;border:1px solid rgba(168,224,99,.45)}
     .app-bottom-nav{display:none}
     .app-view-footer{margin-bottom:0}
     @media (max-width:860px){
@@ -878,7 +858,7 @@
         </span>
       </nav>
       <div class="nav-actions">
-        <button type="button" class="pwa-install-btn" id="pwaInstallBtn" data-pwa-install>Installa app</button>
+        <button type="button" class="pwa-install-btn" id="pwaInstallBtn">Installa app</button>
         <a class="nav-cta" href="#view-rosa" data-app-tab="rosa">La mia rosa</a>
         <button type="button" class="nav-toggle" id="mobileNavToggle" aria-label="Apri menu di navigazione" aria-expanded="false" aria-controls="mobileNavMenu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
@@ -912,7 +892,6 @@
         <a href="#view-account" data-app-tab="account">Account</a>
         <a href="#view-admin" data-app-tab="admin" data-admin-nav>Amministrazione</a>
       </div>
-      <button type="button" class="mobile-nav-action" id="pwaMenuInstallBtn" data-pwa-install>Installa app</button>
     </nav>
   </header>
   <div class="area-subnav" data-area-nav="lega" aria-label="Sottomenu La mia lega">
@@ -1013,13 +992,6 @@
               </div>
             </article>
           </div>
-          <section class="app-android-card" id="appInstallSection" aria-labelledby="appInstallTitle">
-            <div class="app-android-card-text">
-              <strong id="appInstallTitle">Installa Fanta Futsal · Versione ufficiale</strong>
-              <p id="appInstallStatus" data-pwa-status role="status" aria-live="polite">Aggiungi Fanta Futsal alla schermata Home per aprirla a schermo intero con l’icona aggiornata.</p>
-            </div>
-            <button type="button" class="btn" id="homePwaInstallBtn" data-pwa-install>Installa app</button>
-          </section>
         </div>
       </section>
     </div>

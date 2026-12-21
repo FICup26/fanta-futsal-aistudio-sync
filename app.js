@@ -403,9 +403,8 @@ window.addEventListener('futsal-request-view', event => {
 
 setActiveView(resolveInitialView(), {updateHash: false, scrollTop: false});
 
-// --- PWA: registrazione service worker sicura, flusso installazione unificato e stato offline ---
-const pwaInstallButtons = [...document.querySelectorAll('[data-pwa-install]')];
-const pwaStatusNodes = [...document.querySelectorAll('[data-pwa-status]')];
+// --- PWA: registrazione service worker sicura, singolo pulsante header e stato offline ---
+const pwaInstallBtn = byId('pwaInstallBtn');
 const pwaIosGuide = byId('pwaIosGuide');
 const pwaIosGuideTitle = byId('pwaIosGuideTitle');
 const pwaInstallGuideIntro = byId('pwaInstallGuideIntro');
@@ -413,6 +412,20 @@ const pwaInstallGuideSteps = byId('pwaInstallGuideSteps');
 const pwaInstallGuideNote = byId('pwaInstallGuideNote');
 const pwaIosGuideClose = byId('pwaIosGuideClose');
 const offlineBanner = byId('offlineBanner');
+const toastEl = byId('toast');
+let pwaToastTimer = null;
+
+function showPwaNotice(message) {
+  if (!toastEl || !message) return;
+  toastEl.textContent = message;
+  toastEl.classList.remove('toast-error');
+  toastEl.classList.add('show');
+  if (pwaToastTimer) window.clearTimeout(pwaToastTimer);
+  pwaToastTimer = window.setTimeout(() => {
+    toastEl.classList.remove('show');
+    pwaToastTimer = null;
+  }, 4000);
+}
 
 let deferredInstallPrompt = window.__ficupDeferredInstallPrompt || null;
 let appInstalledEventSeen = window.__ficupAppInstalled === true;
@@ -487,20 +500,18 @@ function updatePwaInstallControls() {
           ? 'Installazione annullata. Puoi riprovare quando il browser renderà di nuovo disponibile il prompt oppure installare dal menu del browser.'
           : 'Aggiungi Fanta Futsal alla schermata Home: premi «Installa app» per avviare l’installazione o vedere le istruzioni del tuo browser.';
 
-  for (const btn of pwaInstallButtons) {
-    btn.hidden = false;
-    btn.disabled = standalone;
-    btn.classList.toggle('is-installed', standalone);
-    if (standalone) {
-      btn.setAttribute('aria-disabled', 'true');
-      btn.textContent = 'App installata';
-    } else {
-      btn.removeAttribute('aria-disabled');
-      btn.textContent = 'Installa app';
-    }
-  }
-  for (const node of pwaStatusNodes) {
-    node.textContent = statusMessage;
+  if (!pwaInstallBtn) return;
+  pwaInstallBtn.hidden = false;
+  pwaInstallBtn.disabled = standalone;
+  pwaInstallBtn.classList.toggle('is-installed', standalone);
+  pwaInstallBtn.setAttribute('title', statusMessage);
+  pwaInstallBtn.setAttribute('aria-label', standalone ? 'App installata' : `Installa app. ${statusMessage}`);
+  if (standalone) {
+    pwaInstallBtn.setAttribute('aria-disabled', 'true');
+    pwaInstallBtn.textContent = 'App installata';
+  } else {
+    pwaInstallBtn.removeAttribute('aria-disabled');
+    pwaInstallBtn.textContent = 'Installa app';
   }
 }
 
@@ -517,6 +528,11 @@ async function handlePwaInstallClick() {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
       lastPromptOutcome = choice?.outcome === 'accepted' ? 'accepted' : choice?.outcome === 'dismissed' ? 'dismissed' : '';
+      if (lastPromptOutcome === 'accepted') {
+        showPwaNotice('Installazione confermata: in attesa del completamento da parte del browser.');
+      } else if (lastPromptOutcome === 'dismissed') {
+        showPwaNotice('Installazione annullata. Puoi riprovare più tardi o dal menu del browser.');
+      }
     } catch {
       lastPromptOutcome = '';
       // Se il prompt nativo non può essere completato, mostra la guida browser.
@@ -530,8 +546,8 @@ async function handlePwaInstallClick() {
   if (pwaIosGuide) pwaIosGuide.hidden = false;
 }
 
-for (const btn of pwaInstallButtons) {
-  btn.addEventListener('click', () => { void handlePwaInstallClick(); });
+if (pwaInstallBtn) {
+  pwaInstallBtn.addEventListener('click', () => { void handlePwaInstallClick(); });
 }
 if (pwaIosGuideClose && pwaIosGuide) {
   pwaIosGuideClose.addEventListener('click', () => { pwaIosGuide.hidden = true; });
