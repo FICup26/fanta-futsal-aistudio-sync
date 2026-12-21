@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  archiveLeagueFlow,
+  buildArchiveWarning,
   createLeagueFlow,
+  isLeagueArchived,
   joinLeagueFlow,
   loadLeaguesFlow
 } from '../league-actions.js';
@@ -467,4 +470,126 @@ test('loadLeaguesFlow deduplica ID e impedisce righe duplicate o stale con aggio
   assert.equal(resultB.status, 'loaded');
   assert.deepEqual(state.leagues.map(l => l.id), ['L1', 'L2']);
   assert.deepEqual(renderedSnapshots, [['L1', 'L2']]);
+});
+
+test('isLeagueArchived e buildArchiveWarning valutano correttamente membri, formazioni e punteggi', () => {
+  assert.equal(isLeagueArchived(null), false);
+  assert.equal(isLeagueArchived({id: 'L1'}), false);
+  assert.equal(isLeagueArchived({id: 'L1', archived: false}), false);
+  assert.equal(isLeagueArchived({id: 'L1', archived: true}), true);
+
+  const solo = buildArchiveWarning({
+    league: {id: 'L1', members: [{uid: 'u1'}]},
+    hasLineups: false,
+    hasScores: false
+  });
+  assert.equal(solo.needsStrongWarning, false);
+  assert.equal(solo.hasOtherMembers, false);
+  assert.match(solo.message, /sola lettura/i);
+
+  const active = buildArchiveWarning({
+    league: {id: 'L2', members: [{uid: 'u1'}, {uid: 'u2'}, {uid: 'u3'}]},
+    hasLineups: true,
+    hasScores: true
+  });
+  assert.equal(active.needsStrongWarning, true);
+  assert.equal(active.memberCount, 3);
+  assert.match(active.message, /3 partecipanti iscritti/);
+  assert.match(active.message, /formazioni già inviate/);
+  assert.match(active.message, /punteggi già registrati/);
+});
+
+test('archiveLeagueFlow gestisce conferma esplicita, solo-owner, doppio invio, recupero incerto e ripristino', async () => {
+  const league = {id: 'L10', name: 'Coppa FutSal', ownerUid: 'user-1', archived: false};
+  const state = makeBaseState({leagues: [league], selectedLeague: league, archivingLeague: false});
+  const flashes = [];
+  const commits = [];
+  let loadCalls = 0;
+  const gate = createDeferred();
+
+  const baseDeps = {
+    commitArchiveLeague: async payload => {
+      commits.push(payload);
+    },
+    getLeagueById: async () => state.selectedLeague,
+    loadLeagues: async () => {
+      loadCalls += 1;
+    },
+    friendlyLeagueError: (err, action) => `${action} non riuscita (${err?.code || 'errore'}).`,
+    flash: (message, isError = false) => flashes.push({message, isError})
+  };
+
+  // Non-owner rifiutato
+  await assert.rejects(
+    () => archiveLeagueFlow({
+      league: {...league, ownerUid: 'other-user'},
+      archived: true,
+      confirmed: true,
+      state,
+      deps: baseDeps
+    }),
+    /Solo l’owner della lega/i
+  );
+
+  // Mancata conferma esplicita rifiutata
+  await assert.rejects(
+    () => archiveLeagueFlow({league, archived: true, confirmed: false, state, deps: baseDeps}),
+    /Conferma esplicita richiesta/i
+  );
+
+  // Motivazione troppo corta (<3 caratteri) rifiutata
+  await assert.rejects(
+    () => archiveLeagueFlow({league, archived: true, reason: 'ok', confirmed: true, state, deps: baseDeps}),
+    /almeno 3 caratteri/i
+  );
+
+  // Doppio invio bloccato in volo + motivazione vuota usa fallback sicuro
+  const p1 = archiveLeagueFlow({
+    league,
+    archived: true,
+    reason: '',
+    confirmed: true,
+    state,
+    deps: {
+      ...baseDeps,
+      commitArchiveLeague: async payload => {
+        commits.push(payload);
+        await gate.promise;
+      }
+    }
+  });
+  const p2 = archiveLeagueFlow({league, archived: true, confirmed: true, state, deps: baseDeps});
+  assert.equal((await p2).status, 'ignored-in-flight');
+
+  gate.resolve();
+  const resArchive = await p1;
+  assert.equal(resArchive.status, 'archived');
+  assert.equal(resArchive.archived, true);
+  assert.equal(state.archivingLeague, false);
+  assert.equal(state.selectedLeague.archived, true);
+  assert.equal(commits[0].reason.length >= 3, true);
+  assert.equal(loadCalls, 1);
+  assert.match(flashes[0].message, /archiviata in sola lettura/i);
+
+  // Ripristino con recupero da errore incerto di rete
+  const resRestore = await archiveLeagueFlow({
+    league: state.selectedLeague,
+    archived: false,
+    reason: 'Ripresa stagione regolare',
+    confirmed: true,
+    state,
+    deps: {
+      ...baseDeps,
+      commitArchiveLeague: async () => {
+        const err = new Error('unavailable');
+        err.code = 'unavailable';
+        throw err;
+      },
+      getLeagueById: async () => ({...league, archived: false})
+    }
+  });
+  assert.equal(resRestore.status, 'unarchived-after-uncertain-error');
+  assert.equal(resRestore.archived, false);
+  assert.equal(state.selectedLeague.archived, false);
+  assert.equal(state.selectedLeague.archivedBy, null);
 });

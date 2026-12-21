@@ -66,6 +66,16 @@ service cloud.firestore {
         || (exists(memberPath) && get(memberPath).data.get('role', 'member') == 'admin');
     }
 
+    function isLeagueArchived(leagueId) {
+      return exists(/databases/$(database)/documents/fantasyLeagues/$(leagueId))
+        && get(/databases/$(database)/documents/fantasyLeagues/$(leagueId)).data.get('archived', false) == true;
+    }
+
+    function isLeagueActive(leagueId) {
+      return exists(/databases/$(database)/documents/fantasyLeagues/$(leagueId))
+        && !isLeagueArchived(leagueId);
+    }
+
     function hasPendingTradePair(fromUid, toUid) {
       return isSignedIn()
         && exists(/databases/$(database)/documents/fantasyActiveTradePairs/$(fromUid + '_' + toUid));
@@ -82,16 +92,15 @@ service cloud.firestore {
 
     // Verifica atomica di uno scambio bilaterale 1-per-1 con doppio consenso esplicito.
     function isValidBilateralTradeMutation(targetUid, tradeId) {
-      let tradePath = /databases/$(database)/documents/fantasyTrades/$(tradeId);
-      let beforeTrade = get(tradePath).data;
-      let afterTrade = getAfter(tradePath).data;
+      let beforeTrade = get(/databases/$(database)/documents/fantasyTrades/$(tradeId)).data;
+      let afterTrade = getAfter(/databases/$(database)/documents/fantasyTrades/$(tradeId)).data;
       let rId = beforeTrade.roundId;
-      let transferBeforePath = /databases/$(database)/documents/fantasyTransfers/$(targetUid)/rounds/$(rId);
-      let transferAfter = getAfter(transferBeforePath).data;
-      let beforeCount = exists(transferBeforePath) ? get(transferBeforePath).data.count : 0;
-      let isProposerSide = targetUid == beforeTrade.fromUid;
-      let outId = isProposerSide ? beforeTrade.fromPlayerId : beforeTrade.toPlayerId;
-      let inId = isProposerSide ? beforeTrade.toPlayerId : beforeTrade.fromPlayerId;
+      let transferAfter = getAfter(/databases/$(database)/documents/fantasyTransfers/$(targetUid)/rounds/$(rId)).data;
+      let beforeCount = exists(/databases/$(database)/documents/fantasyTransfers/$(targetUid)/rounds/$(rId))
+        ? get(/databases/$(database)/documents/fantasyTransfers/$(targetUid)/rounds/$(rId)).data.count
+        : 0;
+      let outId = targetUid == beforeTrade.fromUid ? beforeTrade.fromPlayerId : beforeTrade.toPlayerId;
+      let inId = targetUid == beforeTrade.fromUid ? beforeTrade.toPlayerId : beforeTrade.fromPlayerId;
       let oldIds = resource.data.playerIds;
       let newIds = request.resource.data.playerIds;
 
@@ -319,6 +328,23 @@ service cloud.firestore {
             && request.time < request.resource.data.kickoffAt
             && request.resource.data.adminEmail == request.auth.token.email
             && request.resource.data.updatedAt == request.time
+          ) || (
+            // Sincronizzazione del primo calcio d'inizio ufficiale SOLO finché il kickoff precedente non è ancora passato
+            resource.data.status == 'open'
+            && request.resource.data.status == 'open'
+            && resource.data.get('scoringComplete', false) == false
+            && request.resource.data.get('scoringComplete', false) == false
+            && request.resource.data.roundId == resource.data.roundId
+            && request.resource.data.adminEmail == resource.data.adminEmail
+            && resource.data.kickoffAt is timestamp
+            && request.time < resource.data.kickoffAt
+            && request.resource.data.kickoffAt is timestamp
+            && request.time < request.resource.data.kickoffAt
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.keys().hasOnly([
+              'roundId', 'kickoffAt', 'status', 'adminEmail', 'scoringComplete',
+              'createdAt', 'updatedAt', 'sourceUrl', 'kickoffSyncedAt'
+            ])
           )
         );
 
@@ -328,7 +354,13 @@ service cloud.firestore {
         allow read: if isSignedIn();
         allow create: if isVerifiedAdmin()
           && isValidRoundId(roundId)
-          && get(/databases/$(database)/documents/fantasyRounds/$(roundId)).data.status == 'open'
+          && (
+            get(/databases/$(database)/documents/fantasyRounds/$(roundId)).data.status == 'open'
+            || (
+              get(/databases/$(database)/documents/fantasyRounds/$(roundId)).data.status == 'closed'
+              && get(/databases/$(database)/documents/fantasyRounds/$(roundId)).data.get('scoringComplete', false) == false
+            )
+          )
           && request.resource.data.keys().hasOnly(['playerId', 'type', 'sourceUrl', 'matchId', 'createdBy', 'createdAt'])
           && request.resource.data.playerId is string
           && request.resource.data.type in ['goal', 'ownGoal', 'yellow', 'red']
@@ -404,17 +436,40 @@ service cloud.firestore {
         && request.resource.data.inviteCode is string
         && request.resource.data.inviteCode.matches('^[A-HJ-NP-Z2-9]{6,12}$')
         && request.resource.data.createdAt == request.time;
-      // Solo l'owner di questa specifica lega può rinominarla o rigenerare il codice invito.
+      // Solo l'owner di questa specifica lega può rinominarla, rigenerare il codice (se attiva), o archiviarla/ripristinarla senza mai eliminarla.
       allow update: if isLeagueOwner(leagueId)
-        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'inviteCode', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'inviteCode', 'createdAt', 'archived', 'archivedAt', 'archivedBy', 'updatedAt'])
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 1
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.inviteCode is string
-        && request.resource.data.inviteCode.matches('^[A-HJ-NP-Z2-9]{6,12}$')
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.get('archived', false) is bool
+        && request.resource.data.updatedAt == request.time
+        && (
+          (
+            resource.data.get('archived', false) != true
+            && request.resource.data.get('archived', false) == false
+            && request.resource.data.get('archivedAt', null) == resource.data.get('archivedAt', null)
+            && request.resource.data.get('archivedBy', null) == resource.data.get('archivedBy', null)
+            && request.resource.data.name is string
+            && request.resource.data.name.size() >= 1
+            && request.resource.data.name.size() <= 40
+            && request.resource.data.inviteCode is string
+            && request.resource.data.inviteCode.matches('^[A-HJ-NP-Z2-9]{6,12}$')
+          ) || (
+            resource.data.get('archived', false) != true
+            && request.resource.data.archived == true
+            && request.resource.data.archivedAt == request.time
+            && request.resource.data.archivedBy == request.auth.uid
+            && request.resource.data.name == resource.data.name
+            && request.resource.data.inviteCode == resource.data.inviteCode
+          ) || (
+            resource.data.get('archived', false) == true
+            && request.resource.data.archived == false
+            && request.resource.data.archivedAt == null
+            && request.resource.data.archivedBy == null
+            && request.resource.data.name == resource.data.name
+            && request.resource.data.inviteCode == resource.data.inviteCode
+          )
+        );
       allow delete: if false;
 
       match /members/{memberUid} {
@@ -435,16 +490,18 @@ service cloud.firestore {
             (
               // Creatore della lega: unico caso ammesso per ottenere role == 'owner'
               getAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId)).data.ownerUid == request.auth.uid
+              && getAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId)).data.get('archived', false) != true
               && request.resource.data.get('role', 'owner') == 'owner'
             ) || (
-              // Ingresso tramite codice invito valido: sempre role == 'member' (anti-escalation)
-              exists(/databases/$(database)/documents/fantasyLeagues/$(leagueId))
+              // Ingresso tramite codice invito valido su lega attiva (non archiviata): sempre role == 'member' (anti-escalation)
+              isLeagueActive(leagueId)
               && get(/databases/$(database)/documents/fantasyLeagues/$(leagueId)).data.inviteCode == request.resource.data.inviteCode
               && request.resource.data.get('role', 'member') == 'member'
             )
           );
-        // Solo l'owner di QUESTA lega può promuovere/retrocedere altri partecipanti tra 'member' e 'admin'.
+        // Solo l'owner di QUESTA lega (quando attiva) può promuovere/retrocedere altri partecipanti tra 'member' e 'admin'.
         allow update: if isLeagueOwner(leagueId)
+          && isLeagueActive(leagueId)
           && memberUid != request.auth.uid
           && request.resource.data.keys().hasOnly(['uid', 'displayName', 'inviteCode', 'role', 'joinedAt', 'updatedAt'])
           && request.resource.data.uid == resource.data.uid
@@ -453,8 +510,8 @@ service cloud.firestore {
           && request.resource.data.joinedAt == resource.data.joinedAt
           && request.resource.data.role in ['member', 'admin']
           && request.resource.data.updatedAt == request.time;
-        // Solo l'owner può rimuovere un partecipante (mai se stesso).
-        allow delete: if isLeagueOwner(leagueId) && memberUid != request.auth.uid;
+        // Solo l'owner (su lega attiva) può rimuovere un partecipante (mai se stesso).
+        allow delete: if isLeagueOwner(leagueId) && isLeagueActive(leagueId) && memberUid != request.auth.uid;
       }
 
       // Registro permanente e immutabile delle azioni amministrative della singola lega
@@ -464,7 +521,15 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['action', 'actorUid', 'actorEmail', 'targetUid', 'reason', 'before', 'after', 'createdAt'])
           && request.resource.data.actorUid == request.auth.uid
           && request.resource.data.actorEmail == request.auth.token.email
-          && request.resource.data.action in ['rename_league', 'rotate_invite', 'promote_admin', 'demote_admin', 'remove_member']
+          && request.resource.data.action in ['rename_league', 'rotate_invite', 'promote_admin', 'demote_admin', 'remove_member', 'archive_league', 'unarchive_league']
+          && (
+            (request.resource.data.action == 'archive_league'
+              && getAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId)).data.archived == true)
+            || (request.resource.data.action == 'unarchive_league'
+              && getAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId)).data.get('archived', false) != true)
+            || (request.resource.data.action in ['rename_league', 'rotate_invite', 'promote_admin', 'demote_admin', 'remove_member']
+              && isLeagueActive(leagueId))
+          )
           && request.resource.data.reason is string
           && request.resource.data.reason.size() >= 3
           && request.resource.data.reason.size() <= 500
@@ -476,6 +541,7 @@ service cloud.firestore {
         allow read: if isVerifiedAdmin() || isLeagueAdmin(leagueId) || (isSignedIn() && (isOwner(resource.data.uid) || lineupId.matches('^[0-9]+_' + request.auth.uid + '$')));
         allow create, update: if isOwner(request.resource.data.uid)
           && isLeagueMember(leagueId)
+          && isLeagueActive(leagueId)
           && roundIsOpenBeforeKickoff()
           && request.resource.data.roundId == activeRoundId()
           && lineupId == activeRoundId() + '_' + request.auth.uid
@@ -557,9 +623,11 @@ service cloud.firestore {
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time
         && getAfter(/databases/$(database)/documents/fantasyLeagues/$(request.resource.data.leagueId)).data.ownerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/fantasyLeagues/$(request.resource.data.leagueId)).data.get('archived', false) != true
         && getAfter(/databases/$(database)/documents/fantasyLeagues/$(request.resource.data.leagueId)).data.inviteCode == code;
       // Solo l'owner può aggiornare leagueName sul codice attivo quando rinomina la lega (nessun dato personale esposto).
       allow update: if isLeagueOwner(resource.data.leagueId)
+        && isLeagueActive(resource.data.leagueId)
         && request.resource.data.keys().hasOnly(['leagueId', 'leagueName', 'createdBy', 'createdAt'])
         && request.resource.data.leagueId == resource.data.leagueId
         && request.resource.data.createdBy == resource.data.createdBy
@@ -568,6 +636,7 @@ service cloud.firestore {
         && request.resource.data.leagueName.size() >= 1
         && request.resource.data.leagueName.size() <= 40;
       allow delete: if isLeagueOwner(resource.data.leagueId)
+        && isLeagueActive(resource.data.leagueId)
         && getAfter(/databases/$(database)/documents/fantasyLeagues/$(resource.data.leagueId)).data.inviteCode != code;
     }
 
@@ -579,6 +648,7 @@ service cloud.firestore {
         && request.resource.data.joinedAt == request.time;
       allow update: if false;
       allow delete: if isLeagueOwner(leagueId)
+        && isLeagueActive(leagueId)
         && !existsAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId)/members/$(uid));
     }
 
@@ -592,6 +662,7 @@ service cloud.firestore {
         && request.resource.data.toUid is string
         && request.resource.data.toUid != request.auth.uid
         && isLeagueMember(request.resource.data.leagueId)
+        && isLeagueActive(request.resource.data.leagueId)
         && isUserLeagueMember(request.resource.data.leagueId, request.resource.data.toUid)
         && request.resource.data.status == 'pending'
         && roundIsOpenBeforeKickoff()
@@ -604,6 +675,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       allow update: if isSignedIn()
+        && isLeagueActive(resource.data.leagueId)
         && resource.data.status == 'pending'
         && request.resource.data.leagueId == resource.data.leagueId
         && request.resource.data.fromUid == resource.data.fromUid
@@ -654,6 +726,7 @@ service cloud.firestore {
       allow list: if false;
 
       allow create: if isSignedIn()
+        && isLeagueActive(request.resource.data.leagueId)
         && request.resource.data.keys().hasOnly(['tradeId', 'fromUid', 'toUid', 'leagueId', 'roundId', 'createdAt'])
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.toUid is string

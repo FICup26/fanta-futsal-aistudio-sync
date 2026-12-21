@@ -2,9 +2,16 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08120d">
-  <meta name="description" content="FICUP Fanta Futsal: catalogo snapshot e funzioni fantasy per creare squadre e leghe private.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FantaFutsal">
+  <meta name="description" content="FICUP Fanta Futsal: rosa ufficiale, mercato, calendario, formazione e leghe private.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa-192x192.png">
   <title>FICUP · Fanta Futsal Serie A</title>
   <style>
     :root{--ink:#101b15;--deep:#07110b;--deep2:#0b1910;--panel:#102117;--paper:#f4f6ef;--white:#fff;--muted:#a9b4a9;--line:rgba(255,255,255,.11);--darkline:#e4e9df;--lime:#a8e063;--gold:#e5bd56;--red:#e26e61;--green:#336c3a;--radius:22px;--shadow:0 18px 48px rgba(0,0,0,.18)}
@@ -103,18 +110,17 @@
       .catalog-actions{grid-column:1 / -1;flex-direction:row}
       .catalog-actions .catalog-select{flex:1;padding:9px 10px;font-size:11px}
     }
-    .hero-emblem{position:relative;z-index:1;width:min(332px,calc(100% - 36px));padding:32px 26px;border:1px solid rgba(16,27,21,.08);border-radius:26px;background:#f8f9f4;color:var(--ink);box-shadow:0 24px 58px rgba(0,0,0,.32);transform:rotate(6deg);margin:0 auto}
-    .hero-emblem-inner{display:grid;justify-items:center;gap:10px;text-align:center;transform:rotate(-6deg)}
-    .hero-emblem-logo{display:block;width:100%;max-width:190px;height:auto;object-fit:contain}
-    .hero-emblem-kicker{color:#49614b;font-size:11px;font-weight:850;letter-spacing:.22em;text-transform:uppercase;margin-top:2px}
-    .hero-emblem-motto{color:#263628;font-size:13px;font-weight:500}
+    .hero-banner-card{position:relative;z-index:1;width:min(480px,100%);border-radius:22px;overflow:hidden;border:1px solid rgba(168,224,99,.34);background:#09180f;box-shadow:0 24px 60px rgba(0,0,0,.44)}
+    .hero-banner-img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+    .hero-banner-caption{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;background:linear-gradient(90deg,rgba(7,17,11,.96),rgba(16,35,24,.94));border-top:1px solid rgba(168,224,99,.18);color:#d7e7d0;font-size:11px;font-weight:750;letter-spacing:.04em}
+    .hero-banner-caption strong{color:var(--lime);font-weight:900;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
     .nav-actions{display:flex;align-items:center;gap:8px;flex:none}
     .nav-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:rgba(255,255,255,.06);color:#f6f8f2;padding:0;flex:none}
     .nav-toggle:hover,.nav-toggle:focus-visible{background:rgba(168,224,99,.16);border-color:var(--lime);outline:2px solid transparent}
     .nav-toggle:focus-visible{box-shadow:0 0 0 2px var(--lime)}
-    .mobile-nav{position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--deep);border-bottom:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.35);padding:10px 14px 16px;display:grid;gap:4px}
+    .mobile-nav{position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--deep);border-bottom:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.35);padding:10px 14px calc(16px + env(safe-area-inset-bottom));display:grid;gap:4px;max-height:calc(100vh - 68px - env(safe-area-inset-top));overflow-y:auto;-webkit-overflow-scrolling:touch}
     .mobile-nav[hidden]{display:none!important}
-    .mobile-nav a{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:10px;color:#e7ede4;font-size:15px;font-weight:750}
+    .mobile-nav a{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;color:#e7ede4;font-size:14.5px;font-weight:750}
     .mobile-nav a:hover,.mobile-nav a:focus-visible{background:rgba(168,224,99,.14);color:var(--lime);outline:none}
     .game-league-manage{margin:0 18px 18px;padding:16px;border:1px solid #d5e1ce;border-radius:14px;background:#f8fbf5;display:grid;gap:14px}
     .game-league-manage[hidden]{display:none!important}
@@ -148,44 +154,79 @@
     .btn-whatsapp:hover,.btn-whatsapp:focus-visible{background:#146d36}
     .btn-whatsapp:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
     .invite-share-feedback{margin:4px 0 0;color:#415b40;font-size:11px}
-    /* --- Campo da futsal interattivo --- */
+    /* --- Campo da futsal 3D verde interattivo --- */
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
     .pitch-mode-toggle{display:inline-flex;border:1px solid #d5e0d0;border-radius:10px;overflow:hidden;background:#f4f7f1}
     .pitch-mode-toggle button{border:0;background:transparent;color:#355036;font:inherit;font-size:11px;font-weight:800;padding:7px 11px;cursor:pointer}
     .pitch-mode-toggle button[aria-pressed="true"]{background:#17321f;color:#d6f5ab}
+    .pitch-readonly-banner{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#eef5ea;border:1px solid #c9dec1;color:#27452a;font-size:11.5px;font-weight:700;line-height:1.35}
+    .pitch-readonly-banner.is-locked{background:#fff8e6;border-color:#ead6a4;color:#6c5215}
     .pitch-layout{display:grid;gap:12px}
-    .futsal-pitch{position:relative;border-radius:16px;padding:16px 12px 18px;background:radial-gradient(circle at 50% 0%,rgba(214,245,171,.14),transparent 42%),linear-gradient(180deg,#1a5e34 0%,#144d2a 50%,#195b32 100%);border:2px solid #d6f5ab;box-shadow:inset 0 0 0 4px rgba(255,255,255,.06);display:grid;gap:12px;overflow:hidden}
-    .futsal-pitch::before{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:rgba(255,255,255,.28);pointer-events:none}
-    .futsal-pitch::after{content:"";position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;border:2px solid rgba(255,255,255,.28);pointer-events:none}
-    .pitch-row{position:relative;z-index:1;display:grid;gap:10px;justify-items:center}
+    .futsal-pitch{position:relative;border-radius:24px;padding:28px 18px 28px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 42px,rgba(0,0,0,.045) 42px 84px),repeating-linear-gradient(180deg,rgba(255,255,255,.024) 0 44px,rgba(0,0,0,.035) 44px 88px),radial-gradient(circle at 50% 50%,rgba(168,224,99,.16),transparent 62%),linear-gradient(180deg,#155930 0%,#1a6b3a 48%,#13532d 100%);border:4px solid #0c2b18;box-shadow:0 18px 38px rgba(7,22,13,.32),inset 0 0 0 2px rgba(255,255,255,.16),inset 0 14px 28px rgba(255,255,255,.06);display:grid;gap:12px;overflow:hidden;aspect-ratio:2/3;min-height:480px;align-content:space-between}
+    .futsal-pitch.is-readonly{opacity:.97}
+    .pitch-sideline-mark{position:absolute;top:50%;font-size:10px;font-weight:950;letter-spacing:.2em;text-transform:uppercase;color:rgba(229,189,86,.45);pointer-events:none;z-index:0;user-select:none;white-space:nowrap}
+    .pitch-sideline-mark.is-left{left:5px;transform:translateY(-50%) rotate(-90deg);transform-origin:center}
+    .pitch-sideline-mark.is-right{right:5px;transform:translateY(-50%) rotate(90deg);transform-origin:center}
+    .pitch-center-crest{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;border:2px solid rgba(229,189,86,.35);background:radial-gradient(circle,rgba(229,189,86,.2),rgba(13,44,24,.35));display:grid;place-items:center;pointer-events:none;z-index:0;color:rgba(246,217,126,.65);font-size:9px;font-weight:950;letter-spacing:.08em;text-align:center;line-height:1.1;text-transform:uppercase}
+    .pitch-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.38))}
+    .pitch-row{position:relative;z-index:1;display:grid;gap:10px;justify-items:center;align-items:center}
     .pitch-row-1{grid-template-columns:1fr}
     .pitch-row-2{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .pitch-slot{width:100%;max-width:190px;min-height:82px;border-radius:13px;border:1.5px dashed rgba(214,245,171,.7);background:rgba(10,33,18,.52);color:#eef6ea;padding:9px 8px;display:grid;align-content:center;justify-items:center;gap:5px;text-align:center;transition:transform .12s,border-color .12s,background .12s}
-    .pitch-slot.is-filled{border-style:solid;border-color:#d6f5ab;background:rgba(14,42,24,.9)}
-    .pitch-slot.is-gk{border-color:#f6d97e}
-    .pitch-slot.is-captain{border-color:#f6c343;box-shadow:0 0 0 2px rgba(246,195,67,.55)}
-    .pitch-slot.is-drop-target{transform:scale(1.03);border-color:#fff;background:rgba(43,115,63,.88)}
-    .pitch-slot-role{font-size:9px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#cde8a7}
-    .pitch-slot.is-gk .pitch-slot-role{color:#f7dfa0}
-    .pitch-slot-name{font-size:12px;font-weight:800;line-height:1.2;color:#fff;overflow-wrap:anywhere}
-    .pitch-slot-team{font-size:10px;color:#c9dec9;line-height:1.1}
-    .pitch-slot-actions{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:2px}
-    .pitch-chip-btn{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;font-size:10px;font-weight:800;padding:3px 7px;cursor:pointer}
+    .pitch-row-wings{padding:0 4px}
+    .pitch-slot{width:100%;max-width:166px;min-width:0;min-height:112px;border-radius:16px;border:1.5px dashed rgba(229,189,86,.72);background:rgba(7,24,14,.58);backdrop-filter:blur(4px);color:#f4f9f1;padding:9px 7px;display:grid;align-content:center;justify-items:center;gap:4px;text-align:center;transition:transform .12s,border-color .12s,background .12s,box-shadow .12s;overflow:hidden;cursor:pointer}
+    .pitch-slot.is-empty{background:rgba(8,29,17,.68);box-shadow:inset 0 0 0 1px rgba(229,189,86,.18)}
+    .pitch-slot.is-filled{border-style:solid;border-color:rgba(214,245,171,.92);background:rgba(8,28,16,.9);box-shadow:0 8px 18px rgba(0,0,0,.3)}
+    .pitch-slot.is-gk{border-color:#f6d97e;background:rgba(24,33,14,.92)}
+    .pitch-slot.is-captain{border-color:#f6c343;box-shadow:0 0 0 2px rgba(246,195,67,.72),0 10px 22px rgba(0,0,0,.34)}
+    .pitch-slot.is-drop-target{transform:scale(1.03);border-color:#fff;background:rgba(43,115,63,.94)}
+    .pitch-slot.is-readonly{cursor:default}
+    .pitch-avatar-wrap{position:relative;display:grid;place-items:center;flex:none;border-radius:50%;padding:2.5px;background:linear-gradient(145deg,#f6d97e,#b8892b);box-shadow:0 4px 10px rgba(0,0,0,.35);transition:box-shadow .14s}
+    .pitch-slot.is-gk .pitch-avatar-wrap{background:linear-gradient(145deg,#ffe99d,#d9a42e)}
+    .pitch-slot.is-captain .pitch-avatar-wrap{background:#f6c343;box-shadow:0 0 0 2.5px rgba(246,195,67,.75),0 6px 14px rgba(0,0,0,.4)}
+    .player-avatar{display:block;border-radius:50%;overflow:hidden;background:#e6eee0;color:#1b3822;flex:none}
+    .player-avatar--pitch{width:54px;height:54px}
+    .player-avatar--bench{width:42px;height:42px;border:1.5px solid #d7e2d1}
+    .player-avatar--list{width:34px;height:34px;border:1px solid #d7e2d1}
+    .player-avatar img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;border-radius:50%;background:#e6eee0}
+    .player-avatar-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:50%;background:linear-gradient(160deg,#e4f0d8,#c9dec0);color:#1b3b23;font-weight:900;line-height:1}
+    .player-avatar-fallback.is-gk{background:linear-gradient(160deg,#fbf0c4,#edd687);color:#4f3c08}
+    .player-avatar-fallback svg{width:14px;height:14px;opacity:.75;flex:none}
+    .player-avatar--bench .player-avatar-fallback svg,.player-avatar--list .player-avatar-fallback svg{width:11px;height:11px}
+    .player-avatar-initials{font-size:12px;letter-spacing:.03em}
+    .player-avatar--bench .player-avatar-initials{font-size:10px}
+    .player-avatar--list .player-avatar-initials{font-size:9px}
+    .pitch-avatar-empty{width:46px;height:46px;border-radius:50%;border:2px solid rgba(246,217,126,.92);display:grid;place-items:center;color:#231b06;background:radial-gradient(circle at 35% 30%,#fae292,#c6922d);box-shadow:0 4px 12px rgba(0,0,0,.35);font-size:17px;font-weight:950;line-height:1}
+    .pitch-slot-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;max-width:100%}
+    .pitch-slot-role{font-size:8.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:#d9f3b4;background:rgba(255,255,255,.14);padding:2px 6px;border-radius:999px;line-height:1.1;white-space:nowrap}
+    .pitch-slot.is-gk .pitch-slot-role{color:#fae19a;background:rgba(246,217,126,.22)}
+    .pitch-slot.is-empty .pitch-slot-role{color:#fae3a2;background:rgba(229,189,86,.2)}
+    .pitch-empty-hint{font-size:9px;color:#dbe9d6;font-weight:650;line-height:1.15}
+    .pitch-cap-badge{font-size:8.5px;font-weight:900;letter-spacing:.03em;text-transform:uppercase;background:#f6c343;color:#1b2416;padding:2px 6px;border-radius:999px;line-height:1.1;white-space:nowrap}
+    .pitch-slot-name{font-size:11px;font-weight:850;line-height:1.18;color:#fff;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .pitch-slot-team{font-size:9px;color:#cfe2cf;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pitch-slot-actions{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:1px;max-width:100%}
+    .pitch-chip-btn{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;font-size:9.5px;font-weight:800;padding:2.5px 6.5px;cursor:pointer;white-space:nowrap}
     .pitch-chip-btn.is-cap-active{background:#f6c343;border-color:#f6c343;color:#1b2416}
     .pitch-chip-btn:disabled{opacity:.45;cursor:not-allowed}
-    .pitch-bench{background:#f5f8f2;border:1px solid #dde6d8;border-radius:13px;padding:10px;display:grid;gap:8px}
+    .pitch-tactical-note{margin:0;color:#546752;font-size:11px;line-height:1.35}
+    .pitch-bench{background:#f5f8f2;border:1px solid #dde6d8;border-radius:14px;padding:11px;display:grid;gap:8px;min-width:0}
     .pitch-bench h5{margin:0;color:#27442a;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-    .pitch-bench-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:7px}
-    .pitch-bench-card{display:grid;gap:2px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid #d5e0d0;background:#fff;color:#17251a;cursor:pointer;font:inherit}
-    .pitch-bench-card strong{font-size:11.5px;line-height:1.2}
-    .pitch-bench-card small{font-size:10px;color:#5f725d}
+    .pitch-bench-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+    .pitch-bench-card{display:flex;align-items:center;gap:9px;text-align:left;padding:8px 9px;border-radius:12px;border:1px solid #d5e0d0;background:#fff;color:#17251a;cursor:pointer;font:inherit;min-width:0;max-width:100%;overflow:hidden}
+    .pitch-bench-card-info{display:grid;gap:2px;min-width:0;flex:1}
+    .pitch-bench-card strong{font-size:11.5px;line-height:1.2;color:#17321f;overflow-wrap:anywhere}
+    .pitch-bench-card small{font-size:10px;color:#5f725d;line-height:1.2;overflow-wrap:anywhere}
     .pitch-bench-card.is-selected{border-color:#17321f;background:#eaf6d9;box-shadow:0 0 0 2px rgba(23,50,31,.2)}
     .pitch-bench-card:disabled{opacity:.5;cursor:not-allowed}
     .pitch-hint{margin:0;color:#546752;font-size:11px}
     .pitch-list-mode[hidden],.pitch-visual-mode[hidden]{display:none!important}
-    .pitch-list-grid{display:grid;gap:6px;max-height:260px;overflow-y:auto;padding:6px;border:1px solid #dce5d8;border-radius:10px;background:#fff}
-    .pitch-list-option{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid #e7eee3;font-size:12px;cursor:pointer}
-    .pitch-list-option input{accent-color:#17321f}
+    .pitch-list-grid{display:grid;gap:6px;max-height:300px;overflow-y:auto;padding:6px;border:1px solid #dce5d8;border-radius:10px;background:#fff}
+    .pitch-list-option{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;border-radius:9px;border:1px solid #e7eee3;font-size:12px;cursor:pointer;min-width:0}
+    .pitch-list-option-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+    .pitch-list-option-text{display:grid;gap:1px;min-width:0}
+    .pitch-list-option-text strong{font-size:12px;color:#17251a;overflow-wrap:anywhere}
+    .pitch-list-option-text small{font-size:10.5px;color:#5c6e5b;overflow-wrap:anywhere}
+    .pitch-list-option input{accent-color:#17321f;flex:none}
     /* --- Partite e risultati --- */
     .matches-section{padding:64px 0;background:#f4f7f1;border-top:1px solid #e2e9dd;border-bottom:1px solid #e2e9dd}
     .matches-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
@@ -217,19 +258,27 @@
     @media (max-width:640px){
       .nav{gap:10px}
       .nav-toggle{display:inline-flex}
-      .hero-emblem{width:min(268px,calc(100% - 36px));padding:22px 18px;border-radius:22px;transform:rotate(5deg)}
-      .hero-emblem-inner{gap:8px;transform:rotate(-5deg)}
-      .hero-emblem-logo{max-width:148px}
-      .hero-emblem-kicker{font-size:10px;letter-spacing:.2em}
-      .hero-emblem-motto{font-size:12px}
+      .hero-banner-card{width:100%}
+      .hero-banner-caption{padding:9px 12px;font-size:10px}
       .game-league-manage{margin:0 12px 14px;padding:12px}
       .game-manage-inline-form{grid-template-columns:1fr}
       .game-manage-inline-form .btn{width:100%}
       .game-member-row{grid-template-columns:1fr}
       .game-member-actions .catalog-select{flex:1 1 auto;text-align:center;padding:8px 10px;font-size:11px}
       .invite-share-actions{justify-content:flex-start}
-      .pitch-slot{max-width:none;min-height:76px;padding:8px 6px}
-      .pitch-bench-list{grid-template-columns:1fr 1fr}
+      .futsal-pitch{aspect-ratio:auto;min-height:0;padding:20px 8px 22px;gap:12px}
+      .pitch-slot{max-width:154px;min-height:102px;padding:8px 6px}
+      .player-avatar--pitch{width:46px;height:46px}
+      .pitch-slot-name{font-size:10.5px}
+      .pitch-bench-list{grid-template-columns:minmax(0,1fr)}
+    }
+    @media (max-width:380px){
+      .futsal-pitch{padding:18px 6px 20px;gap:10px}
+      .pitch-row{gap:7px}
+      .pitch-slot{padding:7px 5px;min-height:96px}
+      .player-avatar--pitch{width:42px;height:42px}
+      .pitch-slot-name{font-size:10px}
+      .pitch-chip-btn{font-size:9px;padding:2px 6px}
     }
     /* --- Riordino mobile-first Gioca & Leghe private (stile verde/bianco FICUP) --- */
     html,body{overflow-x:clip;max-width:100%}
@@ -376,60 +425,577 @@
       .game-form input,.game-admin-form input,.game-admin-form select,.game-round-panel select,.game-manage-inline-form input,.game-reason-field input,.league-trades-card .game-form select{font-size:16px}
       .game-tools input,.game-tools select,.game-swap select,.game-formation-card select{font-size:16px}
     }
+    /* --- App Shell: 5 schermate distinte + barra inferiore mobile safe-area + PWA --- */
+    .topbar{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top);height:calc(68px + env(safe-area-inset-top))}
+    .nav{gap:14px}
+    .brand{flex:none}
+    .navlinks{gap:6px;align-items:center;flex-wrap:nowrap}
+    .navlinks a{padding:7px 11px;border-radius:999px;font-size:12.5px;font-weight:750;color:#c7d0c5;transition:background .15s,color .15s;white-space:nowrap}
+    .navlinks a:hover{color:#fff;background:rgba(255,255,255,.08)}
+    .navlinks a.is-active,.navlinks a[aria-current="page"]{background:rgba(168,224,99,.18);color:var(--lime)}
+    .nav-secondary{display:flex;gap:4px;align-items:center;border-left:1px solid var(--line);padding-left:10px;margin-left:4px}
+    .nav-secondary a{font-size:11.5px;font-weight:650;padding:6px 9px;color:#aeb9ac}
+    .pwa-install-btn{border:1px solid rgba(168,224,99,.45);background:rgba(168,224,99,.12);color:var(--lime);border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:800;white-space:nowrap}
+    .pwa-install-btn:hover{background:rgba(168,224,99,.24)}
+    .pwa-install-btn[hidden]{display:none!important}
+    body:not([data-is-admin="true"]) [data-admin-nav]{display:none!important}
+    .mobile-nav a.is-active,.mobile-nav a[aria-current="page"]{background:rgba(168,224,99,.18);color:var(--lime)}
+    .mobile-nav-group{display:grid;gap:2px}
+    .mobile-nav-group + .mobile-nav-group{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}
+    .mobile-nav-label{padding:6px 14px 4px;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#8fa08e}
+    .mobile-nav button.mobile-nav-action{border:1px solid rgba(168,224,99,.38);background:rgba(168,224,99,.12);color:var(--lime);border-radius:10px;padding:11px 14px;text-align:left;font-weight:800;font-size:14px;margin:6px 4px 0}
+    .mobile-nav button.mobile-nav-action[hidden]{display:none!important}
+    /* --- Navigazione a 3 aree + Barra contestuale + Schermate app --- */
+    .nav-dropdowns{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+    .nav-dropdown{position:relative}
+    .nav-group-trigger{border:1px solid transparent;background:transparent;color:#d6dfd3;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+    .nav-group-trigger:hover,.nav-group-trigger[aria-expanded="true"]{background:rgba(255,255,255,.08);color:#fff}
+    .nav-group-trigger.is-group-active{background:rgba(168,224,99,.18);color:var(--lime);border-color:rgba(168,224,99,.32)}
+    .nav-group-caret{font-size:10px;opacity:.78;transition:transform .15s}
+    .nav-group-trigger[aria-expanded="true"] .nav-group-caret{transform:rotate(180deg)}
+    .nav-dropdown-panel{position:absolute;top:calc(100% + 8px);left:0;min-width:225px;padding:8px;border-radius:14px;background:#0d1f14;border:1px solid rgba(168,224,99,.22);box-shadow:0 18px 40px rgba(0,0,0,.42);display:grid;gap:2px;z-index:45}
+    .nav-dropdown-panel[hidden]{display:none!important}
+    .nav-dropdown-panel a{padding:9px 11px;border-radius:9px;color:#e3ece0;font-size:12.5px;font-weight:750;display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+    .nav-dropdown-panel a:hover,.nav-dropdown-panel a:focus-visible{background:rgba(168,224,99,.14);color:var(--lime);outline:none}
+    .nav-dropdown-panel a.is-active,.nav-dropdown-panel a[aria-current="page"]{background:rgba(168,224,99,.2);color:var(--lime)}
+    .nav-dropdown-divider{height:1px;background:rgba(255,255,255,.1);margin:4px 6px}
+    .area-subnav{background:#102318;border-bottom:1px solid rgba(168,224,99,.16);color:#e7efe3;display:none}
+    .area-subnav-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;overflow-x:auto;scrollbar-width:none;padding:6px 0}
+    .area-subnav-inner::-webkit-scrollbar{display:none}
+    .area-subnav-title{font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);white-space:nowrap;flex:none}
+    .area-subnav-tabs{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+    .area-subnav-tab{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#d0dbd0;border-radius:10px;padding:6px 11px;font-size:12px;font-weight:750;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+    .area-subnav-tab:hover{background:rgba(255,255,255,.1);color:#fff}
+    .area-subnav-tab.is-active,.area-subnav-tab[aria-current="page"]{background:var(--lime);color:#122316;border-color:var(--lime);font-weight:850}
+    body[data-active-area="lega"] .area-subnav[data-area-nav="lega"],
+    body[data-active-area="campionato"] .area-subnav[data-area-nav="campionato"],
+    body[data-active-area="fantasy"] .area-subnav[data-area-nav="fantasy"]{display:block}
+    body[data-active-view] [data-app-view]{display:none!important}
+    body[data-active-view="home"] [data-app-view="home"],
+    body[data-active-view="catalogo"] [data-app-view="catalogo"],
+    body[data-active-view="account"] [data-app-view="account"],
+    body[data-active-view="regole"] [data-app-view="regole"],
+    body[data-active-view="calendario"] [data-app-view="calendario"],
+    body[data-active-view="campionato-classifica"] [data-app-view="campionato-classifica"],
+    body[data-active-view="rosa"] [data-app-view="game"],
+    body[data-active-view="mercato"] [data-app-view="game"],
+    body[data-active-view="formazione"] [data-app-view="game"],
+    body[data-active-view="lega-calendario"] [data-app-view="game"],
+    body[data-active-view="classifiche"] [data-app-view="game"],
+    body[data-active-view="punteggi"] [data-app-view="game"],
+    body[data-active-view="admin"] [data-app-view="game"]{display:block!important}
+    body[data-active-view] [data-app-panel]{display:none!important}
+    body[data-active-view="rosa"] [data-app-panel="rosa"],
+    body[data-active-view="mercato"] [data-app-panel="mercato"],
+    body[data-active-view="formazione"] [data-app-panel="formazione"],
+    body[data-active-view="lega-calendario"] [data-app-panel="lega-calendario"],
+    body[data-active-view="classifiche"] [data-app-panel="classifiche"],
+    body[data-active-view="punteggi"] [data-app-panel="punteggi"],
+    body[data-active-view="admin"] [data-app-panel="admin"]{display:block!important}
+    body[data-active-view] .game-view-title{display:none}
+    body[data-active-view="rosa"] .game-view-title[data-title-for="rosa"],
+    body[data-active-view="mercato"] .game-view-title[data-title-for="mercato"],
+    body[data-active-view="formazione"] .game-view-title[data-title-for="formazione"],
+    body[data-active-view="lega-calendario"] .game-view-title[data-title-for="lega-calendario"],
+    body[data-active-view="classifiche"] .game-view-title[data-title-for="classifiche"],
+    body[data-active-view="punteggi"] .game-view-title[data-title-for="punteggi"],
+    body[data-active-view="admin"] .game-view-title[data-title-for="admin"]{display:block}
+    .game-roster-row-main{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+    .game-roster-row-main>span{display:grid;gap:1px;min-width:0}
+    .app-areas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .app-area-card{background:#fff;border:1px solid #dce5d7;border-radius:18px;padding:18px;display:grid;gap:12px;align-content:start;box-shadow:0 6px 18px rgba(17,37,22,.05)}
+    .app-area-card-head{display:grid;gap:4px}
+    .app-area-kicker{font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#4f7a38}
+    .app-area-card-head h3{margin:0;font-size:18px;color:#17321f;letter-spacing:-.02em}
+    .app-area-links{display:grid;gap:7px}
+    .app-area-link{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border-radius:11px;border:1px solid #e1e9dc;background:#f7faf4;color:#19351e;font-size:13px;font-weight:800;text-align:left;transition:border-color .14s,background .14s}
+    .app-area-link:hover{border-color:#72a44c;background:#eef7e4}
+    .app-area-link small{font-size:11px;font-weight:600;color:#5a6c58}
+    .phase-roadmap-card{background:#fff;border:1px solid #d5e1ce;border-radius:18px;padding:22px;display:grid;gap:10px;box-shadow:0 6px 20px rgba(17,37,22,.04)}
+    .phase-roadmap-card h3{margin:0;font-size:18px;color:#17321f}
+    .phase-roadmap-card p{margin:0;color:#4f624c;font-size:13px;line-height:1.5}
+    .scoring-table-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px;padding:0 18px 18px}
+    .scoring-stat-card{padding:12px 14px;border-radius:12px;border:1px solid #e2e9dc;background:#f8fbf5;display:grid;gap:3px}
+    .scoring-stat-card strong{font-size:20px;color:#17321f;letter-spacing:-.03em}
+    .scoring-stat-card span{font-size:12px;font-weight:750;color:#39523b}
+    .scoring-stat-card small{font-size:11px;color:#627460}
+    /* --- Fase 3: Calendario Lega Privata & Classifica H2H separata --- */
+    .league-standings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+    .league-standings-card,.league-h2h-standings-card,.league-audit-card{min-width:0;max-width:100%}
+    .league-h2h-standings-card .game-card-head{padding:16px 18px 10px}
+    .h2h-standings-wrap{padding:0 18px 16px;overflow-x:auto}
+    .h2h-table{width:100%;border-collapse:collapse;font-size:12px;min-width:0}
+    .h2h-table th,.h2h-table td{padding:9px 6px;border-top:1px solid #edf0e9;text-align:center;vertical-align:middle}
+    .h2h-table thead th{border-top:0;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#6e7d6c;font-weight:900;padding-top:4px}
+    .h2h-table th:nth-child(2),.h2h-table td:nth-child(2){text-align:left;width:100%}
+    .h2h-table td:nth-child(2){font-weight:800;color:#17321f;overflow-wrap:anywhere}
+    .h2h-table tr.is-me{background:#f3fae8}
+    .h2h-pts-cell{font-weight:950;font-size:14px;color:#17321f}
+    .h2h-calendar-stack{display:grid;gap:16px}
+    .h2h-filter-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-top:1px solid #edf0e9;background:#f8fbf5}
+    .h2h-filter-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+    .h2h-filter-controls select{padding:8px 11px;border:1px solid #d5e0d0;border-radius:10px;background:#fff;color:#17251a;font:inherit;font-size:12px;font-weight:750;min-width:0;max-width:100%}
+    .h2h-notice-pill{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#edf5e5;color:#27582a;font-size:11px;font-weight:800}
+    .h2h-calendar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+    .h2h-round-card{background:#fff;border:1px solid #dce5d7;border-radius:18px;padding:15px 16px;display:grid;gap:10px;box-shadow:0 6px 18px rgba(17,37,22,.04);min-width:0}
+    .h2h-round-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid #edf1ea}
+    .h2h-round-head h4{margin:0;font-size:15px;color:#17321f;letter-spacing:-.02em}
+    .h2h-round-sub{margin:2px 0 0;font-size:11px;color:#5f705d}
+    .h2h-round-badges{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+    .h2h-leg-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.05em;background:#e8f2dc;color:#28582a}
+    .h2h-leg-badge.is-ritorno{background:#e7eff8;color:#1e446b}
+    .h2h-status-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#f2f4ef;color:#4f5f4e}
+    .h2h-status-badge.is-scored{background:#17321f;color:#d6f5ab}
+    .h2h-status-badge.is-pending{background:#fff7e0;color:#735613}
+    .h2h-epoch-note{padding:6px 9px;border-radius:9px;background:#eef5ea;color:#2c4d2e;font-size:11px;font-weight:700;line-height:1.35}
+    .h2h-match-list{display:grid;gap:7px}
+    .h2h-match-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:9px 10px;border-radius:11px;border:1px solid #e6ede1;background:#fafcf8;font-size:12px;min-width:0}
+    .h2h-match-row.is-me{border-color:#88ba5e;background:#f2fae7}
+    .h2h-team-side{display:grid;gap:2px;min-width:0}
+    .h2h-team-side.is-home{text-align:left}
+    .h2h-team-side.is-away{text-align:right}
+    .h2h-team-side strong{font-size:12px;color:#17321f;overflow-wrap:anywhere;line-height:1.25}
+    .h2h-team-side small{font-size:10px;color:#627360;font-weight:700}
+    .h2h-team-side.is-winner strong{color:#1b6a2c}
+    .h2h-score-box{padding:5px 9px;border-radius:9px;background:#edf3e8;color:#17321f;font-weight:900;font-size:12px;text-align:center;white-space:nowrap}
+    .h2h-score-box.is-scored{background:#17321f;color:#d6f5ab}
+    .h2h-bye-row{padding:8px 10px;border-radius:10px;border:1px dashed #c8d7bf;background:#f7faf4;color:#41573f;font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    /* --- Fase 5: Archiviazione leghe & Sincronizzazione calendario ufficiale --- */
+    .archived-leagues-details{margin-top:12px;border:1px solid #d5e1cf;border-radius:14px;background:#f7faf3;overflow:hidden}
+    .archived-leagues-details summary{list-style:none;cursor:pointer;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;color:#354a34}
+    .archived-leagues-details summary::-webkit-details-marker{display:none}
+    .archived-leagues-details[open] summary{border-bottom:1px solid #e1e9dc;background:#f1f6ec}
+    .archived-leagues-details .game-league-list{padding:12px 14px}
+    .game-league-button.is-archived{border-style:dashed;background:#f7f8f5;opacity:.92}
+    .league-archived-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#eef0eb;color:#4a5849;font-size:10px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
+    .league-archived-banner{padding:13px 16px;border-radius:14px;border:1px solid #d9c382;background:#fff9e6;color:#5c450d;font-size:12.5px;line-height:1.45;font-weight:650;display:grid;gap:4px}
+    .league-archived-banner strong{color:#3f2e06;font-size:13.5px}
+    .league-archive-box{margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid #e1d7ba;background:#fffcf2;display:grid;gap:8px}
+    .league-archive-box p{margin:0;font-size:12px;color:#54471d;line-height:1.4}
+    .admin-official-sync-card{margin:0 18px 14px;padding:14px 16px;border-radius:14px;border:1px solid #d4e3cb;background:#f4faef;display:grid;gap:10px}
+    .admin-official-sync-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .admin-official-sync-head h4{margin:0;font-size:14px;color:#17321f}
+    .admin-official-sync-meta{display:grid;gap:4px;font-size:12px;color:#39523b;line-height:1.4}
+    .admin-official-sync-meta a{color:#1d6b2d;font-weight:750;text-decoration:underline}
+    .admin-workflow-note{margin:0 18px 12px;padding:10px 13px;border-radius:11px;border:1px solid #dce5d7;background:#f8fbf5;color:#39523b;font-size:12px;line-height:1.45}
+    @media (max-width:860px){
+      .nav-dropdowns{display:none}
+      .app-areas-grid,.league-standings-grid{grid-template-columns:minmax(0,1fr)}
+      .admin-official-sync-card,.admin-workflow-note{margin:0 14px 12px}
+    }
+    .game-section{padding:32px 0 48px;min-height:calc(100vh - 140px)}
+    .game-section .section-head{margin-bottom:16px}
+    .game-section .section-head h2{font-size:clamp(24px,4vw,34px)}
+    .app-quick-section{background:#edf2e9;padding:34px 0 44px}
+    .app-quick-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+    .app-quick-card{display:grid;gap:6px;padding:16px;border-radius:16px;background:#fff;border:1px solid #dce5d7;text-align:left;color:#17251a;box-shadow:0 4px 14px rgba(17,37,22,.04);transition:transform .14s,border-color .14s}
+    .app-quick-card:hover{transform:translateY(-2px);border-color:#72a44c}
+    .app-quick-card strong{font-size:15px;color:#17321f}
+    .app-quick-card span{font-size:12px;color:#5a6b57;line-height:1.35}
+    .app-quick-icon{width:34px;height:34px;border-radius:10px;background:#edf5e5;color:#27582a;display:grid;place-items:center}
+    .app-pwa-note{margin-top:16px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #dce5d7;color:#4a5d48;font-size:12px;line-height:1.45;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .app-pwa-note strong{color:#17321f}
+    .app-android-card{margin-top:12px;padding:16px;border-radius:14px;background:#102318;border:1px solid #20412c;color:#e7efe3;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    .app-android-card-text{display:grid;gap:3px;min-width:0;flex:1 1 220px}
+    .app-android-card strong{color:#fff;font-size:14px}
+    .app-android-card p{margin:0;color:#c2d4be;font-size:12px;line-height:1.4}
+    .app-android-card a[hidden]{display:none!important}
+    .hero-android-cta{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .btn-android-download{background:#fff;color:#122518;border:1.5px solid rgba(168,224,99,.85);box-shadow:0 8px 22px rgba(0,0,0,.22);letter-spacing:.03em}
+    .btn-android-download:hover{background:#e9f7d6;color:#0f2014}
+    .hero-android-caption{margin:0;font-size:12.5px;color:#d6e4d2;font-weight:650}
+    @media (max-width:640px){
+      .hero-android-cta{flex-direction:column;align-items:stretch}
+      .btn-android-download{width:100%}
+    }
+    .rosa-market-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid #edf1ea;background:#f7faf4}
+    .rosa-market-bar p{margin:0;color:#4f624c;font-size:12px;line-height:1.35}
+    .market-credits-banner{margin:0 18px 12px;padding:12px 14px;border-radius:12px;background:#102318;color:#f3f7ef;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .market-credits-banner strong{color:var(--lime);font-size:15px}
+    .market-credits-banner span{font-size:12px;color:#d6e2d2}
+    .formation-league-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;border-radius:14px;background:#fff;border:1px solid #dce5d7}
+    .formation-league-banner strong{display:block;font-size:14px;color:#17321f}
+    .formation-league-banner p{margin:2px 0 0;font-size:12px;color:#5a6b57}
+    .game-formation-base{margin-top:14px;background:#102117;color:#f5f8f2;border:1px solid #1e3d28;border-radius:var(--radius);overflow:hidden}
+    .game-formation-base summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;font-size:14px;color:#fff}
+    .game-formation-base summary::-webkit-details-marker{display:none}
+    .game-formation-base[open] summary{border-bottom:1px solid rgba(255,255,255,.12)}
+    .game-formation-base .game-formation-card{border:0;border-radius:0;box-shadow:none;margin:0}
+    .game-formation-base .game-manage-chevron{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#d6f5ab}
+    .game-formation-base[open] .game-manage-chevron{transform:rotate(180deg)}
+    .formation-pitch-wrap .league-round-card{margin:0}
+    .formation-pitch-wrap .futsal-pitch{max-width:520px;margin:0 auto;width:100%}
+    .classifiche-stack{display:grid;gap:16px}
+    .offline-banner{position:fixed;left:12px;right:12px;top:calc(74px + env(safe-area-inset-top));z-index:45;padding:10px 14px;border-radius:12px;background:#7a4b10;color:#fff;font-size:12px;font-weight:750;text-align:center;box-shadow:var(--shadow)}
+    .offline-banner[hidden]{display:none!important}
+    .pwa-modal{position:fixed;inset:0;z-index:60;background:rgba(7,17,11,.66);display:grid;place-items:center;padding:18px}
+    .pwa-modal[hidden]{display:none!important}
+    .pwa-modal-card{width:min(380px,100%);background:#fff;color:#17251a;border-radius:18px;padding:20px;display:grid;gap:12px;box-shadow:var(--shadow)}
+    .pwa-modal-card h3{margin:0;font-size:17px;color:#17321f}
+    .pwa-modal-card ol{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:#3d4f3c;line-height:1.45}
+    .app-bottom-nav{display:none}
+    .app-view-footer{margin-bottom:0}
+    @media (max-width:860px){
+      .navlinks{display:none}
+      .nav-toggle{display:inline-flex}
+      .nav-cta{display:none}
+      .app-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .game-section{padding:20px 0 36px;min-height:calc(100vh - 160px)}
+      .matches-section{padding:24px 0 40px}
+      .catalog-section,.builder-section,#regole{padding:24px 0 40px}
+      .market-credits-banner{margin:0 12px 10px;padding:11px 12px}
+      .rosa-market-bar{padding:12px 14px;flex-direction:column;align-items:stretch}
+      .rosa-market-bar .btn{width:100%}
+    }
+    /* Barra fissa inferiore SOLO in app PWA installata (standalone). Nel browser resta nascosta. */
+    @media (max-width:860px) and (display-mode: standalone){
+      .app-bottom-nav{
+        display:grid;
+        grid-template-columns:repeat(5,minmax(0,1fr));
+        position:fixed;
+        left:0;
+        right:0;
+        bottom:0;
+        z-index:40;
+        background:#0b1a10;
+        border-top:1px solid rgba(214,245,171,.18);
+        padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+        box-shadow:0 -8px 24px rgba(0,0,0,.22);
+      }
+      body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+      .toast{bottom:calc(78px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);text-align:center}
+      .mobile-nav-primary-group{display:none!important}
+    }
+    @media (max-width:860px){
+      html[data-standalone="true"] .app-bottom-nav{
+        display:grid;
+        grid-template-columns:repeat(5,minmax(0,1fr));
+        position:fixed;
+        left:0;
+        right:0;
+        bottom:0;
+        z-index:40;
+        background:#0b1a10;
+        border-top:1px solid rgba(214,245,171,.18);
+        padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+        box-shadow:0 -8px 24px rgba(0,0,0,.22);
+      }
+      html[data-standalone="true"] body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+      html[data-standalone="true"] .toast{bottom:calc(78px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);text-align:center}
+      html[data-standalone="true"] .mobile-nav-primary-group{display:none!important}
+    }
+    .app-bottom-tab{
+      appearance:none;
+      border:0;
+      background:transparent;
+      color:#c2d0bf;
+      min-height:50px;
+      padding:5px 2px;
+      border-radius:10px;
+      display:grid;
+      justify-items:center;
+      align-content:center;
+      gap:3px;
+      font-size:10px;
+      font-weight:750;
+      line-height:1.1;
+      letter-spacing:.01em;
+      min-width:0;
+      overflow:hidden;
+    }
+    .app-bottom-tab svg{width:20px;height:20px;flex:none}
+    .app-bottom-tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .app-bottom-tab.is-active,.app-bottom-tab[aria-current="page"]{
+      color:#d6f5ab;
+      background:rgba(168,224,99,.16);
+    }
+    @media (max-width:640px){
+      .pwa-install-btn{padding:6px 10px;font-size:11px}
+      .app-quick-grid{grid-template-columns:minmax(0,1fr)}
+      .formation-league-banner{padding:12px 14px}
+      .formation-league-banner .btn{width:100%}
+    }
+    @media (min-width:861px){
+      .app-quick-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+      .formation-pitch-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:16px;align-items:start}
+      .formation-pitch-wrap .game-formation-base{margin-top:0}
+    }
+    /* --- Fase 4: Calendario ufficiale Serie A (26 giornate), Dettaglio partita e Classifica reale --- */
+    .serie-a-source-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-radius:14px;background:#fff;border:1px solid #d7e2d1;margin-bottom:16px;font-size:12px;color:#394d39}
+    .serie-a-source-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+    .serie-a-source-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.05em;background:#e4f4d3;color:#214f23}
+    .serie-a-source-badge.is-fallback{background:#fff5db;color:#745312}
+    .serie-a-source-badge.is-admin{background:#17321f;color:#d6f5ab}
+    .serie-a-source-links{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .serie-a-source-links a{color:#1d6a37;font-weight:750;text-decoration:underline;text-underline-offset:3px;font-size:11.5px}
+    .matches-filter-card{background:#fff;border:1px solid #dce5d7;border-radius:16px;padding:14px 16px;display:grid;gap:10px;margin-bottom:16px;box-shadow:0 4px 14px rgba(17,37,22,.035)}
+    .matches-filter-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .matches-round-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 280px}
+    .matches-round-nav select,.matches-filter-selects select{padding:9px 11px;border:1px solid #cfd9ca;border-radius:10px;background:#fff;color:#17251a;font:inherit;font-size:12.5px;font-weight:750;min-width:0;max-width:100%}
+    .matches-filter-selects{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .matches-nav-btn{border:1px solid #cfd9ca;background:#f5f8f2;color:#17321f;border-radius:10px;padding:8px 11px;font-size:12px;font-weight:800;white-space:nowrap}
+    .matches-nav-btn:hover:not(:disabled){background:#e7f2dd;border-color:#84b362}
+    .matches-nav-btn:disabled{opacity:.45;cursor:not-allowed}
+    .match-status.is-postponed,.match-status.is-suspended{background:#fff4db;color:#765310}
+    .match-status.is-unverified{background:#eef1f6;color:#455366}
+    .match-status.is-admin{background:#17321f;color:#d6f5ab}
+    .match-leg-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#eef4e9;color:#2e5130}
+    .match-leg-pill.is-ritorno{background:#e8eff7;color:#1d4268}
+    .match-card-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #edf1ea;padding-top:10px}
+    .match-detail-btn{border:0;border-radius:10px;background:#17321f;color:#f5f8f2;padding:8px 12px;font-size:11.5px;font-weight:800}
+    .match-detail-btn:hover{background:#275234}
+    .match-detail-modal{position:fixed;inset:0;z-index:70;background:rgba(7,17,11,.68);display:grid;place-items:center;padding:14px;overflow-y:auto}
+    .match-detail-modal[hidden]{display:none!important}
+    .match-detail-card{width:min(640px,100%);max-height:min(90vh,820px);overflow-y:auto;background:#fff;color:#17251a;border-radius:20px;padding:20px;display:grid;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.38)}
+    .match-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid #e7eee2;padding-bottom:10px}
+    .match-detail-head h3{margin:2px 0 0;font-size:17px;color:#17321f}
+    .match-detail-close{border:1px solid #cfd9ca;background:#f5f8f2;color:#17321f;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;flex:none}
+    .match-detail-hero{background:#102117;color:#f5f8f2;border-radius:16px;padding:16px;display:grid;gap:12px}
+    .match-detail-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;text-align:center}
+    .match-detail-club{display:grid;justify-items:center;gap:6px;min-width:0}
+    .match-detail-club img{width:46px;height:46px;object-fit:contain;background:rgba(255,255,255,.92);border-radius:12px;padding:4px}
+    .match-detail-club strong{font-size:13px;line-height:1.2;color:#fff;overflow-wrap:anywhere}
+    .match-detail-score{font-size:30px;font-weight:950;letter-spacing:.03em;color:var(--lime)}
+    .match-detail-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;font-size:11px;color:#c5d4c1}
+    .match-detail-section{display:grid;gap:8px;border-top:1px solid #edf1ea;padding-top:12px}
+    .match-detail-section h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:#304a32}
+    .match-tl-list{display:grid;gap:6px}
+    .match-tl-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:#f7faf4;border:1px solid #e6ede1;font-size:12px}
+    .match-tl-time{font-weight:900;font-size:11px;color:#2e4a30;background:#e6f1dc;padding:3px 7px;border-radius:7px;white-space:nowrap}
+    .match-tl-player{min-width:0;overflow-wrap:anywhere}
+    .match-tl-player small{display:block;font-size:10.5px;color:#5c6e5b}
+    .match-tl-badge{font-size:11px;font-weight:850;padding:3px 8px;border-radius:7px;background:#e4f2d1;color:#1d421d;white-space:nowrap}
+    .match-tl-badge.is-yellow{background:#fff3c4;color:#6f5109}
+    .match-tl-badge.is-red,.match-tl-badge.is-ownGoal{background:#fce8e6;color:#9f2222}
+    .official-standings-card{background:#fff;border:1px solid #d5e1ce;border-radius:18px;padding:18px;display:grid;gap:12px;box-shadow:0 6px 20px rgba(17,37,22,.045)}
+    .official-standings-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .official-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+    .official-table th,.official-table td{padding:9px 7px;border-top:1px solid #edf0e9;text-align:center;vertical-align:middle}
+    .official-table thead th{border-top:0;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#6b7968;font-weight:900;padding-top:4px}
+    .official-table th:nth-child(2),.official-table td:nth-child(2){text-align:left}
+    .official-team-cell{display:flex;align-items:center;gap:8px;min-width:0}
+    .official-team-cell img{width:24px;height:24px;object-fit:contain;flex:none}
+    .official-team-cell strong{color:#17321f;font-weight:800;font-size:12.5px;white-space:nowrap}
+    .official-rank-pill{display:inline-flex;width:24px;height:24px;border-radius:7px;align-items:center;justify-content:center;font-weight:900;font-size:11px;background:#eef3ea;color:#27442a}
+    .official-rank-pill.is-playoff{background:#e4f4d3;color:#1f4e22}
+    .official-rank-pill.is-playout{background:#fff4db;color:#745312}
+    .official-rank-pill.is-relegation{background:#fce8e6;color:#9a2626}
+    .official-pt-cell{font-weight:950;font-size:14px;color:#17321f}
+    @media (max-width:640px){
+      .matches-filter-card{padding:12px}
+      .matches-round-nav select,.matches-filter-selects select{flex:1 1 100%;font-size:15px}
+      .match-detail-card{padding:15px;border-radius:16px}
+      .match-detail-score{font-size:24px}
+      .official-standings-card{padding:14px}
+    }
   </style>
   </head>
 <body>
 <header class="topbar">
     <div class="wrap nav">
-      <a class="brand" href="#top" aria-label="FICUP, home">
+      <a class="brand" href="#view-home" data-app-tab="home" aria-label="FICUP, panoramica">
         <img src="ficup-logo.jpg" alt="Logo FICUP">
         <span>FICUP<small>FANTA FUTSAL</small></span>
       </a>
-      <nav class="navlinks" aria-label="Navigazione principale">
-        <a href="#catalogo">Catalogo</a><a href="#fantasy-game">Gioca</a><a href="#partite">Partite</a><a href="#rosa">Account</a><a href="#regole">Regole</a>
+      <nav class="navlinks nav-dropdowns" aria-label="Navigazione principale">
+        <div class="nav-dropdown" data-nav-group="lega">
+          <button type="button" class="nav-group-trigger" data-nav-trigger="lega" aria-expanded="false" aria-controls="navDropdownLega">
+            La mia lega <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-dropdown-panel" id="navDropdownLega" hidden>
+            <a href="#view-rosa" data-app-tab="rosa">La mia rosa</a>
+            <a href="#view-formazione" data-app-tab="formazione">La mia formazione</a>
+            <a href="#view-lega-calendario" data-app-tab="lega-calendario">Calendario della lega</a>
+            <a href="#view-classifiche" data-app-tab="classifiche">Classifica della lega</a>
+          </div>
+        </div>
+        <div class="nav-dropdown" data-nav-group="campionato">
+          <button type="button" class="nav-group-trigger" data-nav-trigger="campionato" aria-expanded="false" aria-controls="navDropdownCampionato">
+            Campionato reale <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-dropdown-panel" id="navDropdownCampionato" hidden>
+            <a href="#view-calendario" data-app-tab="calendario">Calendario Serie A</a>
+            <a href="#view-calendario" data-app-tab="calendario" data-matches-preset="final">Risultati</a>
+            <a href="#view-calendario" data-app-tab="calendario" data-matches-preset="all">Tabellini</a>
+            <a href="#view-campionato-classifica" data-app-tab="campionato-classifica">Classifica ufficiale</a>
+          </div>
+        </div>
+        <div class="nav-dropdown" data-nav-group="fantasy">
+          <button type="button" class="nav-group-trigger" data-nav-trigger="fantasy" aria-expanded="false" aria-controls="navDropdownFantasy">
+            Fantasy <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-dropdown-panel" id="navDropdownFantasy" hidden>
+            <a href="#view-mercato" data-app-tab="mercato">Mercato</a>
+            <a href="#view-punteggi" data-app-tab="punteggi">Punteggi</a>
+            <a href="#view-classifiche" data-app-tab="classifiche">Classifica generale</a>
+            <a href="#view-regole" data-app-tab="regole">Regolamento</a>
+            <div class="nav-dropdown-divider" role="separator"></div>
+            <a href="#view-catalogo" data-app-tab="catalogo">Preferiti catalogo</a>
+          </div>
+        </div>
+        <span class="nav-secondary">
+          <a href="#view-account" data-app-tab="account">Account</a>
+          <a href="#view-admin" data-app-tab="admin" data-admin-nav>Admin</a>
+        </span>
       </nav>
       <div class="nav-actions">
-        <a class="nav-cta" href="#fantasy-game">Entra e schiera <span aria-hidden="true">↗</span></a>
+        <button type="button" class="pwa-install-btn" id="pwaInstallBtn" hidden>Installa app</button>
+        <a class="nav-cta" href="#view-rosa" data-app-tab="rosa">La mia rosa</a>
         <button type="button" class="nav-toggle" id="mobileNavToggle" aria-label="Apri menu di navigazione" aria-expanded="false" aria-controls="mobileNavMenu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
         </button>
       </div>
     </div>
-    <nav class="mobile-nav" id="mobileNavMenu" aria-label="Navigazione mobile" hidden>
-      <a href="#catalogo">Catalogo</a>
-      <a href="#fantasy-game">Gioca</a>
-      <a href="#partite">Partite</a>
-      <a href="#rosa">Account</a>
-      <a href="#regole">Regole</a>
+    <nav class="mobile-nav" id="mobileNavMenu" aria-label="Menu di navigazione" hidden>
+      <div class="mobile-nav-group">
+        <span class="mobile-nav-label">La mia lega</span>
+        <a href="#view-rosa" data-app-tab="rosa">La mia rosa</a>
+        <a href="#view-formazione" data-app-tab="formazione">La mia formazione</a>
+        <a href="#view-lega-calendario" data-app-tab="lega-calendario">Calendario della lega</a>
+        <a href="#view-classifiche" data-app-tab="classifiche">Classifica della lega</a>
+      </div>
+      <div class="mobile-nav-group">
+        <span class="mobile-nav-label">Campionato reale</span>
+        <a href="#view-calendario" data-app-tab="calendario">Calendario Serie A</a>
+        <a href="#view-calendario" data-app-tab="calendario" data-matches-preset="final">Risultati e Tabellini</a>
+        <a href="#view-campionato-classifica" data-app-tab="campionato-classifica">Classifica ufficiale</a>
+      </div>
+      <div class="mobile-nav-group">
+        <span class="mobile-nav-label">Fantasy</span>
+        <a href="#view-mercato" data-app-tab="mercato">Mercato</a>
+        <a href="#view-punteggi" data-app-tab="punteggi">Punteggi</a>
+        <a href="#view-regole" data-app-tab="regole">Regolamento</a>
+        <a href="#view-catalogo" data-app-tab="catalogo">Preferiti catalogo</a>
+      </div>
+      <div class="mobile-nav-group">
+        <span class="mobile-nav-label">Account e app</span>
+        <a href="#view-home" data-app-tab="home">Dashboard</a>
+        <a href="#view-account" data-app-tab="account">Account</a>
+        <a href="#view-admin" data-app-tab="admin" data-admin-nav>Amministrazione</a>
+      </div>
+      <button type="button" class="mobile-nav-action" id="pwaMenuInstallBtn" hidden>Installa app</button>
     </nav>
   </header>
+  <div class="area-subnav" data-area-nav="lega" aria-label="Sottomenu La mia lega">
+    <div class="wrap area-subnav-inner">
+      <span class="area-subnav-title">La mia lega</span>
+      <div class="area-subnav-tabs">
+        <a class="area-subnav-tab" href="#view-rosa" data-app-tab="rosa">La mia rosa</a>
+        <a class="area-subnav-tab" href="#view-formazione" data-app-tab="formazione">La mia formazione</a>
+        <a class="area-subnav-tab" href="#view-lega-calendario" data-app-tab="lega-calendario">Calendario della lega</a>
+        <a class="area-subnav-tab" href="#view-classifiche" data-app-tab="classifiche">Classifica della lega</a>
+      </div>
+    </div>
+  </div>
+  <div class="area-subnav" data-area-nav="campionato" aria-label="Sottomenu Campionato reale">
+    <div class="wrap area-subnav-inner">
+      <span class="area-subnav-title">Campionato reale</span>
+      <div class="area-subnav-tabs">
+        <a class="area-subnav-tab" href="#view-calendario" data-app-tab="calendario">Calendario &amp; Risultati Serie A</a>
+        <a class="area-subnav-tab" href="#view-campionato-classifica" data-app-tab="campionato-classifica">Classifica ufficiale</a>
+      </div>
+    </div>
+  </div>
+  <div class="area-subnav" data-area-nav="fantasy" aria-label="Sottomenu Fantasy">
+    <div class="wrap area-subnav-inner">
+      <span class="area-subnav-title">Fantasy</span>
+      <div class="area-subnav-tabs">
+        <a class="area-subnav-tab" href="#view-mercato" data-app-tab="mercato">Mercato</a>
+        <a class="area-subnav-tab" href="#view-punteggi" data-app-tab="punteggi">Punteggi</a>
+        <a class="area-subnav-tab" href="#view-classifiche" data-app-tab="classifiche">Classifica generale</a>
+        <a class="area-subnav-tab" href="#view-regole" data-app-tab="regole">Regolamento</a>
+        <a class="area-subnav-tab" href="#view-catalogo" data-app-tab="catalogo">Catalogo</a>
+      </div>
+    </div>
+  </div>
+  <div id="offlineBanner" class="offline-banner" role="status" aria-live="polite" hidden>Sei offline: verifica la connessione per aggiornare rose, calendario e classifiche.</div>
 
   <main id="top">
-    <section class="hero" style="padding:0">
-      <div class="wrap hero-grid">
-        <div>
-          <div class="eyebrow"><span class="pulse"></span> Regole approvate · Fanta Futsal autonomo</div>
-          <h1>Il futsal.<br>La tua lega.<br><span style="color:var(--lime)">Un’altra partita.</span></h1>
-          <p class="hero-copy">Consulta il catalogo snapshot, costruisci la tua rosa fantasy e sfida gli amici nelle leghe private.</p>
-          <div class="hero-actions"><a class="btn" href="#fantasy-game">Crea la tua squadra <span aria-hidden="true">→</span></a><a class="btn btn-outline" href="#catalogo">Esplora il catalogo</a></div>
-          <div class="hero-meta">
-            <div>Catalogo<b>Snapshot dichiarato</b></div><div>Rosa fantasy<b>10 giocatori</b></div><div>Budget regolamento<b>100 crediti</b></div>
+    <div data-app-view="home">
+      <section class="hero" style="padding:0">
+        <div class="wrap hero-grid">
+          <div>
+            <div class="eyebrow"><span class="pulse"></span> Fanta Futsal · Serie A Kinto</div>
+            <h1>Il futsal.<br>La tua lega.<br><span style="color:var(--lime)">Un’altra partita.</span></h1>
+            <p class="hero-copy">Gestisci rosa ufficiale, formazione sul campo 3D, mercato, calendario della lega e risultati ufficiali della Serie A in tre aree chiare.</p>
+            <div class="hero-actions"><a class="btn" href="#view-rosa" data-app-tab="rosa">Apri La mia rosa <span aria-hidden="true">→</span></a><a class="btn btn-outline" href="#view-account" data-app-tab="account">Accedi / Account</a></div>
+            <div class="hero-android-cta">
+              <a class="btn btn-android-download" id="heroAndroidApkLink" href="https://github.com/FICup26/fanta-futsal-aistudio-sync/releases/download/v1.0.0/FantaFutsal-Release.apk" download="FantaFutsal-Release.apk" rel="noopener noreferrer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                SCARICA APP ANDROID
+              </a>
+              <p class="hero-android-caption">Installa Fanta Futsal sul tuo Android</p>
+            </div>
+            <div class="hero-meta">
+              <div>Catalogo<b>Serie A 2026/27</b></div><div>Rosa fantasy<b>10 giocatori</b></div><div>Budget regolamento<b>100 crediti</b></div>
+            </div>
           </div>
-        </div>
-        <div class="hero-visual" aria-label="Illustrazione grafica del campo da futsal">
-          <div class="court"><div class="court-box left"></div><div class="court-box right"></div></div>
-          <div class="hero-emblem">
-            <div class="hero-emblem-inner">
-              <img class="hero-emblem-logo" src="https://i.ibb.co/k2sp4kSR/image-de89ce2f.png" alt="Logo ufficiale FICUP">
-              <small class="hero-emblem-kicker">FANTA FUTSAL</small>
-              <span class="hero-emblem-motto">La tua rosa. La tua lega.</span>
+          <div class="hero-visual" aria-label="Grafica ufficiale Fanta Futsal Serie A Kinto">
+            <div class="hero-banner-card">
+              <img class="hero-banner-img" src="/assets/aistudio/1797760533503_4d40e506.jpg" alt="Fanta Futsal Serie A Kinto · Fanta Italia Cup Official">
+              <div class="hero-banner-caption">
+                <strong>Fanta Italia Cup · Official</strong>
+                <span>La tua rosa · La tua lega</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+      <section class="app-quick-section" aria-label="Accesso rapido alle tre aree">
+        <div class="wrap">
+          <div class="app-areas-grid">
+            <article class="app-area-card">
+              <div class="app-area-card-head">
+                <span class="app-area-kicker">01 · Gestione squadra</span>
+                <h3>La mia lega</h3>
+              </div>
+              <div class="app-area-links">
+                <button type="button" class="app-area-link" data-app-tab="rosa"><span>La mia rosa</span><small>10 giocatori · 100 cr</small></button>
+                <button type="button" class="app-area-link" data-app-tab="formazione"><span>La mia formazione</span><small>Campo 3D 1+4</small></button>
+                <button type="button" class="app-area-link" data-app-tab="lega-calendario"><span>Calendario della lega</span><small>Scontri diretti</small></button>
+                <button type="button" class="app-area-link" data-app-tab="classifiche"><span>Classifica della lega</span><small>Leghe &amp; inviti</small></button>
+              </div>
+            </article>
+            <article class="app-area-card">
+              <div class="app-area-card-head">
+                <span class="app-area-kicker">02 · Divisione Calcio a 5</span>
+                <h3>Campionato reale</h3>
+              </div>
+              <div class="app-area-links">
+                <button type="button" class="app-area-link" data-app-tab="calendario"><span>Calendario Serie A</span><small>Giornate e orari</small></button>
+                <button type="button" class="app-area-link" data-app-tab="calendario" data-matches-preset="final"><span>Risultati</span><small>Gare convalidate</small></button>
+                <button type="button" class="app-area-link" data-app-tab="calendario" data-matches-preset="all"><span>Tabellini</span><small>Gol e sanzioni</small></button>
+                <button type="button" class="app-area-link" data-app-tab="campionato-classifica"><span>Classifica ufficiale</span><small>Serie A Kinto</small></button>
+              </div>
+            </article>
+            <article class="app-area-card">
+              <div class="app-area-card-head">
+                <span class="app-area-kicker">03 · Regole e listone</span>
+                <h3>Fantasy</h3>
+              </div>
+              <div class="app-area-links">
+                <button type="button" class="app-area-link" data-app-tab="mercato"><span>Mercato</span><small>Unica lista giocatori</small></button>
+                <button type="button" class="app-area-link" data-app-tab="punteggi"><span>Punteggi</span><small>+3 / −2 / −1 / −3</small></button>
+                <button type="button" class="app-area-link" data-app-tab="classifiche"><span>Classifica generale</span><small>Punti cumulativi</small></button>
+                <button type="button" class="app-area-link" data-app-tab="regole"><span>Regolamento</span><small>Regole approvate</small></button>
+              </div>
+            </article>
+          </div>
+          <div class="app-pwa-note">
+            <span><strong>Modalità app senza barra del browser:</strong> installa FICUP Fanta Futsal sulla schermata Home del telefono e aprila dall’icona.</span>
+          </div>
+          <section class="app-android-card" id="androidDownloadSection" aria-labelledby="androidDownloadTitle">
+            <div class="app-android-card-text">
+              <strong id="androidDownloadTitle">App Android · Release v1.0.0</strong>
+              <p id="androidApkStatus" role="status">Installa Fanta Futsal sul tuo Android</p>
+            </div>
+            <a class="btn" id="androidApkDownloadLink" href="https://github.com/FICup26/fanta-futsal-aistudio-sync/releases/download/v1.0.0/FantaFutsal-Release.apk" download="FantaFutsal-Release.apk" rel="noopener noreferrer">SCARICA APP ANDROID</a>
+          </section>
+        </div>
+      </section>
+    </div>
 
-    <section class="catalog-section" id="catalogo">
+    <section class="catalog-section" id="catalogo" data-app-view="catalogo">
       <div class="wrap">
         <div class="section-head"><div><div class="kicker">Serie A 2026/27</div><h2>Squadre e giocatori.</h2></div><p>Esplora il catalogo della stagione per nome o squadra.</p></div>
         <p class="catalog-note"><strong>Catalogo consultabile (non è un negozio).</strong> È una snapshot della Divisione Calcio a 5, non si aggiorna automaticamente: 14 squadre, 216 schede, 209 fotografie e 7 schede senza foto. I diritti d’uso delle immagini presenti non sono verificati. I preferiti salvati qui restano in un elenco separato (<code>catalogRosters</code>): non sono acquisti e non vengono trasferiti automaticamente nella rosa ufficiale da 10 giocatori della sezione Gioca (<code>fantasyRosters</code>).</p>
@@ -445,22 +1011,28 @@
       </div>
     </section>
 
-    <section class="game-section" id="fantasy-game">
+    <section class="game-section" id="fantasy-game" data-app-view="game">
       <div class="wrap">
-        <div class="section-head"><div><div class="kicker">Regolamento approvato</div><h2>La tua squadra.<br>Le tue scelte.</h2></div><p>Rose e leghe sono private; i punti arrivano solo da eventi di tabellini ufficiali convalidati.</p></div>
-        <div class="game-notice"><strong>Regolamento attivo · rosa ufficiale separata dai preferiti</strong><span>14 squadre, 216 schede (215 calciatori distinti), 209 fotografie e 7 schede senza foto. I preferiti del catalogo non vengono mai importati automaticamente. I punteggi derivano solo da eventi ufficiali della Divisione Calcio a 5 inseriti e convalidati dall’amministratore verificato.</span></div>
-        <div class="game-account"><p id="gameAccountStatus" role="status" aria-live="polite">Accedi per creare la tua squadra.</p><a class="btn" id="gameLoginLink" href="#rosa">Accedi o crea account</a><button type="button" class="game-text-button" id="verifyEmailButton" hidden>Verifica o aggiorna email</button></div>
+        <div class="section-head game-view-title" data-title-for="rosa"><div><div class="kicker">La mia lega</div><h2>La mia rosa</h2></div><p>I 10 giocatori scelti (2 POR, 8 MOV, max 3 per club) e i crediti residui su 100.</p></div>
+        <div class="section-head game-view-title" data-title-for="mercato"><div><div class="kicker">Fantasy · Unica lista giocatori</div><h2>Mercato</h2></div><p>Cerca e filtra per nome, club e ruolo. Aggiungi in bozza o proponi sostituzioni 1 per 1.</p></div>
+        <div class="section-head game-view-title" data-title-for="formazione"><div><div class="kicker">La mia lega</div><h2>La mia formazione</h2></div><p>Schiera 1 portiere e 4 giocatori di movimento sul campo tattico 3D (1–1–2–1) o con la vista Elenchi. Consultabile anche a giornata chiusa.</p></div>
+        <div class="section-head game-view-title" data-title-for="lega-calendario"><div><div class="kicker">La mia lega</div><h2>Calendario della lega</h2></div><p>Calendario scontri diretti andata e ritorno tra i membri della lega selezionata.</p></div>
+        <div class="section-head game-view-title" data-title-for="classifiche"><div><div class="kicker">La mia lega · Fantasy</div><h2>Classifiche e leghe private</h2></div><p>Scegli la lega, consulta la classifica generale e gestisci inviti WhatsApp, scambi e ruoli.</p></div>
+        <div class="section-head game-view-title" data-title-for="punteggi"><div><div class="kicker">Fantasy</div><h2>Punteggi ufficiali</h2></div><p>Tabella punti approvata dal regolamento e riepilogo punteggi della giornata.</p></div>
+        <div class="section-head game-view-title" data-title-for="admin"><div><div class="kicker">Convalida manuale</div><h2>Amministrazione</h2></div><p>Gestione giornate, partite, eventi ufficiali e rettifiche riservata all’amministratore verificato.</p></div>
+        <div class="game-account"><p id="gameAccountStatus" role="status" aria-live="polite">Accedi per gestire la tua squadra e le tue leghe private.</p><a class="btn" id="gameLoginLink" href="#view-account" data-app-tab="account">Accedi o crea account</a><button type="button" class="game-text-button" id="verifyEmailButton" hidden>Verifica o aggiorna email</button></div>
         <div id="gameUserPanel" hidden>
-          <div class="game-grid">
+          <!-- 1. ROSA (nessuna lista calciatori duplicata) -->
+          <div data-app-panel="rosa">
             <article class="game-card">
               <div class="game-card-head"><div><h3>Rosa ufficiale Fanta Futsal</h3><p>10 giocatori · 2 portieri · 8 di movimento · massimo 3 per club</p><span class="game-state-badge" id="gameRosterStateBadge">Bozza non ancora salvata</span></div><span class="game-budget" id="gameBudget">0 / 100 cr</span></div>
               <div class="game-checklist" id="gameRosterChecklist" aria-label="Controlli regolamento rosa"></div>
               <div class="game-summary" id="gameRosterSummary" role="status" aria-live="polite"></div>
               <div class="game-roster-list" id="gameRosterList"></div>
               <div class="game-draft-review" id="gameDraftReview">
-                <div class="game-draft-review-head"><div><h4>Riepilogo e salva rosa ufficiale</h4><p>Verifica ruoli, limiti per club e budget prima del salvataggio atomico in <code>fantasyRosters</code>.</p></div></div>
+                <div class="game-draft-review-head"><div><h4>Salva rosa ufficiale</h4><p>Verifica ruoli, limiti per club e budget prima del salvataggio atomico in <code>fantasyRosters</code>.</p></div></div>
                 <div class="game-club-breakdown" id="gameDraftClubBreakdown"></div>
-                <div class="game-review-list" id="gameDraftReviewList"></div>
+                <div class="game-review-list" id="gameDraftReviewList" hidden aria-hidden="true"></div>
                 <p id="gameDraftReviewStatus" class="game-small-inline" style="color:#4b5f49" role="status"></p>
                 <div class="game-review-actions">
                   <button class="btn" type="button" id="gameCommitOfficialRoster" disabled>Conferma e salva rosa ufficiale</button>
@@ -472,70 +1044,46 @@
                   <button class="btn btn-ghost" type="button" id="gameConfirmClearDraftNo">Annulla</button>
                 </div>
               </div>
-              <div class="game-card-head game-picker-head"><div><h4>Scegli giocatori dal catalogo</h4><p>In composizione: <span id="gameRosterProgress">0 / 10</span> · prezzo 5 base +1 ogni 3 gol 2025/26 (5–15 cr)</p></div></div>
-              <div class="game-tools game-tools-3"><input type="search" id="gameSearch" aria-label="Cerca calciatore per la rosa" placeholder="Cerca nome o club"><select id="gameTeamFilter" aria-label="Filtra club"><option value="">Tutti i club</option></select><select id="gameRoleFilter" aria-label="Filtra ruolo"><option value="">Tutti i ruoli</option><option value="POR">Portieri (POR)</option><option value="MOV">Movimento</option></select></div>
-              <div class="game-player-grid" id="gamePlayerGrid"></div><button type="button" class="catalog-more" id="gameMore" hidden>Mostra altri</button>
-              <div class="game-swap" id="gameSwap" hidden><strong>Mercato · sostituzione (1 per 1)</strong><p>Ogni sostituzione conta come 1 cambio (massimo 3 per giornata, prima del primo calcio d’inizio).</p><label for="gameSwapOut">Da togliere</label><select id="gameSwapOut"></select><label for="gameSwapIn">Da inserire</label><select id="gameSwapIn"></select><span class="game-swap-preview" id="gameSwapPreview" role="status"></span><button class="btn" type="button" id="gameConfirmSwap">Conferma sostituzione</button><span id="gameSwapStatus" role="status"></span></div>
-            </article>
-            <article class="game-card game-formation-card">
-              <div class="game-card-head"><div><h3>Formazione personale</h3><p>Schiera 1 portiere e 4 giocatori di movimento; il capitano è scelto fra i titolari.</p></div></div>
-              <div class="game-selection" id="gameStarters"></div>
-              <label class="game-label" for="gameCaptain">Capitano (raddoppia solo punti positivi)</label><select id="gameCaptain" disabled></select>
-              <button class="btn game-wide" type="button" id="saveGameFormation" disabled>Salva formazione</button>
-              <p class="game-small" id="gameFormationStatus" role="status"></p>
+              <div class="rosa-market-bar">
+                <p>Per cercare nuovi calciatori, aggiungerli o sostituirli, apri la sezione Mercato.</p>
+                <button class="btn btn-dark" type="button" data-app-tab="mercato">Vai al Mercato</button>
+              </div>
             </article>
           </div>
-          <article class="game-card game-leagues-card" id="gameLeaguesCard">
-            <div class="game-card-head"><div><h3>Leghe private</h3><p>Crea una nuova lega o accetta un codice invito. Sotto trovi tutte le tue leghe.</p></div></div>
-            <div id="invitePreviewBanner" class="invite-preview-banner" role="status" aria-live="polite" hidden></div>
-            <div class="league-actions-grid">
-              <div class="league-action-box">
-                <h4>Crea lega</h4>
-                <form id="createLeagueForm" class="game-form">
-                  <label>Nome lega<input name="name" required maxlength="40" placeholder="Es. Amici del venerdì"></label>
-                  <button class="btn" type="submit">Crea lega privata</button>
-                </form>
+
+          <!-- 2. MERCATO (unica sezione di ricerca/filtro/scelta giocatori) -->
+          <div data-app-panel="mercato">
+            <article class="game-card">
+              <div class="game-card-head"><div><h3>Giocatori disponibili</h3><p>In composizione: <span id="gameRosterProgress">0 / 10</span> · prezzo 5 base +1 ogni 3 gol ufficiali 2025/26 (5–15 cr)</p></div></div>
+              <div class="market-credits-banner">
+                <strong id="marketBudgetLabel">0 / 100 cr</strong>
+                <span id="marketCreditsHint">Budget residuo: 100 cr · 2 POR · 8 MOV · max 3 per club</span>
               </div>
-              <div class="league-action-box">
-                <h4>Accetta invito</h4>
-                <form id="joinLeagueForm" class="game-form">
-                  <label>Codice invito<input name="code" id="joinLeagueCodeInput" required minlength="6" maxlength="12" autocomplete="off" placeholder="CODICE"></label>
-                  <button class="btn btn-dark" type="submit">Accetta invito</button>
-                </form>
+              <div class="game-tools game-tools-3"><input type="search" id="gameSearch" aria-label="Cerca calciatore per la rosa" placeholder="Cerca nome o club"><select id="gameTeamFilter" aria-label="Filtra club"><option value="">Tutti i club</option></select><select id="gameRoleFilter" aria-label="Filtra ruolo"><option value="">Tutti i ruoli</option><option value="POR">Portieri (POR)</option><option value="MOV">Movimento</option></select></div>
+              <div class="game-player-grid" id="gamePlayerGrid"></div>
+              <button type="button" class="catalog-more" id="gameMore" hidden>Mostra altri</button>
+              <div class="game-swap" id="gameSwap" hidden>
+                <strong>Mercato · sostituzione (1 per 1)</strong>
+                <p>Ogni sostituzione conta come 1 cambio (massimo 3 per giornata, prima del primo calcio d’inizio).</p>
+                <label for="gameSwapOut">Da togliere</label><select id="gameSwapOut"></select>
+                <label for="gameSwapIn">Da inserire</label><select id="gameSwapIn"></select>
+                <span class="game-swap-preview" id="gameSwapPreview" role="status"></span>
+                <button class="btn" type="button" id="gameConfirmSwap">Conferma sostituzione</button>
+                <span id="gameSwapStatus" role="status"></span>
               </div>
-            </div>
-            <div class="game-my-leagues">
-              <div class="game-my-leagues-head">
-                <h4>Le mie leghe</h4>
-                <span>Tocca una lega per aprirla</span>
+            </article>
+          </div>
+
+          <!-- 3. FORMAZIONE (campo verticale dedicato + modalita Elenchi) -->
+          <div data-app-panel="formazione">
+            <div class="formation-league-banner" id="formationLeagueBanner">
+              <div>
+                <strong id="formationLeagueName">Nessuna lega selezionata</strong>
+                <p id="formationLeagueHint">Scegli una lega in Classifiche per inviare la formazione di giornata.</p>
               </div>
-              <div id="gameLeagueList" class="game-league-list"></div>
+              <button class="btn btn-dark" type="button" data-app-tab="classifiche">Scegli lega</button>
             </div>
-          </article>
-          <section class="game-league-detail" id="gameLeagueDetail" aria-label="Dettaglio lega selezionata" hidden>
-            <div class="league-detail-top">
-              <article class="game-card league-hero-card">
-                <span class="league-hero-kicker">Lega selezionata</span>
-                <h3 id="gameLeagueTitle">Lega privata</h3>
-                <div class="league-hero-meta" id="gameLeagueMeta"></div>
-              </article>
-              <article class="game-card league-invite-card">
-                <div class="league-invite-card-head">
-                  <h4>Invita amici</h4>
-                </div>
-                <p id="gameLeagueInvite"></p>
-                <div class="invite-code-row">
-                  <span class="invite-code-chip" id="gameLeagueInviteCode">—</span>
-                </div>
-                <div class="invite-share-actions">
-                  <a class="btn-whatsapp" id="shareLeagueWhatsapp" href="#" target="_blank" rel="noopener noreferrer">Condividi su WhatsApp</a>
-                  <button type="button" class="game-text-button" id="copyLeagueInvite">Copia codice</button>
-                  <button type="button" class="game-text-button" id="copyLeagueInviteMessage">Copia messaggio</button>
-                </div>
-                <p class="invite-share-feedback" id="inviteShareFeedback" role="status" aria-live="polite"></p>
-              </article>
-            </div>
-            <div class="league-detail-main">
+            <div class="formation-pitch-wrap">
               <article class="game-card league-round-card">
                 <div class="game-round-panel">
                   <div class="pitch-toolbar">
@@ -548,13 +1096,49 @@
                       <button type="button" id="lineupModeListBtn" aria-pressed="false">Elenchi</button>
                     </div>
                   </div>
-                  <form id="gameLineupForm" hidden>
+                  <p id="pitchReadonlyBanner" class="pitch-readonly-banner" role="status">Caricamento stato formazione…</p>
+                  <form id="gameLineupForm">
                     <div id="pitchVisualMode" class="pitch-visual-mode pitch-layout">
                       <p class="pitch-hint">Tocca un giocatore in panchina e poi uno slot sul campo (o trascinalo da desktop). Tocca ★ per scegliere il capitano.</p>
-                      <div class="futsal-pitch" id="futsalPitch" aria-label="Campo da futsal per formazione titolare">
+                      <p class="pitch-tactical-note">Modulo grafico 3D <strong>1–1–2–1</strong> (esattamente <strong>1 POR + 4 MOV</strong> titolari: 1 Pivot, 2 Laterali, 1 Difensore e 1 Portiere, più <strong>5</strong> in panchina). I ruoli offensivi sono slot grafici: qualsiasi giocatore di movimento può occuparne uno.</p>
+                      <div class="futsal-pitch" id="futsalPitch" aria-label="Campo da futsal 3D verticale 1+4 per formazione titolare">
+                        <span class="pitch-sideline-mark is-left" aria-hidden="true">FICUP · FANTA FUTSAL</span>
+                        <span class="pitch-sideline-mark is-right" aria-hidden="true">FICUP · FANTA FUTSAL</span>
+                        <div class="pitch-center-crest" aria-hidden="true"><span>FANTA<br>FUTSAL</span></div>
+                        <svg class="pitch-lines" viewBox="0 0 360 540" preserveAspectRatio="none" aria-hidden="true">
+                          <rect x="12" y="18" width="336" height="504" rx="8" fill="none" stroke="rgba(255,255,255,0.84)" stroke-width="2.6" />
+                          <!-- Porte 3D alle estremità -->
+                          <rect x="136" y="4" width="88" height="14" rx="2" fill="rgba(255,255,255,0.18)" stroke="#ffffff" stroke-width="2.2" />
+                          <line x1="148" y1="4" x2="148" y2="18" stroke="rgba(226,84,74,0.85)" stroke-width="2" />
+                          <line x1="170" y1="4" x2="170" y2="18" stroke="rgba(226,84,74,0.85)" stroke-width="2" />
+                          <line x1="190" y1="4" x2="190" y2="18" stroke="rgba(226,84,74,0.85)" stroke-width="2" />
+                          <line x1="212" y1="4" x2="212" y2="18" stroke="rgba(226,84,74,0.85)" stroke-width="2" />
+                          <rect x="136" y="522" width="88" height="14" rx="2" fill="rgba(255,255,255,0.18)" stroke="#ffffff" stroke-width="2.2" />
+                          <line x1="148" y1="522" x2="148" y2="536" stroke="rgba(226,84,74,0.85)" stroke-width="2" />
+                          <line x1="170" y1="522" x2="170" y2="536" stroke="rgba(226,84,74,0.85)" stroke-width="2" />
+                          <line x1="190" y1="522" x2="190" y2="536" stroke="rgba(226,84,74,0.85)" stroke-width="2" />
+                          <line x1="212" y1="522" x2="212" y2="536" stroke="rgba(226,84,74,0.85)" stroke-width="2" />
+                          <!-- Area portiere superiore -->
+                          <path d="M 88 18 A 92 78 0 0 0 272 18" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.82)" stroke-width="2.2" />
+                          <circle cx="180" cy="76" r="3.4" fill="#ffffff" />
+                          <circle cx="180" cy="118" r="2.6" fill="rgba(255,255,255,0.75)" />
+                          <!-- Area portiere inferiore -->
+                          <path d="M 88 522 A 92 78 0 0 1 272 522" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.82)" stroke-width="2.2" />
+                          <circle cx="180" cy="464" r="3.4" fill="#ffffff" />
+                          <circle cx="180" cy="422" r="2.6" fill="rgba(255,255,255,0.75)" />
+                          <!-- Linea di metà campo e cerchio centrale -->
+                          <line x1="12" y1="270" x2="348" y2="270" stroke="rgba(255,255,255,0.84)" stroke-width="2.4" />
+                          <circle cx="180" cy="270" r="46" fill="none" stroke="rgba(255,255,255,0.84)" stroke-width="2.4" />
+                          <!-- Archi calcio d'angolo -->
+                          <path d="M 12 32 A 14 14 0 0 0 26 18" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2" />
+                          <path d="M 334 18 A 14 14 0 0 0 348 32" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2" />
+                          <path d="M 12 508 A 14 14 0 0 1 26 522" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2" />
+                          <path d="M 334 522 A 14 14 0 0 1 348 508" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2" />
+                        </svg>
+                        <div class="pitch-row pitch-row-1" id="pitchRowFront"></div>
+                        <div class="pitch-row pitch-row-2 pitch-row-wings" id="pitchRowBack"></div>
+                        <div class="pitch-row pitch-row-1" id="pitchRowFixo"></div>
                         <div class="pitch-row pitch-row-1" id="pitchRowGk"></div>
-                        <div class="pitch-row pitch-row-2" id="pitchRowBack"></div>
-                        <div class="pitch-row pitch-row-2" id="pitchRowFront"></div>
                       </div>
                       <div class="pitch-bench">
                         <h5>Panchina (<span id="pitchBenchCount">0</span> / 5)</h5>
@@ -573,89 +1157,274 @@
                   <p id="gameLineupFeedback" role="status"></p>
                 </div>
               </article>
-              <div class="league-detail-side">
-                <article class="game-card league-standings-card">
-                  <div class="game-card-head"><div><h4>Classifica</h4><p>Punti cumulativi e ultima giornata calcolata</p></div></div>
-                  <div class="game-standings" id="gameStandings"></div>
+              <details class="game-formation-base" id="gameFormationBaseDetails">
+                <summary>
+                  <span>Formazione personale di base (predefinita)</span>
+                  <span class="game-manage-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <article class="game-card game-formation-card">
+                  <div class="game-card-head"><div><h3>Formazione personale</h3><p>Schiera 1 portiere e 4 giocatori di movimento; il capitano è scelto fra i titolari.</p></div></div>
+                  <div class="game-selection" id="gameStarters"></div>
+                  <label class="game-label" for="gameCaptain">Capitano (raddoppia solo punti positivi)</label><select id="gameCaptain" disabled></select>
+                  <button class="btn game-wide" type="button" id="saveGameFormation" disabled>Salva formazione</button>
+                  <p class="game-small" id="gameFormationStatus" role="status"></p>
                 </article>
+              </details>
+            </div>
+          </div>
+
+          <!-- 4. CLASSIFICHE & LEGHE PRIVATE -->
+          <div data-app-panel="classifiche">
+            <div class="classifiche-stack">
+              <article class="game-card game-leagues-card" id="gameLeaguesCard">
+                <div class="game-card-head"><div><h3>Leghe private</h3><p>Crea una nuova lega o accetta un codice invito. Sotto trovi tutte le tue leghe.</p></div></div>
+                <div id="invitePreviewBanner" class="invite-preview-banner" role="status" aria-live="polite" hidden></div>
+                <div class="league-actions-grid">
+                  <div class="league-action-box">
+                    <h4>Crea lega</h4>
+                    <form id="createLeagueForm" class="game-form">
+                      <label>Nome lega<input name="name" required maxlength="40" placeholder="Es. Amici del venerdì"></label>
+                      <button class="btn" type="submit">Crea lega privata</button>
+                    </form>
+                  </div>
+                  <div class="league-action-box">
+                    <h4>Accetta invito</h4>
+                    <form id="joinLeagueForm" class="game-form">
+                      <label>Codice invito<input name="code" id="joinLeagueCodeInput" required minlength="6" maxlength="12" autocomplete="off" placeholder="CODICE"></label>
+                      <button class="btn btn-dark" type="submit">Accetta invito</button>
+                    </form>
+                  </div>
+                </div>
+                <div class="game-my-leagues">
+                  <div class="game-my-leagues-head">
+                    <h4>Le mie leghe attive</h4>
+                    <span>Tocca una lega per aprirla</span>
+                  </div>
+                  <div id="gameLeagueList" class="game-league-list"></div>
+                  <details class="archived-leagues-details" id="archivedLeaguesDetails" hidden>
+                    <summary>
+                      <span>Leghe archiviate (<span id="archivedLeaguesCount">0</span>)</span>
+                      <span class="game-manage-chevron" aria-hidden="true">⌄</span>
+                    </summary>
+                    <div id="gameArchivedLeagueList" class="game-league-list"></div>
+                  </details>
+                </div>
+              </article>
+              <section class="game-league-detail" id="gameLeagueDetail" aria-label="Dettaglio lega selezionata" hidden>
+                <div id="leagueArchivedBanner" class="league-archived-banner" role="status" hidden>
+                  <strong>Lega archiviata · Sola lettura per tutti i partecipanti</strong>
+                  <span id="leagueArchivedBannerText">Puoi consultare classifica, calendario H2H, formazioni storiche e registro rettifiche. Nuovi ingressi, invii formazione, modifiche e scambi sono bloccati finché l’owner non la ripristina.</span>
+                </div>
+                <div class="league-detail-top">
+                  <article class="game-card league-hero-card">
+                    <span class="league-hero-kicker">Lega selezionata</span>
+                    <h3 id="gameLeagueTitle">Lega privata</h3>
+                    <div class="league-hero-meta" id="gameLeagueMeta"></div>
+                  </article>
+                  <article class="game-card league-invite-card">
+                    <div class="league-invite-card-head">
+                      <h4>Invita amici</h4>
+                    </div>
+                    <p id="gameLeagueInvite"></p>
+                    <div class="invite-code-row">
+                      <span class="invite-code-chip" id="gameLeagueInviteCode">—</span>
+                    </div>
+                    <div class="invite-share-actions">
+                      <a class="btn-whatsapp" id="shareLeagueWhatsapp" href="#" target="_blank" rel="noopener noreferrer">Condividi su WhatsApp</a>
+                      <button type="button" class="game-text-button" id="copyLeagueInvite">Copia codice</button>
+                      <button type="button" class="game-text-button" id="copyLeagueInviteMessage">Copia messaggio</button>
+                    </div>
+                    <p class="invite-share-feedback" id="inviteShareFeedback" role="status" aria-live="polite"></p>
+                  </article>
+                </div>
+                <div class="league-standings-grid">
+                  <article class="game-card league-standings-card">
+                    <div class="game-card-head"><div><h4>Classifica generale fantasy</h4><p>Punti cumulativi e punteggio per giornata</p></div></div>
+                    <div class="game-standings" id="gameStandings"></div>
+                  </article>
+                  <article class="game-card league-h2h-standings-card">
+                    <div class="game-card-head"><div><h4>Classifica H2H (scontri diretti)</h4><p>3 pt vittoria · 1 pt pareggio · 0 pt sconfitta · separata dalla generale</p></div></div>
+                    <div class="h2h-standings-wrap" id="gameH2HStandings"></div>
+                  </article>
+                </div>
                 <article class="game-card league-audit-card">
                   <div class="game-card-head"><div><h4>Storico e rettifiche</h4><p>Registro cronologico immutabile</p></div></div>
                   <div class="game-correction-audit"><div id="gameCorrectionAudit" class="game-event-admin-list"></div></div>
                 </article>
-              </div>
-            </div>
-            <article class="game-card league-trades-card game-trades" id="gameTradeCard">
-              <div class="game-card-head"><div><h4>Scambi bilaterali tra amici</h4><p>Richiedono il consenso esplicito di entrambi. Quando il destinatario accetta, lo scambio si applica in modo atomico prima del calcio d’inizio (1 cambio per entrambi).</p></div></div>
-              <form id="gameTradeForm" class="game-form">
-                <label>Destinatario<select id="gameTradeRecipient" required></select></label>
-                <label>Offri (dalla tua rosa ufficiale)<select id="gameTradeGive" required></select></label>
-                <label>Richiedi<select id="gameTradeReceive" required></select></label>
-                <button class="btn" id="gameCreateTrade" type="submit">Invia proposta bilaterale</button>
-              </form>
-              <div id="gameTradeList" class="game-league-list"></div>
-            </article>
-            <details class="game-card game-league-manage" id="gameLeagueManage" aria-labelledby="leagueManageTitle" hidden>
-              <summary class="game-manage-toggle">
-                <span class="game-manage-toggle-text">
-                  <h4 id="leagueManageTitle">Gestione lega</h4>
-                  <p>Gestione lega privata, impostazioni owner e registro</p>
-                </span>
-                <span class="game-manage-toggle-right">
-                  <span class="game-role-badge" id="gameLeagueMyRoleBadge">Partecipante</span>
-                  <span class="game-manage-chevron" aria-hidden="true">⌄</span>
-                </span>
-              </summary>
-              <div class="game-manage-body">
-                <p class="game-manage-scope-note">Permessi isolati a questa sola lega. Nessun potere sulle giornate, sugli eventi ufficiali o sulle altre leghe.</p>
-                <div id="gameLeagueOwnerControls" class="game-manage-section" hidden>
-                  <h5>Impostazioni owner</h5>
-                  <label class="game-reason-field" for="leagueActionReason">Motivazione per il registro permanente (opzionale, consigliata)
-                    <input id="leagueActionReason" type="text" maxlength="500" placeholder="Es. Richiesta del gruppo, codice condiviso per errore…">
-                  </label>
-                  <form id="renameLeagueForm" class="game-manage-inline-form">
-                    <label for="renameLeagueInput">Nome lega<input id="renameLeagueInput" name="name" type="text" required minlength="1" maxlength="40" placeholder="Nome della lega"></label>
-                    <button class="btn btn-dark" type="submit">Salva nome</button>
+                <article class="game-card league-trades-card game-trades" id="gameTradeCard">
+                  <div class="game-card-head"><div><h4>Scambi bilaterali tra amici</h4><p>Richiedono il consenso esplicito di entrambi. Quando il destinatario accetta, lo scambio si applica in modo atomico prima del calcio d’inizio (1 cambio per entrambi).</p></div></div>
+                  <p id="leagueTradeArchivedNote" class="admin-workflow-note" hidden>Lega archiviata: le proposte e le accettazioni di scambio sono bloccate finché la lega resta archiviata.</p>
+                  <form id="gameTradeForm" class="game-form">
+                    <label>Destinatario<select id="gameTradeRecipient" required></select></label>
+                    <label>Offri (dalla tua rosa ufficiale)<select id="gameTradeGive" required></select></label>
+                    <label>Richiedi<select id="gameTradeReceive" required></select></label>
+                    <button class="btn" id="gameCreateTrade" type="submit">Invia proposta bilaterale</button>
                   </form>
-                  <div class="game-review-actions">
-                    <button class="btn btn-ghost" type="button" id="rotateLeagueInviteBtn">Rigenera codice invito</button>
+                  <div id="gameTradeList" class="game-league-list"></div>
+                </article>
+                <details class="game-card game-league-manage" id="gameLeagueManage" aria-labelledby="leagueManageTitle" hidden>
+                  <summary class="game-manage-toggle">
+                    <span class="game-manage-toggle-text">
+                      <h4 id="leagueManageTitle">Gestione lega</h4>
+                      <p>Gestione lega privata, impostazioni owner e registro</p>
+                    </span>
+                    <span class="game-manage-toggle-right">
+                      <span class="game-role-badge" id="gameLeagueMyRoleBadge">Partecipante</span>
+                      <span class="game-manage-chevron" aria-hidden="true">⌄</span>
+                    </span>
+                  </summary>
+                  <div class="game-manage-body">
+                    <p class="game-manage-scope-note">Permessi isolati a questa sola lega. Nessun potere sulle giornate, sugli eventi ufficiali o sulle altre leghe.</p>
+                    <div id="gameLeagueOwnerControls" class="game-manage-section" hidden>
+                      <h5>Impostazioni owner</h5>
+                      <label class="game-reason-field" for="leagueActionReason">Motivazione per il registro permanente (opzionale, consigliata)
+                        <input id="leagueActionReason" type="text" maxlength="500" placeholder="Es. Richiesta del gruppo, fine stagione, ripristino…">
+                      </label>
+                      <form id="renameLeagueForm" class="game-manage-inline-form">
+                        <label for="renameLeagueInput">Nome lega<input id="renameLeagueInput" name="name" type="text" required minlength="1" maxlength="40" placeholder="Nome della lega"></label>
+                        <button class="btn btn-dark" type="submit" id="renameLeagueSubmitBtn">Salva nome</button>
+                      </form>
+                      <div class="game-review-actions">
+                        <button class="btn btn-ghost" type="button" id="rotateLeagueInviteBtn">Rigenera codice invito</button>
+                      </div>
+                      <div class="game-clear-confirm" id="rotateInviteConfirm" hidden>
+                        <span>Il vecchio codice invito smetterà di funzionare. Procedere?</span>
+                        <button class="btn btn-danger" type="button" id="rotateInviteConfirmYes">Conferma rigenerazione</button>
+                        <button class="btn btn-ghost" type="button" id="rotateInviteConfirmNo">Annulla</button>
+                      </div>
+                      <div class="league-archive-box" id="leagueArchiveControls">
+                        <p id="leagueArchiveSummary">Archivia questa lega in modo reversibile senza perdere partecipanti, punteggi o storico.</p>
+                        <div class="game-review-actions">
+                          <button class="btn btn-ghost" type="button" id="archiveLeagueBtn">Archivia lega</button>
+                          <button class="btn" type="button" id="restoreLeagueBtn" hidden>Ripristina lega</button>
+                        </div>
+                        <div class="game-clear-confirm" id="archiveLeagueConfirm" hidden>
+                          <span id="archiveLeagueWarningText">Confermi l’archiviazione in sola lettura di questa lega?</span>
+                          <button class="btn btn-danger" type="button" id="archiveLeagueConfirmYes">Conferma archiviazione</button>
+                          <button class="btn btn-ghost" type="button" id="archiveLeagueConfirmNo">Annulla</button>
+                        </div>
+                        <div class="game-clear-confirm" id="restoreLeagueConfirm" hidden>
+                          <span>Ripristinando la lega torneranno attivi ingressi, formazioni e scambi prima del kickoff.</span>
+                          <button class="btn" type="button" id="restoreLeagueConfirmYes">Conferma ripristino</button>
+                          <button class="btn btn-ghost" type="button" id="restoreLeagueConfirmNo">Annulla</button>
+                        </div>
+                      </div>
+                      <div>
+                        <h5>Partecipanti e co-amministratori</h5>
+                        <div id="gameLeagueMembersList" class="game-members-admin"></div>
+                      </div>
+                    </div>
+                    <div class="game-manage-section">
+                      <h5>Formazioni inviate in questa lega (giornata selezionata)</h5>
+                      <div id="gameLeagueMemberLineups" class="league-lineups-list"></div>
+                    </div>
+                    <div class="game-manage-section">
+                      <h5>Registro permanente gestione lega</h5>
+                      <div id="gameLeagueAdminLogs" class="game-event-admin-list"></div>
+                    </div>
+                    <div class="game-migration-note">
+                      <strong>Nota tecnica sulla modifica rose per lega:</strong> oggi ogni utente ha un’unica rosa condivisa (<code>fantasyRosters/{uid}</code>). Per evitare che un amministratore di questa lega modifichi anche la rosa dello stesso utente in altre leghe, la modifica diretta della rosa è sospesa finché non approverai la migrazione compatibile alle rose per lega (<code>fantasyLeagues/{leagueId}/rosters/{uid}</code>).
+                    </div>
                   </div>
-                  <div class="game-clear-confirm" id="rotateInviteConfirm" hidden>
-                    <span>Il vecchio codice invito smetterà di funzionare. Procedere?</span>
-                    <button class="btn btn-danger" type="button" id="rotateInviteConfirmYes">Conferma rigenerazione</button>
-                    <button class="btn btn-ghost" type="button" id="rotateInviteConfirmNo">Annulla</button>
-                  </div>
-                  <div>
-                    <h5>Partecipanti e co-amministratori</h5>
-                    <div id="gameLeagueMembersList" class="game-members-admin"></div>
-                  </div>
+                </details>
+              </section>
+            </div>
+          </div>
+
+          <!-- 4B. CALENDARIO DELLA LEGA (Fase 3: Scontri diretti H2H A/R stabili) -->
+          <div data-app-panel="lega-calendario">
+            <div class="h2h-calendar-stack">
+              <div class="formation-league-banner" id="leagueCalendarBanner">
+                <div>
+                  <strong id="leagueCalendarLeagueName">Nessuna lega selezionata</strong>
+                  <p id="leagueCalendarLeagueHint">Seleziona una lega privata in Classifiche per consultare il calendario andata e ritorno degli scontri diretti.</p>
                 </div>
-                <div class="game-manage-section">
-                  <h5>Formazioni inviate in questa lega (giornata selezionata)</h5>
-                  <div id="gameLeagueMemberLineups" class="league-lineups-list"></div>
-                </div>
-                <div class="game-manage-section">
-                  <h5>Registro permanente gestione lega</h5>
-                  <div id="gameLeagueAdminLogs" class="game-event-admin-list"></div>
-                </div>
-                <div class="game-migration-note">
-                  <strong>Nota tecnica sulla modifica rose per lega:</strong> oggi ogni utente ha un’unica rosa condivisa (<code>fantasyRosters/{uid}</code>). Per evitare che un amministratore di questa lega modifichi anche la rosa dello stesso utente in altre leghe, la modifica diretta della rosa è sospesa finché non approverai la migrazione compatibile alle rose per lega (<code>fantasyLeagues/{leagueId}/rosters/{uid}</code>).
-                </div>
+                <button class="btn btn-dark" type="button" data-app-tab="classifiche">Scegli o gestisci lega</button>
               </div>
-            </details>
-          </section>
+              <article class="game-card" id="leagueCalendarCard">
+                <div class="game-card-head">
+                  <div>
+                    <h3>Calendario lega privata · Scontri diretti H2H</h3>
+                    <p>Andata e ritorno, accoppiamenti casa/trasferta, riposi automatici e punteggio 3-1-0 sui punti fantasy convalidati. Separato dal calendario reale Serie A.</p>
+                  </div>
+                  <span class="h2h-notice-pill">Stabile per tutta la stagione</span>
+                </div>
+                <div class="h2h-filter-bar">
+                  <div class="h2h-filter-controls">
+                    <select id="leagueCalendarPhaseFilter" aria-label="Filtra turno andata o ritorno">
+                      <option value="all">Tutto il calendario (Andata e Ritorno)</option>
+                      <option value="Andata">Solo Andata</option>
+                      <option value="Ritorno">Solo Ritorno</option>
+                    </select>
+                    <select id="leagueCalendarRoundFilter" aria-label="Filtra giornata della lega">
+                      <option value="all">Tutte le giornate</option>
+                    </select>
+                  </div>
+                  <p id="leagueCalendarStatus" class="game-small-inline" role="status">Seleziona una lega privata per visualizzare gli accoppiamenti.</p>
+                </div>
+              </article>
+              <div id="leagueCalendarGrid" class="h2h-calendar-grid"></div>
+              <article class="game-card league-h2h-standings-card">
+                <div class="game-card-head"><div><h4>Classifica H2H (3 vittoria · 1 pareggio · 0 sconfitta)</h4><p>Calcolata esclusivamente sugli scontri diretti della lega privata</p></div></div>
+                <div class="h2h-standings-wrap" id="leagueCalendarH2HStandings"></div>
+              </article>
+            </div>
+          </div>
+
+          <!-- 4C. PUNTEGGI FANTASY -->
+          <div data-app-panel="punteggi">
+            <article class="game-card">
+              <div class="game-card-head"><div><h3>Tabella punteggi ufficiale</h3><p>Eventi convalidati esclusivamente dai tabellini ufficiali della Divisione Calcio a 5.</p></div></div>
+              <div class="scoring-table-grid">
+                <div class="scoring-stat-card"><strong>+3</strong><span>Gol segnato</span><small>Portieri e movimento</small></div>
+                <div class="scoring-stat-card"><strong>−2</strong><span>Autogol</span><small>Sottrazione fissa</small></div>
+                <div class="scoring-stat-card"><strong>−1</strong><span>Ammonizione</span><small>Cartellino giallo</small></div>
+                <div class="scoring-stat-card"><strong>−3</strong><span>Espulsione</span><small>Cartellino rosso</small></div>
+                <div class="scoring-stat-card"><strong>×2</strong><span>Capitano</span><small>Solo punti positivi</small></div>
+                <div class="scoring-stat-card"><strong>N/D</strong><span>Voti e assist</span><small>Non previsti dal regolamento</small></div>
+              </div>
+              <div class="rosa-market-bar">
+                <p>I punti della tua lega sono visibili per ogni giornata chiusa nella sezione Classifica della lega.</p>
+                <button type="button" class="btn btn-dark" data-app-tab="classifiche">Apri punteggi della lega</button>
+              </div>
+            </article>
+          </div>
+
+          <!-- 5. ADMIN (solo amministratore globale verificato) -->
+          <div data-app-panel="admin">
           <article class="game-card game-admin" id="gameAdminPanel" hidden>
-            <div class="game-card-head"><div><h3>Gestione giornata · amministratore verificato</h3><p>Poteri limitati a giornate, partite, eventi ufficiali e punteggi (e lettura rose). Nessuna modifica a utenti, crediti, rose altrui o scambi.</p></div><span class="tag">Solo convalida manuale</span></div>
-            <form id="gameRoundAdminForm" class="game-admin-form"><label>Numero giornata<input name="round" type="number" min="1" max="40" required></label><label>Primo calcio d’inizio<input name="kickoff" type="datetime-local" required></label><button class="btn" type="submit">Apri giornata</button></form>
+            <div class="game-card-head"><div><h3>Gestione giornata · amministratore verificato</h3><p>Poteri limitati a giornate, partite, eventi ufficiali e punteggi (e lettura rose). Nessuna modifica a utenti, crediti, rose altrui o scambi.</p></div><span class="tag">Convalida manuale · Europe/Rome</span></div>
+            <section class="admin-official-sync-card" id="adminOfficialRoundCard" aria-labelledby="adminOfficialRoundTitle">
+              <div class="admin-official-sync-head">
+                <div>
+                  <h4 id="adminOfficialRoundTitle">Riferimento ufficiale Serie A (Divisione Calcio a 5)</h4>
+                </div>
+                <span class="serie-a-source-badge" id="adminOfficialSyncBadge">Europe/Rome</span>
+              </div>
+              <div class="admin-official-sync-meta" id="adminOfficialRoundInfo">Caricamento riferimento ufficiale Serie A…</div>
+              <div class="game-review-actions">
+                <button class="btn btn-dark" type="button" id="prefillOfficialRoundBtn">Precompila giornata ufficiale</button>
+                <button class="btn btn-ghost" type="button" id="syncActiveRoundKickoffBtn" hidden>Sincronizza kickoff</button>
+              </div>
+              <div class="game-clear-confirm" id="syncKickoffConfirm" hidden>
+                <span id="syncKickoffConfirmText">Aggiornare il primo calcio d’inizio della giornata aperta al nuovo orario ufficiale?</span>
+                <button class="btn btn-dark" type="button" id="syncKickoffConfirmYes">Conferma aggiornamento kickoff</button>
+                <button class="btn btn-ghost" type="button" id="syncKickoffConfirmNo">Annulla</button>
+              </div>
+            </section>
+            <form id="gameRoundAdminForm" class="game-admin-form"><label>Numero giornata ufficiale (1–26)<input id="adminRoundNumberInput" name="round" type="number" min="1" max="40" required></label><label>Primo calcio d’inizio (Europe/Rome)<input id="adminRoundKickoffInput" name="kickoff" type="datetime-local" required></label><button class="btn" type="submit">Apri giornata</button></form>
+            <p class="admin-workflow-note" id="adminWorkflowNote">Al primo calcio d’inizio le regole Firestore bloccano automaticamente formazioni, sostituzioni e scambi degli utenti. La giornata resta aperta per l’inserimento dei tabellini ufficiali e va chiusa dall’ADMIN solo a fine gare.</p>
             <p id="gameAdminStatus" role="status"></p>
             <section class="game-admin-corrections" aria-labelledby="adminMatchTitle">
               <h4 id="adminMatchTitle">Partite e risultati della giornata (inserimento manuale)</h4>
               <p>I risultati e gli eventi sono inseriti manualmente con fonte ufficiale Divisione Calcio a 5 (nessun feed automatico). Se modifichi una partita già registrata, la motivazione viene salvata nello storico immutabile.</p>
               <form id="gameMatchForm" class="game-admin-form">
                 <label>Giornata<input id="matchRoundInput" name="roundId" type="number" min="1" max="40" required></label>
+                <label>Precompila da calendario ufficiale (opzionale)<select id="matchOfficialPrefillSelect"><option value="">Scegli gara ufficiale della giornata</option></select></label>
                 <label>Partita esistente da correggere (opzionale)<select id="matchEditSelect" name="matchId"><option value="">Nuova partita</option></select></label>
                 <label>Squadra in casa<select id="matchHomeTeam" name="homeTeamId" required><option value="">Scegli club</option></select></label>
                 <label>Squadra in trasferta<select id="matchAwayTeam" name="awayTeamId" required><option value="">Scegli club</option></select></label>
-                <label>Data e ora calcio d’inizio<input id="matchKickoff" name="kickoff" type="datetime-local" required></label>
+                <label>Data e ora calcio d’inizio (Europe/Rome)<input id="matchKickoff" name="kickoff" type="datetime-local" required></label>
                 <label>Stato<select id="matchStatus" name="status" required><option value="scheduled">Programmata</option><option value="live">In corso</option><option value="final">Finale</option></select></label>
                 <label>Gol casa<input id="matchHomeScore" name="homeScore" type="number" min="0" max="50" placeholder="—"></label>
                 <label>Gol trasferta<input id="matchAwayScore" name="awayScore" type="number" min="0" max="50" placeholder="—"></label>
@@ -698,33 +1467,90 @@
               </form>
             </section>
           </article>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="matches-section" id="partite">
+    <section class="matches-section" id="partite" data-app-view="calendario">
       <div class="wrap">
         <div class="section-head">
-          <div><div class="kicker">Serie A · tabellini ufficiali</div><h2>Partite e risultati.</h2></div>
-          <p>Gare della giornata, risultati e tabellini convalidati dall’amministratore verificato citando la Divisione Calcio a 5.</p>
+          <div><div class="kicker">Campionato reale · Serie A Kinto 2026/27</div><h2>Calendario &amp; Risultati Serie A.</h2></div>
+          <p>Tutte le 26 giornate (Andata e Ritorno), date, orari, risultati verificati e tabellini dalla Divisione Calcio a 5, con priorità alle convalide manuali ADMIN.</p>
+        </div>
+        <div class="serie-a-source-banner" aria-label="Fonte ufficiale calendario Serie A">
+          <div class="serie-a-source-meta">
+            <span class="serie-a-source-badge" id="serieASourceBadge">Divisione Calcio a 5</span>
+            <span id="serieASourceTimestamp">Caricamento stato fonte…</span>
+          </div>
+          <div class="serie-a-source-links">
+            <a href="https://divisionecalcioa5.it/serie-a/" target="_blank" rel="noopener noreferrer">Serie A ufficiale ↗</a>
+            <a href="https://divisionecalcioa5.it/calendar/partite-e-risultati/" target="_blank" rel="noopener noreferrer">Partite e risultati ↗</a>
+            <a href="https://divisionecalcioa5.it/wp-content/uploads/2026/08/Calendario-Serie-A-KINTO-2026_27.pdf" target="_blank" rel="noopener noreferrer">Calendario PDF ↗</a>
+            <button type="button" class="matches-nav-btn" id="matchesRefreshBtn">Aggiorna</button>
+          </div>
         </div>
         <div class="matches-notice">
-          <strong>Inserimento e convalida manuale · nessun feed automatico.</strong>
-          <span>I punti applicati sono solo quelli ufficiali approvati: gol +3, autogol −2, ammonizione −1, espulsione −3 (il capitano raddoppia solo i punti positivi). <strong>Voto non disponibile:</strong> non esiste una fonte pubblica documentata che fornisca voti ufficiali per la Serie A di Calcio a 5, quindi non vengono inventati voti, assist o bonus portiere.</span>
+          <strong>Fonti ufficiali e verifica punteggi reali.</strong>
+          <span>I risultati delle giornate non ancora disputate restano indicati come <strong>Programmata</strong> (nessuno 0–0 futuro trattato come finale). Le eventuali correzioni o convalide manuali ADMIN hanno sempre la priorità sui feed esterni. <strong>Voto non disponibile:</strong> non esiste una fonte pubblica documentata per voti, assist o bonus portiere.</span>
         </div>
-        <div class="matches-toolbar">
-          <label for="matchesRoundSelect" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750;color:#1d331f">
-            Giornata
-            <select id="matchesRoundSelect"><option value="">Nessuna giornata</option></select>
-          </label>
-          <p id="matchesStatus" class="game-small-inline" role="status" aria-live="polite">Accedi per consultare le partite e i tabellini convalidati.</p>
+        <div class="matches-filter-card">
+          <div class="matches-filter-row">
+            <div class="matches-round-nav">
+              <button type="button" class="matches-nav-btn" id="matchesPrevRoundBtn" aria-label="Giornata precedente">‹ Prec.</button>
+              <select id="matchesRoundSelect" aria-label="Seleziona giornata Serie A"></select>
+              <button type="button" class="matches-nav-btn" id="matchesNextRoundBtn" aria-label="Giornata successiva">Succ. ›</button>
+            </div>
+            <div class="matches-filter-selects">
+              <select id="matchesPhaseFilter" aria-label="Filtra Andata o Ritorno">
+                <option value="all">Tutte (G1–G26)</option>
+                <option value="Andata">Andata (G1–G13)</option>
+                <option value="Ritorno">Ritorno (G14–G26)</option>
+              </select>
+              <select id="matchesStatusFilter" aria-label="Filtra stato partite">
+                <option value="all">Tutte le partite</option>
+                <option value="final">Risultati / Terminate</option>
+                <option value="scheduled">Da giocare / Programmate</option>
+                <option value="tabellino">Con tabellino / eventi</option>
+              </select>
+            </div>
+          </div>
+          <p id="matchesStatus" class="game-small-inline" role="status" aria-live="polite">Caricamento calendario Serie A 2026/27…</p>
         </div>
         <div id="matchesGrid" class="matches-grid"></div>
         <div id="matchesUnlinkedEvents" style="margin-top:16px"></div>
       </div>
     </section>
 
-    <section class="builder-section" id="rosa">
+    <section class="matches-section" id="campionato-classifica" data-app-view="campionato-classifica">
+      <div class="wrap">
+        <div class="section-head">
+          <div><div class="kicker">Campionato reale · Serie A Kinto 2026/27</div><h2>Classifica ufficiale Serie A.</h2></div>
+          <p>Classifica reale del campionato dalla Divisione Calcio a 5 (con ricalcolo automatico in presenza di convalide manuali ADMIN), separata dalla classifica generale fantasy e dalla classifica H2H.</p>
+        </div>
+        <div class="serie-a-source-banner" aria-label="Fonte classifica ufficiale Serie A">
+          <div class="serie-a-source-meta">
+            <span class="serie-a-source-badge" id="officialStandingsSourceBadge">Divisione Calcio a 5</span>
+            <span id="officialStandingsTimestamp">Caricamento classifica ufficiale…</span>
+          </div>
+          <div class="serie-a-source-links">
+            <a href="https://divisionecalcioa5.it/serie-a/" target="_blank" rel="noopener noreferrer">Classifica su divisionecalcioa5.it ↗</a>
+            <button type="button" class="matches-nav-btn" id="officialStandingsRefreshBtn">Aggiorna</button>
+          </div>
+        </div>
+        <article class="official-standings-card">
+          <div class="official-standings-wrap" id="officialStandingsContainer">
+            <p class="game-small-inline">Caricamento classifica ufficiale…</p>
+          </div>
+          <p class="game-small-inline">Separazione classifiche: questa tabella riguarda esclusivamente il <strong>Campionato reale Serie A Futsal</strong>. La <strong>Classifica generale fantasy</strong> e la <strong>Classifica H2H</strong> delle tue leghe private restano consultabili nell’area <strong>La mia lega</strong>.</p>
+          <div class="game-review-actions">
+            <button type="button" class="btn" data-app-tab="calendario">Consulta Calendario &amp; Risultati Serie A</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="builder-section" id="rosa" data-app-view="account">
       <div class="wrap">
         <div class="section-head"><div><div class="kicker">Account personale</div><h2>Accedi.<br>Gioca in lega.</h2></div><p>Usa un account per gestire la rosa fantasy, le formazioni e le leghe private. La registrazione crea l’account Firebase e salva il nome nel profilo Auth.</p></div>
         <div class="auth-panel" aria-labelledby="authHeading">
@@ -749,7 +1575,7 @@
       </div>
     </section>
 
-    <section id="regole">
+    <section id="regole" data-app-view="regole">
       <div class="wrap">
         <div class="section-head"><div><div class="kicker">Regolamento fantasy approvato</div><h2>Regole chiare.<br>Eventi verificabili.</h2></div><p>La modalità Gioca applica questi parametri. I punti vengono assegnati solo da eventi dei tabellini ufficiali inseriti e convalidati dall’amministratore.</p></div>
         <div class="how-grid">
@@ -766,12 +1592,57 @@
       </div>
     </section>
 
-    <section class="final-cta" style="padding:0"><div class="wrap cta-inner" style="min-height:166px"><div><h2>Pronto a schierare la tua squadra?</h2><p>Crea la rosa fantasy e partecipa a una lega privata.</p></div><a class="btn" href="#fantasy-game">Entra e schiera <span aria-hidden="true">↗</span></a></div></section>
+    <section class="final-cta" data-app-view="home" style="padding:0"><div class="wrap cta-inner" style="min-height:146px"><div><h2>Pronto a schierare la tua squadra?</h2><p>Crea la rosa fantasy e partecipa a una lega privata.</p></div><a class="btn" href="#view-rosa" data-app-tab="rosa">Entra e schiera <span aria-hidden="true">↗</span></a></div></section>
   </main>
-  <footer class="footer"><div class="wrap footer-inner"><div class="footer-brand"><img src="ficup-logo.jpg" alt="">FICUP · FANTA FUTSAL</div><div class="sources"><a href="https://divisionecalcioa5.it/serie-a/" target="_blank" rel="noreferrer">Catalogo ufficiale</a><a href="https://divisionecalcioa5.it/partita/?match_id=26.5_IT.K.A.SA&season=2025-26&pid=28909&tcpg=1" target="_blank" rel="noreferrer">Marcatori 2025/26</a></div></div></footer>
+  <footer class="footer app-view-footer" data-app-view="home"><div class="wrap footer-inner"><div class="footer-brand"><img src="ficup-logo.jpg" alt="">FICUP · FANTA FUTSAL</div><div class="sources"><a href="https://divisionecalcioa5.it/serie-a/" target="_blank" rel="noreferrer">Catalogo ufficiale</a><a href="https://divisionecalcioa5.it/partita/?match_id=26.5_IT.K.A.SA&season=2025-26&pid=28909&tcpg=1" target="_blank" rel="noreferrer">Marcatori 2025/26</a></div></div></footer>
+  <nav class="app-bottom-nav" id="bottomAppNav" aria-label="Navigazione principale app">
+    <button type="button" class="app-bottom-tab" data-app-tab="rosa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Rosa</span>
+    </button>
+    <button type="button" class="app-bottom-tab" data-app-tab="mercato">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+      <span>Mercato</span>
+    </button>
+    <button type="button" class="app-bottom-tab" data-app-tab="calendario">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Calendario</span>
+    </button>
+    <button type="button" class="app-bottom-tab" data-app-tab="formazione">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Formazione</span>
+    </button>
+    <button type="button" class="app-bottom-tab" data-app-tab="classifiche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Classifiche</span>
+    </button>
+  </nav>
+  <div id="matchDetailModal" class="match-detail-modal" role="dialog" aria-modal="true" aria-labelledby="matchDetailTitle" hidden>
+    <div class="match-detail-card">
+      <div class="match-detail-head">
+        <div>
+          <span class="kicker" id="matchDetailKicker">Serie A Kinto · Tabellino ufficiale</span>
+          <h3 id="matchDetailTitle">Dettaglio partita</h3>
+        </div>
+        <button type="button" class="match-detail-close" id="matchDetailClose">Chiudi</button>
+      </div>
+      <div id="matchDetailBody"></div>
+    </div>
+  </div>
+  <div id="pwaIosGuide" class="pwa-modal" role="dialog" aria-modal="true" aria-labelledby="pwaIosGuideTitle" hidden>
+    <div class="pwa-modal-card">
+      <h3 id="pwaIosGuideTitle">Installa Fanta Futsal su iPhone</h3>
+      <ol>
+        <li>Tocca il pulsante <strong>Condividi</strong> nella barra di Safari.</li>
+        <li>Scorri e scegli <strong>Aggiungi alla schermata Home</strong>.</li>
+        <li>Apri l’app dalla nuova icona per usarla senza barra del browser.</li>
+      </ol>
+      <button type="button" class="btn btn-dark" id="pwaIosGuideClose">Chiudi</button>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite">Operazione completata</div>
-  <script type="module" src="catalog.js"></script>
-  <script type="module" src="game.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="catalog.js" crossorigin="anonymous"></script>
+  <script type="module" src="game.js" crossorigin="anonymous"></script>
+  <script type="module" src="app.js" crossorigin="anonymous"></script>
 </body>
 </html>

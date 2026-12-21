@@ -1,4 +1,10 @@
-import officialGoals from './official-goals-2025-26.json' with { type: 'json' };
+import officialGoals from './official-goals-data.js';
+import {
+  SERIE_A_ANDATA_ROUNDS,
+  SERIE_A_TOTAL_ROUNDS,
+  computeOfficialRoundKickoffSummary,
+  parseKickoffTimestampMs
+} from './serie-a-parser.js';
 
 export const RULES = Object.freeze({
   rosterSize: 10,
@@ -181,4 +187,485 @@ export function computeStandings(members, scores = [], adjustments = [], roundId
     }))
     .sort((a, b) => b.totalPoints - a.totalPoints || String(a.displayName || a.uid).localeCompare(String(b.displayName || b.uid), 'it'));
 }
+
+export const H2H_POINTS = Object.freeze({win: 3, draw: 1, loss: 0});
+
+function toTimestampMs(value) {
+  return parseKickoffTimestampMs(value);
+}
+
+export function buildOfficialRoundsMetadata(roundsMap = {}, totalRounds = SERIE_A_TOTAL_ROUNDS) {
+  const result = [];
+  for (let r = 1; r <= totalRounds; r++) {
+    const key = String(r);
+    const entry = roundsMap instanceof Map
+      ? (roundsMap.get(r)?.matches || roundsMap.get(key)?.matches || roundsMap.get(r) || roundsMap.get(key))
+      : (roundsMap?.[key]?.matches || roundsMap?.[key] || []);
+    const matches = Array.isArray(entry) ? entry : [];
+    const summary = computeOfficialRoundKickoffSummary(matches, r);
+    result.push({
+      roundNumber: r,
+      roundId: key,
+      leg: r <= SERIE_A_ANDATA_ROUNDS ? 'Andata' : 'Ritorno',
+      kickoffIso: summary.firstKickoffUtcIso,
+      kickoffMs: summary.firstKickoffMs,
+      kickoffRomeLabel: summary.firstKickoffRomeLabel,
+      firstMatchTitle: summary.firstMatchTitle,
+      sourceUrl: summary.sourceUrl,
+      matchCount: matches.length
+    });
+  }
+  return result;
+}
+
+function buildBergerAndataRounds(orderedUids) {
+  const clean = orderedUids.map(String);
+  if (clean.length < 2) return [];
+  const slots = clean.length % 2 === 0 ? [...clean] : [...clean, null];
+  const n = slots.length;
+  const roundsPerLeg = n - 1;
+  const fixed = slots[0];
+  const ring = slots.slice(1);
+  const legRounds = [];
+  for (let roundIdx = 0; roundIdx < roundsPerLeg; roundIdx++) {
+    const rotated = ring.map((_, idx) => ring[(idx + roundIdx) % roundsPerLeg]);
+    const matches = [];
+    let byeUid = null;
+    const pair0A = roundIdx % 2 === 1 ? rotated[0] : fixed;
+    const pair0B = roundIdx % 2 === 1 ? fixed : rotated[0];
+    if (pair0A === null || pair0B === null) {
+      byeUid = pair0A ?? pair0B;
+    } else {
+      matches.push({homeUid: pair0A, awayUid: pair0B});
+    }
+    for (let i = 1; i < n / 2; i++) {
+      const left = rotated[i];
+      const right = rotated[n - 1 - i];
+      const swap = (roundIdx + i) % 2 === 1;
+      const homeUid = swap ? right : left;
+      const awayUid = swap ? left : right;
+      if (homeUid === null || awayUid === null) {
+        byeUid = homeUid ?? awayUid;
+      } else {
+        matches.push({homeUid, awayUid});
+      }
+    }
+    legRounds.push({matches, byeUid});
+  }
+  return legRounds;
+}
+
+function pairKey(a, b) {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+function pickTransitionStartIndex(baseRounds, newlyAddedUids, prevRoundMatchKeys) {
+  if (!baseRounds.length) return 0;
+  const addedSet = new Set((newlyAddedUids || []).map(String));
+  const prevKeys = new Set(prevRoundMatchKeys || []);
+  let bestIdx = 0;
+  let bestScore = Infinity;
+  for (let j = 0; j < baseRounds.length; j++) {
+    const candidate = baseRounds[j];
+    let penalty = 0;
+    if (candidate.byeUid && addedSet.has(candidate.byeUid)) penalty += 1000;
+    for (const match of candidate.matches) {
+      if (prevKeys.has(pairKey(match.homeUid, match.awayUid))) penalty += 10;
+    }
+    if (penalty < bestScore) {
+      bestScore = penalty;
+      bestIdx = j;
+    }
+  }
+  return bestIdx;
+}
+
+function buildRoundCycleFromStart(baseRounds, startIndex) {
+  const len = baseRounds.length;
+  const andata = [];
+  for (let t = 0; t < len; t++) {
+    const item = baseRounds[(startIndex + t) % len];
+    andata.push({
+      leg: 'Andata',
+      matches: item.matches.map(m => ({...m})),
+      byeUid: item.byeUid
+    });
+  }
+  const ritorno = andata.map(item => ({
+    leg: 'Ritorno',
+    matches: item.matches.map(m => ({homeUid: m.awayUid, awayUid: m.homeUid})),
+    byeUid: item.byeUid
+  }));
+  return [...andata, ...ritorno];
+}
+
+export function generateLeagueH2HSchedule({
+  league = null,
+  members = [],
+  rounds = [],
+  scores = [],
+  adjustments = [],
+  officialRounds = [],
+  nowMs = Date.now()
+} = {}) {
+  const leagueCreatedMs = toTimestampMs(league?.createdAt);
+  const memberByUid = new Map();
+  for (const raw of members || []) {
+    const uid = String(raw?.uid ?? '');
+    if (!uid || memberByUid.has(uid)) continue;
+    const joinedAtMs = toTimestampMs(raw?.joinedAt) ?? leagueCreatedMs ?? 0;
+    memberByUid.set(uid, {
+      ...raw,
+      uid,
+      displayName: String(raw?.displayName || uid),
+      joinedAtMs
+    });
+  }
+  const sortedMembers = [...memberByUid.values()].sort(
+    (a, b) => a.joinedAtMs - b.joinedAtMs || a.uid.localeCompare(b.uid)
+  );
+
+  const roundsByNum = new Map();
+  for (const r of rounds || []) {
+    const id = String(r?.id ?? r?.roundId ?? '').trim();
+    if (!/^[1-9]\d?$/.test(id)) continue;
+    roundsByNum.set(Number(id), {...r, roundNum: Number(id)});
+  }
+
+  const officialByNum = new Map();
+  for (const off of officialRounds || []) {
+    const num = Number(off?.roundNumber ?? off?.roundId ?? off?.id);
+    if (!Number.isInteger(num) || num < 1) continue;
+    const officialKickoffMs = toTimestampMs(off?.kickoffMs ?? off?.kickoffAt ?? off?.kickoffIso ?? off?.firstKickoffUtcIso);
+    officialByNum.set(num, {
+      roundNumber: num,
+      leg: off?.leg || (num <= SERIE_A_ANDATA_ROUNDS ? 'Andata' : 'Ritorno'),
+      officialKickoffMs,
+      officialKickoffAt: off?.kickoffIso || off?.firstKickoffUtcIso || off?.kickoffAt || null,
+      officialKickoffRomeLabel: off?.kickoffRomeLabel || '',
+      firstMatchTitle: off?.firstMatchTitle || '',
+      matchCount: Number(off?.matchCount || 0)
+    });
+  }
+  const hasOfficialTimeline = officialByNum.size > 0;
+  const maxOfficialRound = hasOfficialTimeline ? Math.max(...officialByNum.keys()) : null;
+
+  const roundScoreUsers = new Map();
+  const pointsByRoundUid = new Map();
+  for (const score of scores || []) {
+    const roundStr = String(score?.roundId ?? '').trim();
+    const uid = String(score?.uid ?? '');
+    const pts = Number(score?.points ?? 0);
+    if (!/^[1-9]\d?$/.test(roundStr) || !uid || !Number.isFinite(pts)) continue;
+    const roundNum = Number(roundStr);
+    const key = `${roundNum}_${uid}`;
+    pointsByRoundUid.set(key, (pointsByRoundUid.get(key) || 0) + pts);
+    if (!roundScoreUsers.has(roundNum)) roundScoreUsers.set(roundNum, new Set());
+    roundScoreUsers.get(roundNum).add(uid);
+  }
+  for (const adj of adjustments || []) {
+    const roundStr = String(adj?.roundId ?? '').trim();
+    const uid = String(adj?.uid ?? '');
+    const delta = Number(adj?.delta ?? 0);
+    if (!/^[1-9]\d?$/.test(roundStr) || !uid || !Number.isFinite(delta)) continue;
+    const roundNum = Number(roundStr);
+    const key = `${roundNum}_${uid}`;
+    pointsByRoundUid.set(key, (pointsByRoundUid.get(key) || 0) + delta);
+    if (!roundScoreUsers.has(roundNum)) roundScoreUsers.set(roundNum, new Set());
+    roundScoreUsers.get(roundNum).add(uid);
+  }
+
+  const timelineNums = [...new Set([...roundsByNum.keys(), ...officialByNum.keys(), ...roundScoreUsers.keys()])].sort((a, b) => a - b);
+  const minScoreRound = roundScoreUsers.size ? Math.min(...roundScoreUsers.keys()) : null;
+  let startRound = timelineNums.length ? timelineNums[0] : 1;
+  if (leagueCreatedMs != null && timelineNums.length > 0) {
+    const eligibleStart = timelineNums.find(num => {
+      if (roundScoreUsers.has(num)) return true;
+      const doc = roundsByNum.get(num);
+      if (doc?.status === 'open') return true;
+      const kMs = toTimestampMs(doc?.kickoffAt);
+      const cMs = toTimestampMs(doc?.closedAt);
+      if ((kMs != null && kMs >= leagueCreatedMs) || (cMs != null && cMs >= leagueCreatedMs)) return true;
+      const offDoc = officialByNum.get(num);
+      return Boolean(offDoc?.officialKickoffMs != null && offDoc.officialKickoffMs >= leagueCreatedMs);
+    });
+    startRound = eligibleStart != null ? eligibleStart : Math.max(...timelineNums) + 1;
+    if (minScoreRound != null) startRound = Math.min(startRound, minScoreRound);
+  }
+
+  const statsByUid = new Map(sortedMembers.map(member => [member.uid, {
+    uid: member.uid,
+    displayName: member.displayName,
+    played: 0,
+    wins: 0,
+    draws: 0,
+    losses: 0,
+    byes: 0,
+    fantasyFor: 0,
+    fantasyAgainst: 0,
+    fantasyDiff: 0,
+    h2hPoints: 0
+  }]));
+
+  if (sortedMembers.length < 2) {
+    const standings = [...statsByUid.values()].sort((a, b) =>
+      a.displayName.localeCompare(b.displayName, 'it')
+    );
+    return {
+      startRound,
+      cycleLength: 0,
+      cohortsChanged: false,
+      alignedToSerieA: hasOfficialTimeline,
+      truncatedAtOfficialEnd: false,
+      unscheduledCycleRounds: 0,
+      rounds: [],
+      standings,
+      totalMembers: sortedMembers.length
+    };
+  }
+
+  const maxKnownRound = Math.max(
+    startRound,
+    ...(roundsByNum.size ? roundsByNum.keys() : [startRound]),
+    ...(roundScoreUsers.size ? roundScoreUsers.keys() : [startRound])
+  );
+
+  const activeUids = new Set();
+  let prevCohortKey = '';
+  let prevCohortUids = new Set();
+  let prevRoundMatchKeys = [];
+  let epoch = null;
+  let cohortsChanged = false;
+  let truncatedAtOfficialEnd = false;
+  let unscheduledCycleRounds = 0;
+  const scheduledRounds = [];
+  const safetyLimit = hasOfficialTimeline
+    ? Math.max(maxOfficialRound || SERIE_A_TOTAL_ROUNDS, maxKnownRound)
+    : startRound + 80;
+
+  if (hasOfficialTimeline && startRound > maxOfficialRound && !roundsByNum.has(startRound) && !roundScoreUsers.has(startRound)) {
+    const baseLen = buildBergerAndataRounds(sortedMembers.map(m => m.uid)).length * 2;
+    return {
+      startRound,
+      cycleLength: baseLen,
+      cohortsChanged: false,
+      alignedToSerieA: true,
+      truncatedAtOfficialEnd: true,
+      unscheduledCycleRounds: baseLen,
+      rounds: [],
+      standings: [...statsByUid.values()].sort((a, b) => a.displayName.localeCompare(b.displayName, 'it')),
+      totalMembers: sortedMembers.length
+    };
+  }
+
+  for (let r = startRound; r <= safetyLimit; r++) {
+    const rDoc = roundsByNum.get(r) || null;
+    const offDoc = officialByNum.get(r) || null;
+    const kickoffMs = toTimestampMs(rDoc?.kickoffAt);
+    const closedMs = toTimestampMs(rDoc?.closedAt);
+    const scoredUsersForRound = roundScoreUsers.get(r);
+    const hasScoredDocs = Boolean(scoredUsersForRound && scoredUsersForRound.size > 0);
+    const isLocked = Boolean(
+      (rDoc && (rDoc.status === 'closed' || (kickoffMs != null && kickoffMs <= nowMs)))
+      || hasScoredDocs
+    );
+    const lockMs = kickoffMs ?? closedMs ?? offDoc?.officialKickoffMs ?? leagueCreatedMs ?? nowMs;
+
+    for (const member of sortedMembers) {
+      if (activeUids.has(member.uid)) continue;
+      if (!isLocked) {
+        activeUids.add(member.uid);
+      } else if (member.joinedAtMs <= lockMs || scoredUsersForRound?.has(member.uid)) {
+        activeUids.add(member.uid);
+      }
+    }
+
+    const cohort = sortedMembers.filter(m => activeUids.has(m.uid));
+    if (cohort.length < 2) {
+      if (isLocked || r <= maxKnownRound) {
+        scheduledRounds.push({
+          roundNumber: r,
+          roundId: String(r),
+          leg: 'Attesa',
+          officialRoundNumber: offDoc?.roundNumber || (r <= SERIE_A_TOTAL_ROUNDS ? r : null),
+          officialLeg: offDoc?.leg || (r <= SERIE_A_ANDATA_ROUNDS ? 'Andata' : r <= SERIE_A_TOTAL_ROUNDS ? 'Ritorno' : null),
+          officialKickoffAt: offDoc?.officialKickoffAt || null,
+          officialKickoffRomeLabel: offDoc?.officialKickoffRomeLabel || '',
+          officialMatchTitle: offDoc?.firstMatchTitle || '',
+          cycleNumber: 1,
+          cohortSize: cohort.length,
+          status: 'waiting',
+          kickoffAt: rDoc?.kickoffAt || offDoc?.officialKickoffAt || null,
+          matches: [],
+          byeUid: cohort[0]?.uid || null,
+          byeName: cohort[0]?.displayName || null
+        });
+        continue;
+      }
+      break;
+    }
+
+    const cohortUids = cohort.map(m => m.uid);
+    const cohortKey = cohortUids.join('|');
+    if (cohortKey !== prevCohortKey) {
+      if (prevCohortKey) cohortsChanged = true;
+      const newlyAddedUids = prevCohortKey ? cohortUids.filter(u => !prevCohortUids.has(u)) : [];
+      const baseRounds = buildBergerAndataRounds(cohortUids);
+      const startIndex = prevCohortKey
+        ? pickTransitionStartIndex(baseRounds, newlyAddedUids, prevRoundMatchKeys)
+        : 0;
+      const cycle = buildRoundCycleFromStart(baseRounds, startIndex);
+      epoch = {
+        startRound: r,
+        cohortUids,
+        roundsPerLeg: baseRounds.length,
+        cycleLength: cycle.length,
+        cycle,
+        isNewJoinEpoch: Boolean(prevCohortKey)
+      };
+      prevCohortKey = cohortKey;
+      prevCohortUids = new Set(cohortUids);
+    }
+
+    const offset = r - epoch.startRound;
+    const posInCycle = offset % epoch.cycleLength;
+    const cycleNumber = Math.floor(offset / epoch.cycleLength) + 1;
+    const slotSpec = epoch.cycle[posInCycle];
+    prevRoundMatchKeys = slotSpec.matches.map(m => pairKey(m.homeUid, m.awayUid));
+
+    const roundScored = Boolean(
+      (rDoc?.status === 'closed' && (rDoc?.scoringComplete === true || hasScoredDocs))
+      || hasScoredDocs
+    );
+    const roundState = roundScored
+      ? 'scored'
+      : rDoc?.status === 'closed'
+        ? 'pending_score'
+        : (rDoc && kickoffMs != null && kickoffMs <= nowMs)
+          ? 'live'
+          : rDoc
+            ? 'open'
+            : 'scheduled';
+
+    const matches = slotSpec.matches.map(m => {
+      const homeMember = memberByUid.get(m.homeUid);
+      const awayMember = memberByUid.get(m.awayUid);
+      if (!roundScored) {
+        return {
+          homeUid: m.homeUid,
+          awayUid: m.awayUid,
+          homeName: homeMember?.displayName || m.homeUid,
+          awayName: awayMember?.displayName || m.awayUid,
+          homePoints: null,
+          awayPoints: null,
+          homeH2H: null,
+          awayH2H: null,
+          winner: null
+        };
+      }
+      const homePoints = pointsByRoundUid.get(`${r}_${m.homeUid}`) ?? 0;
+      const awayPoints = pointsByRoundUid.get(`${r}_${m.awayUid}`) ?? 0;
+      let homeH2H = H2H_POINTS.draw;
+      let awayH2H = H2H_POINTS.draw;
+      let winner = 'draw';
+      if (homePoints > awayPoints) {
+        homeH2H = H2H_POINTS.win;
+        awayH2H = H2H_POINTS.loss;
+        winner = 'home';
+      } else if (awayPoints > homePoints) {
+        homeH2H = H2H_POINTS.loss;
+        awayH2H = H2H_POINTS.win;
+        winner = 'away';
+      }
+      const homeStat = statsByUid.get(m.homeUid);
+      const awayStat = statsByUid.get(m.awayUid);
+      if (homeStat) {
+        homeStat.played += 1;
+        if (winner === 'home') homeStat.wins += 1;
+        else if (winner === 'draw') homeStat.draws += 1;
+        else homeStat.losses += 1;
+        homeStat.fantasyFor += homePoints;
+        homeStat.fantasyAgainst += awayPoints;
+        homeStat.fantasyDiff = homeStat.fantasyFor - homeStat.fantasyAgainst;
+        homeStat.h2hPoints += homeH2H;
+      }
+      if (awayStat) {
+        awayStat.played += 1;
+        if (winner === 'away') awayStat.wins += 1;
+        else if (winner === 'draw') awayStat.draws += 1;
+        else awayStat.losses += 1;
+        awayStat.fantasyFor += awayPoints;
+        awayStat.fantasyAgainst += homePoints;
+        awayStat.fantasyDiff = awayStat.fantasyFor - awayStat.fantasyAgainst;
+        awayStat.h2hPoints += awayH2H;
+      }
+      return {
+        homeUid: m.homeUid,
+        awayUid: m.awayUid,
+        homeName: homeMember?.displayName || m.homeUid,
+        awayName: awayMember?.displayName || m.awayUid,
+        homePoints,
+        awayPoints,
+        homeH2H,
+        awayH2H,
+        winner
+      };
+    });
+
+    if (slotSpec.byeUid && roundScored) {
+      const byeStat = statsByUid.get(slotSpec.byeUid);
+      if (byeStat) byeStat.byes += 1;
+    }
+
+    scheduledRounds.push({
+      roundNumber: r,
+      roundId: String(r),
+      leg: slotSpec.leg,
+      officialRoundNumber: offDoc?.roundNumber || (r <= SERIE_A_TOTAL_ROUNDS ? r : null),
+      officialLeg: offDoc?.leg || (r <= SERIE_A_ANDATA_ROUNDS ? 'Andata' : r <= SERIE_A_TOTAL_ROUNDS ? 'Ritorno' : null),
+      officialKickoffAt: offDoc?.officialKickoffAt || null,
+      officialKickoffRomeLabel: offDoc?.officialKickoffRomeLabel || '',
+      officialMatchTitle: offDoc?.firstMatchTitle || '',
+      cycleNumber,
+      cohortSize: cohort.length,
+      isNewJoinEpoch: epoch.isNewJoinEpoch && offset === 0,
+      status: roundState,
+      kickoffAt: rDoc?.kickoffAt || offDoc?.officialKickoffAt || null,
+      kickoffSource: rDoc?.kickoffAt ? 'fantasy' : (offDoc?.officialKickoffAt ? 'official' : 'none'),
+      matches,
+      byeUid: slotSpec.byeUid,
+      byeName: slotSpec.byeUid ? (memberByUid.get(slotSpec.byeUid)?.displayName || slotSpec.byeUid) : null
+    });
+
+    const cycleTargetEnd = epoch.startRound + epoch.cycleLength - 1;
+    if (cohort.length === sortedMembers.length && r >= Math.max(maxKnownRound, cycleTargetEnd)) {
+      break;
+    }
+    if (hasOfficialTimeline && r === safetyLimit && cycleTargetEnd > safetyLimit) {
+      truncatedAtOfficialEnd = true;
+      unscheduledCycleRounds = cycleTargetEnd - safetyLimit;
+    }
+  }
+
+  const standings = [...statsByUid.values()].sort((a, b) =>
+    b.h2hPoints - a.h2hPoints
+    || b.fantasyDiff - a.fantasyDiff
+    || b.fantasyFor - a.fantasyFor
+    || b.wins - a.wins
+    || a.displayName.localeCompare(b.displayName, 'it')
+  );
+
+  return {
+    startRound,
+    cycleLength: epoch?.cycleLength || 0,
+    cohortsChanged,
+    alignedToSerieA: hasOfficialTimeline,
+    truncatedAtOfficialEnd,
+    unscheduledCycleRounds,
+    rounds: scheduledRounds,
+    standings,
+    totalMembers: sortedMembers.length
+  };
+}
+
 

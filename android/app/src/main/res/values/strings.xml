@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fanta Futsal</string>
+    <string name="offline_title">Connessione assente</string>
+    <string name="offline_message">Impossibile raggiungere Fanta Futsal. Verifica la connessione e riprova.</string>
+    <string name="retry">Riprova</string>
+</resources>

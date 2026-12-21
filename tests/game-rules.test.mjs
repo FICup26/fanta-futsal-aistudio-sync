@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  EVENT_POINTS, OFFICIAL_GOALS_BY_PLAYER_ID, RULES,
-  computeStandings, isGoalkeeper, officialGoalsFor, playerPrice,
-  rosterSummary, scoreLineup, validateLineup, validateOfficialTabellinoUrl,
-  validateRoster, validateTrade
+  EVENT_POINTS, H2H_POINTS, OFFICIAL_GOALS_BY_PLAYER_ID, RULES,
+  computeStandings, generateLeagueH2HSchedule, isGoalkeeper, officialGoalsFor,
+  playerPrice, rosterSummary, scoreLineup, validateLineup,
+  validateOfficialTabellinoUrl, validateRoster, validateTrade
 } from '../game-rules.js';
 import {uniqueCatalogPlayers} from '../catalog-players.js';
 
@@ -292,7 +292,7 @@ test('Per-league role isolation invariants in firestore.rules', () => {
   assert.match(rulesText, /match \/adminLogs\/\{logId\}/);
   assert.match(rulesText, /allow read: if isLeagueAdmin\(leagueId\) \|\| isVerifiedAdmin\(\);/);
   assert.match(rulesText, /request\.resource\.data\.actorEmail == request\.auth\.token\.email/);
-  assert.match(rulesText, /request\.resource\.data\.action in \['rename_league', 'rotate_invite', 'promote_admin', 'demote_admin', 'remove_member'\]/);
+  assert.match(rulesText, /request\.resource\.data\.action in \['rename_league', 'rotate_invite', 'promote_admin', 'demote_admin', 'remove_member', 'archive_league', 'unarchive_league'\]/);
 
   // Invite creation restricted to league owner; deletion allowed only when rotating away
   assert.match(rulesText, /getAfter\(\/databases\/\$\(database\)\/documents\/fantasyLeagues\/\$\(request\.resource\.data\.leagueId\)\)\.data\.ownerUid == request\.auth\.uid/);
@@ -309,14 +309,14 @@ test('Per-league role isolation invariants in firestore.rules', () => {
   assert.match(rulesText, /match \/events\/\{eventId\}[\s\S]*allow create: if isVerifiedAdmin\(\)/);
 });
 
-test('Hero logo, stronger tilt, and accessible mobile hamburger menu invariants', () => {
+test('Hero banner graphic, 3-area navigation, and accessible mobile hamburger menu invariants', () => {
   const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
-  assert.ok(indexText.includes('https://i.ibb.co/k2sp4kSR/image-de89ce2f.png'), 'New hero logo URL must be present');
-  assert.ok(!indexText.includes('https://i.ibb.co/h1YnBGyB/image-de89ce2f.jpg'), 'Old hero logo URL must be replaced');
-  assert.match(indexText, /transform:\s*rotate\(6deg\)/);
-  assert.match(indexText, /transform:\s*rotate\(-6deg\)/);
+  assert.ok(indexText.includes('/assets/aistudio/1797760533503_4d40e506.jpg'), 'New hero banner image must be present');
+  assert.doesNotMatch(indexText, /class="hero-emblem"/, 'Old tilted white hero box must be replaced');
+  assert.ok(fs.existsSync(new URL('../public/assets/aistudio/1797760533503_4d40e506.jpg', import.meta.url)));
+  assert.ok(fs.existsSync(new URL('../public/assets/aistudio/1797690580483_bf52ca7a.jpg', import.meta.url)));
 
   assert.match(indexText, /id="mobileNavToggle"/);
   assert.match(indexText, /aria-controls="mobileNavMenu"/);
@@ -367,5 +367,851 @@ test('League join fix, matches/corrections rules, WhatsApp invites, and futsal p
   assert.match(indexText, /id="gameLeagueMemberLineups"/);
   assert.doesNotMatch(gameText, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
 });
+
+test('Browser vs standalone PWA navigation invariants', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+
+  // Bottom nav must default to hidden and NEVER be shown unconditionally by width alone
+  assert.match(indexText, /\.app-bottom-nav\{display:none\}/);
+  assert.match(indexText, /@media\s*\(max-width:860px\)\s*and\s*\(display-mode:\s*standalone\)/);
+  assert.match(indexText, /html\[data-standalone="true"\]\s*\.app-bottom-nav/);
+  assert.match(appText, /display-mode:\s*standalone/);
+  assert.match(appText, /navigator\.standalone === true/);
+  assert.match(appText, /document\.documentElement\.dataset\.standalone/);
+
+  // Hamburger menu must expose all 5 primary sections when in browser mode
+  const menuMatch = indexText.match(/<nav class="mobile-nav" id="mobileNavMenu"[\s\S]*?<\/nav>/);
+  assert.ok(menuMatch, 'mobileNavMenu must exist');
+  for (const tab of ['rosa', 'mercato', 'calendario', 'formazione', 'classifiche']) {
+    assert.ok(menuMatch[0].includes(`data-app-tab="${tab}"`), `mobileNavMenu missing primary link ${tab}`);
+  }
+  assert.ok(menuMatch[0].includes('id="pwaMenuInstallBtn"'), 'mobileNavMenu must include Installa app button');
+  assert.match(appText, /Boolean\(deferredInstallPrompt\)\s*\|\|\s*isIOSDevice/);
+});
+
+test('Formation pitch real player photos, ID alignment, and fallback invariants', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+
+  // Real catalog photo verification (208 local files matching ID, 7 without photo for fallback)
+  let withPhoto = 0;
+  let withoutPhoto = 0;
+  for (const p of players) {
+    if (!p.photo) { withoutPhoto++; continue; }
+    const fileUrl = new URL(`../${p.photo}`, import.meta.url);
+    assert.ok(fs.existsSync(fileUrl), `Missing local photo asset for player ${p.id}: ${p.photo}`);
+    const idMatch = p.photo.match(/player-(\d+)\./);
+    assert.ok(!idMatch || idMatch[1] === p.id, `Photo ID mismatch for player ${p.id}: ${p.photo}`);
+    withPhoto++;
+  }
+  assert.ok(withPhoto > 0, 'Catalog must contain players with real photos');
+  assert.ok(withoutPhoto > 0, 'Catalog must include players without photo to exercise fallback');
+
+  // Pitch, bench, and accessible list must all use createPlayerAvatarElement with error fallback
+  assert.match(gameText, /function createPlayerAvatarElement\(player/);
+  assert.match(gameText, /safeCatalogPhotoUrl\(player\.photo\)/);
+  assert.match(gameText, /img\.addEventListener\('error'/);
+  assert.match(gameText, /createPlayerFallbackIcon\(\)/);
+  assert.match(gameText, /playerInitials\(player\.name\)/);
+  assert.match(gameText, /createPlayerAvatarElement\(player,\s*'pitch'\)/);
+  assert.match(gameText, /createPlayerAvatarElement\(player,\s*'bench'\)/);
+  assert.match(gameText, /createPlayerAvatarElement\(player,\s*'list'\)/);
+  assert.match(gameText, /new Set\(state\.roster\.map\(String\)\)/);
+  assert.match(gameText, /new Set\(state\.weekStarters\.map\(String\)\)/);
+  assert.match(indexText, /\.player-avatar img\{[^}]*object-fit:cover;object-position:top center/);
+  assert.match(indexText, /\.pitch-cap-badge/);
+  assert.doesNotMatch(gameText, /innerHTML|outerHTML|document\.write/);
+});
+
+test('Android WebView wrapper project and conditional APK download invariants', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const serverText = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  const manifestText = fs.readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  const gradleText = fs.readFileSync(new URL('../android/app/build.gradle.kts', import.meta.url), 'utf8');
+  const ktText = fs.readFileSync(new URL('../android/app/src/main/java/studio/ai/fantafutsal/MainActivity.kt', import.meta.url), 'utf8');
+
+  // Wrapper points strictly to https://fanta-futsal-autonomo.ai.studio/ and locks WebView navigation
+  assert.match(gradleText, /https:\/\/fanta-futsal-autonomo\.ai\.studio\//);
+  assert.match(manifestText, /android:usesCleartextTraffic="false"/);
+  assert.match(ktText, /allowFileAccess = false/);
+  assert.match(ktText, /allowContentAccess = false/);
+  assert.match(ktText, /MIXED_CONTENT_NEVER_ALLOW/);
+  assert.match(ktText, /isAllowedAppUri/);
+  assert.match(ktText, /openExternally/);
+  assert.match(ktText, /Intent\.ACTION_VIEW/);
+
+  // No permanent signing key or fake APK file created
+  assert.ok(!fs.existsSync(new URL('../android/app/build/outputs/apk/debug/app-debug.apk', import.meta.url)));
+  assert.match(serverText, /startsWith\('\/android'\)/);
+
+  // Direct Release v1.0.0 APK download link and visible Android CTA
+  const expectedApkUrl = 'https://github.com/FICup26/fanta-futsal-aistudio-sync/releases/download/v1.0.0/FantaFutsal-Release.apk';
+  assert.match(indexText, /id="heroAndroidApkLink"/);
+  assert.match(indexText, /id="androidDownloadSection"/);
+  assert.match(indexText, /id="androidApkDownloadLink"/);
+  assert.ok(indexText.includes('SCARICA APP ANDROID'));
+  assert.ok(indexText.includes('Installa Fanta Futsal sul tuo Android'));
+  assert.ok(indexText.includes(expectedApkUrl));
+  assert.ok(appText.includes(expectedApkUrl));
+  assert.match(appText, /parsed\.protocol !== 'https:'/);
+  assert.match(appText, /\.endsWith\('\.apk'\)/);
+});
+
+test('Diamond 1-1-2-1 futsal pitch layout keeps exact 1+4 starter rules and slot assignment', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+
+  assert.match(indexText, /class="pitch-lines"/);
+  assert.match(indexText, /id="pitchRowFront"/);
+  assert.match(indexText, /id="pitchRowBack"/);
+  assert.match(indexText, /id="pitchRowFixo"/);
+  assert.match(indexText, /id="pitchRowGk"/);
+  assert.match(indexText, /1–1–2–1/);
+  assert.match(indexText, /slot grafici/i);
+
+  assert.match(gameText, /function syncDiamondMovOrder\(/);
+  assert.match(gameText, /'Pivot'/);
+  assert.match(gameText, /'Laterale sx'/);
+  assert.match(gameText, /'Laterale dx'/);
+  assert.match(gameText, /'Difensore'/);
+  assert.match(gameText, /'Portiere'/);
+  assert.match(gameText, /if \(gks > 1 \|\| next\.length - gks > 4\)/);
+  assert.doesNotMatch(gameText, /innerHTML|outerHTML|document\.write/);
+});
+
+test('Script compatibility and safe DOM event target guards prevent Script error', async () => {
+  const jsonGoals = JSON.parse(fs.readFileSync(new URL('../official-goals-2025-26.json', import.meta.url), 'utf8'));
+  const {default: moduleGoals} = await import('../official-goals-data.js');
+  assert.equal(moduleGoals.season, jsonGoals.season);
+  assert.equal(moduleGoals.source, jsonGoals.source);
+  assert.deepEqual(moduleGoals.goalsByPlayerId, jsonGoals.goalsByPlayerId);
+
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const rulesText = fs.readFileSync(new URL('../game-rules.js', import.meta.url), 'utf8');
+  const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const catalogText = fs.readFileSync(new URL('../catalog.js', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+
+  assert.doesNotMatch(rulesText, /with\s*\{\s*type:\s*['"]json['"]\s*\}/);
+  assert.doesNotMatch(gameText, /with\s*\{\s*type:\s*['"]json['"]\s*\}/);
+  for (const scriptName of ['catalog.js', 'game.js', 'app.js']) {
+    assert.match(indexText, new RegExp(`<script\\s+type="module"\\s+src="${scriptName}"\\s+crossorigin="anonymous">`));
+  }
+  for (const text of [appText, catalogText, gameText]) {
+    assert.doesNotMatch(text, /\bevent\.target\.closest\(/);
+    assert.doesNotMatch(text, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
+  }
+});
+
+test('Fase 2: 3-area navigation, always-consultable 3D tactical pitch, and backup route protection', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  const serverText = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  const swText = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+
+  // 3 areas present in navigation and contextual subnavs
+  for (const area of ['lega', 'campionato', 'fantasy']) {
+    assert.match(indexText, new RegExp(`data-nav-group="${area}"`));
+    assert.match(indexText, new RegExp(`data-area-nav="${area}"`));
+  }
+  assert.match(appText, /VIEW_TO_AREA/);
+  assert.match(appText, /dataset\.activeArea/);
+
+  // Tactical pitch always visible (never hidden when round is closed) and read-only banner present
+  assert.match(indexText, /id="pitchReadonlyBanner"/);
+  assert.match(indexText, /<form id="gameLineupForm">/);
+  assert.match(gameText, /function canEditPitchLineup\(/);
+  assert.match(gameText, /function updatePitchReadonlyBanner\(/);
+  assert.doesNotMatch(gameText, /lineupForm\.hidden\s*=\s*true/);
+  assert.doesNotMatch(gameText, /lineupForm\.hidden\s*=\s*!marketOpen\(\)/);
+  assert.match(gameText, /function slotShortToken\(/);
+
+  // Backups blocked and aistudio static assets served + cached
+  assert.match(serverText, /startsWith\('\/backups'\)/);
+  assert.match(serverText, /\/assets\/aistudio/);
+  assert.match(swText, /\/assets\/aistudio\/1797760533503_4d40e506\.jpg/);
+  assert.match(swText, /\/assets\/aistudio\/1797690580483_bf52ca7a\.jpg/);
+});
+
+test('Fase 3: Calendario H2H andata e ritorno (numero pari) con casa/trasferta simmetrici', () => {
+  const t0 = Date.UTC(2026, 8, 1, 10, 0, 0);
+  const league = {id: 'L1', name: 'Amici Futsal', createdAt: t0};
+  const members = [
+    {uid: 'u1', displayName: 'Alice', joinedAt: t0 + 1000},
+    {uid: 'u2', displayName: 'Bruno', joinedAt: t0 + 2000},
+    {uid: 'u3', displayName: 'Carlo', joinedAt: t0 + 3000},
+    {uid: 'u4', displayName: 'Dario', joinedAt: t0 + 4000}
+  ];
+  const schedule = generateLeagueH2HSchedule({league, members, rounds: [], scores: [], nowMs: t0 + 5000});
+  assert.equal(schedule.cycleLength, 6);
+  assert.equal(schedule.rounds.length, 6);
+  assert.deepEqual(schedule.rounds.slice(0, 3).map(r => r.leg), ['Andata', 'Andata', 'Andata']);
+  assert.deepEqual(schedule.rounds.slice(3, 6).map(r => r.leg), ['Ritorno', 'Ritorno', 'Ritorno']);
+
+  // Every directed ordered pair (home -> away) appears exactly once over the 6-round cycle
+  const directedPairs = new Set();
+  for (const r of schedule.rounds) {
+    assert.equal(r.byeUid, null);
+    assert.equal(r.matches.length, 2);
+    for (const m of r.matches) {
+      assert.notEqual(m.homeUid, m.awayUid);
+      directedPairs.add(`${m.homeUid}->${m.awayUid}`);
+    }
+  }
+  assert.equal(directedPairs.size, 12);
+
+  // Ritorno swaps home and away of Andata
+  for (let i = 0; i < 3; i++) {
+    const andataMatches = schedule.rounds[i].matches;
+    const ritornoMatches = schedule.rounds[i + 3].matches;
+    assert.deepEqual(
+      ritornoMatches.map(m => `${m.homeUid}->${m.awayUid}`),
+      andataMatches.map(m => `${m.awayUid}->${m.homeUid}`)
+    );
+  }
+});
+
+test('Fase 3: Partecipanti dispari gestiscono riposi automatici equi in Andata e Ritorno', () => {
+  const t0 = Date.UTC(2026, 8, 1, 10, 0, 0);
+  const league = {id: 'L_ODD', createdAt: t0};
+  const members = [
+    {uid: 'a', displayName: 'Anna', joinedAt: t0 + 1000},
+    {uid: 'b', displayName: 'Beppe', joinedAt: t0 + 2000},
+    {uid: 'c', displayName: 'Chiara', joinedAt: t0 + 3000}
+  ];
+  const schedule = generateLeagueH2HSchedule({league, members, rounds: [], scores: [], nowMs: t0 + 5000});
+  assert.equal(schedule.cycleLength, 6);
+  assert.equal(schedule.rounds.length, 6);
+  const byeCountsAndata = new Map();
+  const byeCountsRitorno = new Map();
+  for (const r of schedule.rounds) {
+    assert.equal(r.matches.length, 1);
+    assert.ok(r.byeUid);
+    assert.notEqual(r.matches[0].homeUid, r.byeUid);
+    assert.notEqual(r.matches[0].awayUid, r.byeUid);
+    const map = r.leg === 'Andata' ? byeCountsAndata : byeCountsRitorno;
+    map.set(r.byeUid, (map.get(r.byeUid) || 0) + 1);
+  }
+  assert.equal(byeCountsAndata.size, 3);
+  assert.equal(byeCountsRitorno.size, 3);
+  for (const u of ['a', 'b', 'c']) {
+    assert.equal(byeCountsAndata.get(u), 1);
+    assert.equal(byeCountsRitorno.get(u), 1);
+  }
+});
+
+test('Fase 3: Classifica H2H (3-1-0) separata da Classifica generale fantasy e rettifiche incluse', () => {
+  assert.deepEqual(H2H_POINTS, {win: 3, draw: 1, loss: 0});
+  const t0 = Date.UTC(2026, 8, 1, 10, 0, 0);
+  const league = {id: 'L_SCORE', createdAt: t0};
+  const members = [
+    {uid: 'u1', displayName: 'Bomber', joinedAt: t0 + 1000},
+    {uid: 'u2', displayName: 'Regolare', joinedAt: t0 + 2000}
+  ];
+  const rounds = [
+    {id: '1', status: 'closed', scoringComplete: true, kickoffAt: t0 + 10000},
+    {id: '2', status: 'closed', scoringComplete: true, kickoffAt: t0 + 20000},
+    {id: '3', status: 'closed', scoringComplete: true, kickoffAt: t0 + 30000}
+  ];
+  // u1 scores 66 cumulative points (0, 0, 66) -> 1 win (3 H2H pts) + 2 losses
+  // u2 scores 10 cumulative points (3, 3, 4) -> 2 wins (6 H2H pts) + 1 loss
+  const scores = [
+    {uid: 'u1', roundId: '1', points: 0},
+    {uid: 'u2', roundId: '1', points: 3},
+    {uid: 'u1', roundId: '2', points: 0},
+    {uid: 'u2', roundId: '2', points: 3},
+    {uid: 'u1', roundId: '3', points: 63},
+    {uid: 'u2', roundId: '3', points: 4}
+  ];
+  const adjustments = [
+    {uid: 'u1', roundId: '3', delta: 3}
+  ];
+  const schedule = generateLeagueH2HSchedule({league, members, rounds, scores, adjustments, nowMs: t0 + 50000});
+  const general = computeStandings(members, scores, adjustments, '3');
+
+  // General fantasy standings led by u1 (66 > 10)
+  assert.equal(general[0].uid, 'u1');
+  assert.equal(general[0].totalPoints, 66);
+  assert.equal(general[1].uid, 'u2');
+  assert.equal(general[1].totalPoints, 10);
+
+  // H2H standings led by u2 (6 H2H pts > 3 H2H pts)
+  assert.equal(schedule.standings[0].uid, 'u2');
+  assert.equal(schedule.standings[0].h2hPoints, 6);
+  assert.equal(schedule.standings[0].wins, 2);
+  assert.equal(schedule.standings[0].losses, 1);
+  assert.equal(schedule.standings[1].uid, 'u1');
+  assert.equal(schedule.standings[1].h2hPoints, 3);
+  assert.equal(schedule.standings[1].fantasyFor, 66);
+  assert.equal(schedule.standings[1].fantasyAgainst, 10);
+
+  // Draw scenario check (0 vs 0 in round 1 yields 1 pt each)
+  const drawSchedule = generateLeagueH2HSchedule({
+    league,
+    members,
+    rounds: [{id: '1', status: 'closed', scoringComplete: true, kickoffAt: t0 + 10000}],
+    scores: [{uid: 'u1', roundId: '1', points: 6}, {uid: 'u2', roundId: '1', points: 6}],
+    nowMs: t0 + 50000
+  });
+  assert.equal(drawSchedule.standings[0].h2hPoints, 1);
+  assert.equal(drawSchedule.standings[0].draws, 1);
+  assert.equal(drawSchedule.standings[1].h2hPoints, 1);
+  assert.equal(drawSchedule.standings[1].draws, 1);
+});
+
+test('Fase 3: Stabilità stagione - nuovi ingressi NON modificano retroattivamente le giornate precedenti', () => {
+  const t0 = Date.UTC(2026, 8, 1, 10, 0, 0);
+  const k1 = Date.UTC(2026, 8, 5, 18, 0, 0);
+  const k2 = Date.UTC(2026, 8, 12, 18, 0, 0);
+  const league = {id: 'L_STABLE', createdAt: t0};
+  const mA = {uid: 'a', displayName: 'Alice', joinedAt: t0 + 1000};
+  const mB = {uid: 'b', displayName: 'Bruno', joinedAt: t0 + 2000};
+  const mC = {uid: 'c', displayName: 'Carlo', joinedAt: k1 + 3600000}; // joined AFTER Round 1 kickoff
+  const mD = {uid: 'd', displayName: 'Dario', joinedAt: k2 + 3600000}; // joined AFTER Round 2 kickoff
+
+  const roundsBeforeC = [{id: '1', status: 'closed', scoringComplete: true, kickoffAt: k1}];
+  const scoresBeforeC = [{uid: 'a', roundId: '1', points: 9}, {uid: 'b', roundId: '1', points: 3}];
+  const beforeC = generateLeagueH2HSchedule({
+    league,
+    members: [mA, mB],
+    rounds: roundsBeforeC,
+    scores: scoresBeforeC,
+    nowMs: k1 + 7200000
+  });
+
+  // Later: C joins before Round 2, plays Round 2, then D joins before Round 3
+  const roundsWithD = [
+    {id: '1', status: 'closed', scoringComplete: true, kickoffAt: k1},
+    {id: '2', status: 'closed', scoringComplete: true, kickoffAt: k2},
+    {id: '3', status: 'open', scoringComplete: false, kickoffAt: k2 + 7 * 86400000}
+  ];
+  const scoresWithD = [
+    ...scoresBeforeC,
+    {uid: 'a', roundId: '2', points: 6},
+    {uid: 'b', roundId: '2', points: 6},
+    {uid: 'c', roundId: '2', points: 12}
+  ];
+  const afterD = generateLeagueH2HSchedule({
+    league,
+    members: [mA, mB, mC, mD],
+    rounds: roundsWithD,
+    scores: scoresWithD,
+    nowMs: k2 + 7200000
+  });
+
+  // Round 1 must be strictly identical even after C and D join later
+  assert.deepEqual(afterD.rounds[0].matches, beforeC.rounds[0].matches);
+  assert.equal(afterD.rounds[0].cohortSize, 2);
+  // Round 2 cohort was frozen at [a, b, c] and MUST NOT contain D
+  assert.equal(afterD.rounds[1].cohortSize, 3);
+  assert.ok(!afterD.rounds[1].matches.some(m => m.homeUid === 'd' || m.awayUid === 'd'));
+  assert.notEqual(afterD.rounds[1].byeUid, 'c'); // new joiner plays immediately
+  // Round 3 onward includes all 4 participants in a full balanced A/R cycle
+  const round3 = afterD.rounds.find(r => r.roundId === '3');
+  assert.equal(round3.cohortSize, 4);
+  assert.equal(round3.matches.length, 2);
+  assert.equal(round3.isNewJoinEpoch, true);
+  assert.equal(afterD.cohortsChanged, true);
+
+  // Also test mid-season league creation doesn't fabricate prior closed championship rounds
+  const lateLeague = {id: 'L_LATE', createdAt: k2 + 1000};
+  const lateSchedule = generateLeagueH2HSchedule({
+    league: lateLeague,
+    members: [{uid: 'c', displayName: 'Carlo', joinedAt: k2 + 2000}, {uid: 'd', displayName: 'Dario', joinedAt: k2 + 3000}],
+    rounds: roundsWithD,
+    scores: [],
+    nowMs: k2 + 7200000
+  });
+  assert.equal(lateSchedule.startRound, 3);
+  assert.equal(lateSchedule.rounds[0].roundId, '3');
+});
+
+test('Fase 3: UI separata senza scritture Firestore e configurazione intatta', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+
+  assert.match(indexText, /id="gameStandings"/);
+  assert.match(indexText, /id="gameH2HStandings"/);
+  assert.match(indexText, /id="leagueCalendarGrid"/);
+  assert.match(indexText, /id="leagueCalendarH2HStandings"/);
+  assert.match(indexText, /Classifica generale fantasy/);
+  assert.match(indexText, /Classifica H2H \(scontri diretti\)/);
+  assert.match(gameText, /generateLeagueH2HSchedule\(/);
+  assert.match(gameText, /function renderH2HStandings\(/);
+  assert.match(gameText, /function renderLeagueH2HCalendar\(/);
+  assert.doesNotMatch(gameText, /innerHTML|outerHTML|document\.write/);
+});
+
+test('Fase 4: Snapshot ufficiale 26 giornate (Andata/Ritorno), 14 club catalogo e riconciliazione classifica reale', async () => {
+  const {default: snapshot} = await import('../serie-a-snapshot-data.js');
+  const {
+    SERIE_A_ANDATA_ROUNDS, SERIE_A_TOTAL_ROUNDS, computeOfficialStandingsFromMatches
+  } = await import('../serie-a-parser.js');
+
+  assert.equal(snapshot.totalRounds, SERIE_A_TOTAL_ROUNDS);
+  assert.equal(SERIE_A_TOTAL_ROUNDS, 26);
+  assert.equal(SERIE_A_ANDATA_ROUNDS, 13);
+  assert.equal(Object.keys(snapshot.rounds).length, 26);
+
+  let totalMatches = 0;
+  for (let r = 1; r <= 26; r++) {
+    const matches = snapshot.rounds[String(r)];
+    assert.ok(Array.isArray(matches) && matches.length === 7, `Giornata ${r} deve avere 7 gare`);
+    const expectedLeg = r <= 13 ? 'Andata' : 'Ritorno';
+    for (const m of matches) {
+      assert.equal(m.leg, expectedLeg);
+      assert.ok(m.homeMatchedCatalog && m.awayMatchedCatalog, `Squadre G${r} non mappate: ${m.homeOfficialName} - ${m.awayOfficialName}`);
+      assert.ok(m.sourceUrl.includes('https://divisionecalcioa5.it/partita/'));
+      if (r >= 14) {
+        // Nessuno 0-0 futuro trattato come punteggio finale
+        assert.equal(m.status, 'scheduled');
+        assert.equal(m.homeScore, null);
+        assert.equal(m.awayScore, null);
+      } else {
+        assert.equal(m.status, 'final');
+        assert.equal(typeof m.homeScore, 'number');
+        assert.equal(typeof m.awayScore, 'number');
+      }
+      totalMatches += 1;
+    }
+  }
+  assert.equal(totalMatches, 182);
+
+  // Riconciliazione classifica ufficiale (14 club) dai risultati finali
+  assert.equal(snapshot.standings.length, 14);
+  const allMatches = Object.values(snapshot.rounds).flat();
+  const computed = computeOfficialStandingsFromMatches(allMatches, catalog.teams);
+  assert.equal(computed.length, 14);
+  for (const off of snapshot.standings) {
+    const calc = computed.find(c => c.teamId === off.teamId);
+    assert.ok(calc, `Club ${off.teamName} presente nella classifica ricalcolata`);
+    assert.equal(calc.points, off.points, `Punti riconciliati per ${off.teamName}`);
+    assert.equal(calc.played, off.played);
+    assert.equal(calc.wins, off.wins);
+    assert.equal(calc.draws, off.draws);
+    assert.equal(calc.losses, off.losses);
+    assert.equal(calc.goalsFor, off.goalsFor);
+    assert.equal(calc.goalsAgainst, off.goalsAgainst);
+    assert.equal(calc.goalDiff, off.goalDiff);
+  }
+});
+
+test('Fase 4: Guardie parser HTML - partita futura 0-0, stato sconosciuto/rinviato, A TAVOLINO e tabellino completo', async () => {
+  const {
+    mapOfficialStatusBadge, parseSerieAMatchDetailHtml, parseSerieARoundHtml, parseSerieAStandingsHtml
+  } = await import('../serie-a-parser.js');
+
+  assert.equal(mapOfficialStatusBadge('TERMINATA'), 'final');
+  assert.equal(mapOfficialStatusBadge('A TAVOLINO'), 'final');
+  assert.equal(mapOfficialStatusBadge('IN CORSO'), 'live');
+  assert.equal(mapOfficialStatusBadge('DA GIOCARE'), 'scheduled');
+  assert.equal(mapOfficialStatusBadge('RINVIATA'), 'postponed');
+  assert.equal(mapOfficialStatusBadge('SOSPESA'), 'suspended');
+  assert.equal(mapOfficialStatusBadge('BOZZA SCONOSCIUTA'), 'unverified');
+
+  // Lista G14 con placeholder "0 - 0" e bg-secondary non deve MAI diventare finale
+  const futureListHtml = `
+    <div id="tcmd-14" class="tc-wrap">
+      <div class="sectionTitle bg-white">VEN. 08 GENNAIO</div>
+      <div class="rowg">
+        <span class="time">20:30</span>
+        <div class="team"><img src="https://content-s3.tuttocampo.it/Teams/120/914950.png?v=3"><a class="name">Covei Meta Catania Bricocity</a></div>
+        <span class="score text-white bg-secondary">0 - 0</span>
+        <div class="team"><img src="https://content-s3.tuttocampo.it/Teams/120/1022061.png?v=3"><a class="name">L84 Torino</a></div>
+        <div class="text-end"><a class="btnmatch" href="https://divisionecalcioa5.it/partita/?match_id=14.1_IT.K.A.SA&#038;season=2026-27&#038;pid=28909">INFO</a></div>
+      </div>
+    </div>`;
+  const parsedRound = parseSerieARoundHtml(futureListHtml, 14, catalog.teams);
+  assert.equal(parsedRound.leg, 'Ritorno');
+  assert.equal(parsedRound.matches.length, 1);
+  assert.equal(parsedRound.matches[0].status, 'scheduled');
+  assert.equal(parsedRound.matches[0].homeScore, null);
+  assert.equal(parsedRound.matches[0].awayScore, null);
+  assert.equal(parsedRound.matches[0].homeTeamId, '914950');
+  assert.equal(parsedRound.matches[0].awayTeamId, '1022061');
+
+  // Dettaglio partita futura con 0-0 nel DOM ma badge DA GIOCARE
+  const futureDetailHtml = `
+    <div class="tc-card"><div class="tc-header">
+      <div class="tc-team"><span class="name">Covei Meta Catania Bricocity</span><img src="https://content-s3.tuttocampo.it/Teams/40/914950.png?v=3"></div>
+      <div class="tc-score">0 - 0</div>
+      <div class="tc-team"><img src="https://content-s3.tuttocampo.it/Teams/40/1022061.png?v=3"><span class="name">L84 Torino</span></div>
+    </div>
+    <div class="tc-meta"><span class="badge event-status">DA GIOCARE</span><br>Serie A · Giornata 14 · 08/01/2027 20:30 · PalaCatania</div></div>`;
+  const futureDet = parseSerieAMatchDetailHtml(futureDetailHtml, '14.1_IT.K.A.SA', '', catalog.teams, players);
+  assert.equal(futureDet.status, 'scheduled');
+  assert.equal(futureDet.homeScore, null);
+  assert.equal(futureDet.awayScore, null);
+  assert.equal(futureDet.events.length, 0);
+
+  // Dettaglio partita terminata con gol, autogol, giallo, rosso e giocatore assente dal catalogo (nessuna invenzione)
+  const finishedDetailHtml = `
+    <div class="tc-card"><div class="tc-header">
+      <div class="tc-team"><span class="name">Covei Meta Catania Bricocity</span><img src="https://content-s3.tuttocampo.it/Teams/40/914950.png?v=3"></div>
+      <div class="tc-score">5 - 2</div>
+      <div class="tc-team"><img src="https://content-s3.tuttocampo.it/Teams/40/1022061.png?v=3"><span class="name">L84 Torino</span></div>
+    </div>
+    <div class="tc-meta"><div class="tc-tv-row"></div><span class="badge event-status">TERMINATA</span><br>Serie A · Giornata 13 · 19/12/2026 20:30 · PalaCatania</div></div>
+    <div class="tc-card"><ul class="tc-timeline">
+      <li class="tc-tl-item home"><div class="tc-tl-body"><div class="tc-tl-title"><img src="Pallone_Maschile.png"> — <strong><a href="https://divisionecalcioa5.it/giocatore/?player_id=10113058&team_id=914950">Turmena</a></strong></div></div><div class="tc-tl-time"><span class="tc-tl-period">1°T</span><span class="tc-tl-minute">4'10''</span></div><div class="tc-tl-body"></div></li>
+      <li class="tc-tl-item away"><div class="tc-tl-body"></div><div class="tc-tl-time"><span class="tc-tl-period">1°T</span><span class="tc-tl-minute">9'00''</span></div><div class="tc-tl-body"><div class="tc-tl-title">Autogol — <strong>Autogol</strong></div></div></li>
+      <li class="tc-tl-item home"><div class="tc-tl-body"><div class="tc-tl-title">🟨 — <strong><a href="https://divisionecalcioa5.it/giocatore/?player_id=99999991&team_id=914950">Nuovo Acquisto</a></strong></div></div><div class="tc-tl-time"><span class="tc-tl-period">2°T</span><span class="tc-tl-minute">12'</span></div><div class="tc-tl-body"></div></li>
+      <li class="tc-tl-item away"><div class="tc-tl-body"></div><div class="tc-tl-time"><span class="tc-tl-period">2°T</span><span class="tc-tl-minute">18'</span></div><div class="tc-tl-body"><div class="tc-tl-title">🟥 — <strong><a href="https://divisionecalcioa5.it/giocatore/?player_id=88888881&team_id=1022061">Espulso Test</a></strong></div></div></li>
+    </ul></div>`;
+  const finDet = parseSerieAMatchDetailHtml(finishedDetailHtml, '13.1_IT.K.A.SA', '', catalog.teams, players);
+  assert.equal(finDet.status, 'final');
+  assert.equal(finDet.homeScore, 5);
+  assert.equal(finDet.awayScore, 2);
+  assert.equal(finDet.arena, 'PalaCatania');
+  assert.equal(finDet.events.length, 4);
+  assert.equal(finDet.events[0].type, 'goal');
+  assert.equal(finDet.events[0].catalogPlayerId, '10113058');
+  assert.equal(finDet.events[1].type, 'ownGoal');
+  assert.equal(finDet.events[1].catalogPlayerId, null);
+  assert.equal(finDet.events[2].type, 'yellow');
+  assert.equal(finDet.events[2].officialPlayerName, 'Nuovo Acquisto');
+  assert.equal(finDet.events[2].catalogPlayerId, null);
+  assert.equal(finDet.events[3].type, 'red');
+
+  // Classifica con badge pos_rnkg
+  const standingsHtml = `
+    <table class="table table-light">
+      <tbody>
+        <tr><td class="tcsa-marker rk--playoff"><span></span></td><td><div class="tcsa-team"><span class="pos_rnkg">1</span><img src="https://content-s3.tuttocampo.it/Teams/120/914950.png?v=3"><a>Covei Meta Catania Bricocity</a></div></td><td>37</td><td>13</td><td>12</td><td>1</td><td>0</td><td>65</td><td>24</td><td>41</td></tr>
+      </tbody>
+    </table>`;
+  const st = parseSerieAStandingsHtml(standingsHtml, catalog.teams);
+  assert.equal(st.length, 1);
+  assert.equal(st[0].rank, 1);
+  assert.equal(st[0].zone, 'playoff');
+  assert.equal(st[0].teamId, '914950');
+  assert.equal(st[0].points, 37);
+});
+
+test('Fase 4: Cache server TTL hit e fallback su dati precedenti/snapshot se la fonte non è disponibile', async () => {
+  const {default: snapshot} = await import('../serie-a-snapshot-data.js');
+  const {createSerieAService} = await import('../serie-a-service.js');
+
+  let fetchCalls = 0;
+  let now = 1_700_000_000_000;
+  let shouldFail = false;
+
+  const sampleStandingsHtml = `
+    <select><option selected>Giornata 13</option></select>
+    <table class="table table-light"><tbody>
+      <tr><td class="tcsa-marker rk--playoff"><span></span></td><td><div class="tcsa-team"><span class="pos_rnkg">1</span><img src="https://content-s3.tuttocampo.it/Teams/120/914950.png?v=3"><a>Covei Meta Catania Bricocity</a></div></td><td>37</td><td>13</td><td>12</td><td>1</td><td>0</td><td>65</td><td>24</td><td>41</td></tr>
+    </tbody></table>`;
+
+  const service = createSerieAService({
+    snapshot,
+    catalogTeams: catalog.teams,
+    catalogPlayers: players,
+    ttlMs: 60_000,
+    nowFn: () => now,
+    fetchImpl: async () => {
+      fetchCalls += 1;
+      if (shouldFail) throw new Error('Network timeout simulato');
+      return {ok: true, status: 200, text: async () => sampleStandingsHtml};
+    }
+  });
+
+  // 1a chiamata: fetch live
+  const first = await service.getOverview();
+  assert.equal(first.sourceStatus, 'live');
+  assert.equal(first.cacheHit, false);
+  assert.equal(fetchCalls, 1);
+
+  // 2a chiamata entro TTL: cache hit (0 nuove fetch)
+  now += 20_000;
+  const second = await service.getOverview();
+  assert.equal(second.sourceStatus, 'live-cache');
+  assert.equal(second.cacheHit, true);
+  assert.equal(fetchCalls, 1);
+
+  // 3a chiamata dopo TTL con sorgente offline: conserva ultimo risultato valido in stale-cache
+  now += 100_000;
+  shouldFail = true;
+  const stale = await service.getOverview();
+  assert.equal(stale.sourceStatus, 'stale-cache');
+  assert.equal(stale.standings[0].teamId, '914950');
+  assert.ok(stale.sourceWarning.includes('Network timeout simulato'));
+
+  // Chiamata su round mai cachato mentre la sorgente è offline: fallback sicuro su snapshot
+  const roundFallback = await service.getRound(14);
+  assert.equal(roundFallback.sourceStatus, 'snapshot-fallback');
+  assert.equal(roundFallback.matches.length, 7);
+  assert.equal(roundFallback.matches[0].status, 'scheduled');
+  assert.equal(roundFallback.matches[0].homeScore, null);
+});
+
+test('Fase 4: Priorità assoluta convalida manuale ADMIN su dati ufficiali', async () => {
+  const {default: snapshot} = await import('../serie-a-snapshot-data.js');
+  const {
+    computeOfficialStandingsFromMatches, mergeOfficialAndAdminMatches
+  } = await import('../serie-a-parser.js');
+
+  const g14Official = snapshot.rounds['14'];
+  const firstOfficial = g14Official[0];
+  const adminOverride = [{
+    id: 'adm-14-1',
+    roundId: '14',
+    homeTeamId: firstOfficial.homeTeamId,
+    homeTeamName: firstOfficial.homeTeamName,
+    awayTeamId: firstOfficial.awayTeamId,
+    awayTeamName: firstOfficial.awayTeamName,
+    kickoffAt: '2027-01-08T21:00:00Z',
+    status: 'final',
+    homeScore: 4,
+    awayScore: 1,
+    sourceUrl: 'https://divisionecalcioa5.it/partita/?match_id=' + firstOfficial.matchId,
+    validatedBy: 'u7280500384@gmail.com'
+  }];
+
+  const merged = mergeOfficialAndAdminMatches(g14Official, adminOverride, catalog.teams);
+  const overridden = merged.find(m => m.homeTeamId === firstOfficial.homeTeamId && m.awayTeamId === firstOfficial.awayTeamId);
+  assert.ok(overridden);
+  assert.equal(overridden.isAdminOverride, true);
+  assert.equal(overridden.status, 'final');
+  assert.equal(overridden.homeScore, 4);
+  assert.equal(overridden.awayScore, 1);
+  assert.match(overridden.officialStatusText, /Convalida ADMIN/);
+
+  // Le altre 6 partite della G14 restano programmate senza risultati fittizi
+  const others = merged.filter(m => !m.isAdminOverride);
+  assert.equal(others.length, 6);
+  for (const m of others) {
+    assert.equal(m.status, 'scheduled');
+    assert.equal(m.homeScore, null);
+  }
+
+  // Classifica ricalcolata recepisce immediatamente il risultato convalidato dall'ADMIN (+3 pt al club di casa)
+  const baseAll = Object.values(snapshot.rounds).flat();
+  const baseStandings = computeOfficialStandingsFromMatches(baseAll, catalog.teams);
+  const allWithAdmin = [
+    ...Object.entries(snapshot.rounds).filter(([r]) => r !== '14').flatMap(([, list]) => list),
+    ...merged
+  ];
+  const updatedStandings = computeOfficialStandingsFromMatches(allWithAdmin, catalog.teams);
+  const beforeHome = baseStandings.find(t => t.teamId === firstOfficial.homeTeamId);
+  const afterHome = updatedStandings.find(t => t.teamId === firstOfficial.homeTeamId);
+  assert.equal(afterHome.points, beforeHome.points + 3);
+  assert.equal(afterHome.played, beforeHome.played + 1);
+});
+
+test('Fase 4: Invarianti UI, endpoint server read-only, sicurezza DOM e nessuna modifica a regole/Firebase', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const serverText = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  const parserText = fs.readFileSync(new URL('../serie-a-parser.js', import.meta.url), 'utf8');
+  const serviceText = fs.readFileSync(new URL('../serie-a-service.js', import.meta.url), 'utf8');
+
+  assert.match(indexText, /id="matchesPhaseFilter"/);
+  assert.match(indexText, /id="matchesStatusFilter"/);
+  assert.match(indexText, /id="matchesRoundSelect"/);
+  assert.match(indexText, /id="matchDetailModal"/);
+  assert.match(indexText, /id="officialStandingsContainer"/);
+  assert.match(indexText, /id="matchOfficialPrefillSelect"/);
+
+  assert.match(serverText, /\/api\/serie-a\/overview/);
+  assert.match(serverText, /\/api\/serie-a\/round/);
+  assert.match(serverText, /\/api\/serie-a\/match/);
+  assert.match(serverText, /reqPath === '\/serie-a-service\.js'/);
+
+  for (const text of [gameText, appText, parserText, serviceText]) {
+    assert.doesNotMatch(text, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
+  }
+});
+
+test('Fase 5: Conversioni fuso orario Europe/Rome (CET/CEST) e parsing datetime-local', async () => {
+  const {
+    ROME_TIME_ZONE,
+    computeOfficialRoundKickoffSummary,
+    formatRomeDateTimeLabel,
+    parseKickoffTimestampMs,
+    romeDateTimeInputToDate,
+    romeWallClockToUtcMs,
+    toRomeDateTimeInputValue
+  } = await import('../serie-a-parser.js');
+
+  assert.equal(ROME_TIME_ZONE, 'Europe/Rome');
+  // CET (+01:00): 08/01/2027 20:30 Europe/Rome == 19:30 UTC
+  const winterUtcMs = romeWallClockToUtcMs(2027, 1, 8, 20, 30, 0);
+  assert.equal(winterUtcMs, Date.UTC(2027, 0, 8, 19, 30, 0));
+  assert.equal(toRomeDateTimeInputValue('2027-01-08T19:30:00.000Z'), '2027-01-08T20:30');
+  assert.equal(romeDateTimeInputToDate('2027-01-08T20:30')?.toISOString(), '2027-01-08T19:30:00.000Z');
+  assert.equal(parseKickoffTimestampMs('2027-01-08T20:30'), winterUtcMs);
+
+  // CEST (+02:00): 12/09/2026 20:30 Europe/Rome == 18:30 UTC
+  const summerUtcMs = romeWallClockToUtcMs(2026, 9, 12, 20, 30, 0);
+  assert.equal(summerUtcMs, Date.UTC(2026, 8, 12, 18, 30, 0));
+  assert.equal(toRomeDateTimeInputValue('2026-09-12T18:30:00.000Z'), '2026-09-12T20:30');
+  assert.equal(romeDateTimeInputToDate('2026-09-12T20:30')?.toISOString(), '2026-09-12T18:30:00.000Z');
+
+  // Firestore Timestamp-like objects and Italian formatted label
+  assert.equal(parseKickoffTimestampMs({seconds: 1799436600, nanoseconds: 0}), 1799436600 * 1000);
+  const label = formatRomeDateTimeLabel('2027-01-08T19:30:00.000Z');
+  assert.match(label, /08\/01\/2027/);
+  assert.match(label, /20:30/);
+  assert.match(label, /\(Europe\/Rome\)/);
+
+  // computeOfficialRoundKickoffSummary esclude gare rinviate o sospese e sceglie la prima valida
+  const summary = computeOfficialRoundKickoffSummary([
+    {
+      matchId: '14.post',
+      status: 'postponed',
+      kickoffIso: '2027-01-07T18:00:00.000Z',
+      homeTeamName: 'Rinviata A',
+      awayTeamName: 'Rinviata B',
+      sourceUrl: 'https://divisionecalcioa5.it/partita/?match_id=14.post'
+    },
+    {
+      matchId: '14.susp',
+      status: 'suspended',
+      kickoffIso: '2027-01-07T19:00:00.000Z',
+      homeTeamName: 'Sospesa A',
+      awayTeamName: 'Sospesa B',
+      sourceUrl: 'https://divisionecalcioa5.it/partita/?match_id=14.susp'
+    },
+    {
+      matchId: '14.late',
+      status: 'scheduled',
+      kickoffIso: '2027-01-09T19:30:00.000Z',
+      homeTeamName: 'Late A',
+      awayTeamName: 'Late B',
+      sourceUrl: 'https://divisionecalcioa5.it/partita/?match_id=14.late'
+    },
+    {
+      matchId: '14.first',
+      status: 'scheduled',
+      kickoffIso: '2027-01-08T19:30:00.000Z',
+      homeTeamName: 'Prima A',
+      awayTeamName: 'Prima B',
+      sourceUrl: 'https://divisionecalcioa5.it/partita/?match_id=14.first'
+    }
+  ], 14);
+  assert.equal(summary.roundNumber, 14);
+  assert.equal(summary.ignoredCount, 2);
+  assert.equal(summary.validMatchCount, 2);
+  assert.equal(summary.totalMatches, 4);
+  assert.equal(summary.firstMatchId, '14.first');
+  assert.equal(summary.firstKickoffUtcIso, '2027-01-08T19:30:00.000Z');
+  assert.equal(summary.firstKickoffRomeInput, '2027-01-08T20:30');
+  assert.equal(summary.firstMatchTitle, 'Prima A – Prima B');
+});
+
+test('Fase 5: Allineamento calendario H2H alle giornate ufficiali Serie A 2026/27, partenza in corso e cap a G26', async () => {
+  const {default: snapshot} = await import('../serie-a-snapshot-data.js');
+  const {buildOfficialRoundsMetadata} = await import('../game-rules.js');
+
+  const officialRounds = buildOfficialRoundsMetadata(snapshot.rounds);
+  assert.equal(officialRounds.length, 26);
+  assert.equal(officialRounds[13].roundNumber, 14);
+  assert.equal(officialRounds[13].leg, 'Ritorno');
+  assert.ok(Number.isFinite(officialRounds[13].kickoffMs));
+
+  // Caso 1: lega creata prima della G14 -> ancorata a G14 (nessuna G1..G13 inventata)
+  const g14KickoffMs = officialRounds[13].kickoffMs;
+  const midCreatedMs = g14KickoffMs - 3_600_000;
+  const members4 = [
+    {uid: 'm1', displayName: 'Alpha', joinedAt: midCreatedMs + 1000},
+    {uid: 'm2', displayName: 'Beta', joinedAt: midCreatedMs + 2000},
+    {uid: 'm3', displayName: 'Gamma', joinedAt: midCreatedMs + 3000},
+    {uid: 'm4', displayName: 'Delta', joinedAt: midCreatedMs + 4000}
+  ];
+  const midSchedule = generateLeagueH2HSchedule({
+    league: {id: 'L_MID', createdAt: midCreatedMs},
+    members: members4,
+    rounds: [],
+    scores: [],
+    officialRounds,
+    nowMs: midCreatedMs + 10_000
+  });
+  assert.equal(midSchedule.alignedToSerieA, true);
+  assert.equal(midSchedule.startRound, 14);
+  assert.equal(midSchedule.rounds[0].roundNumber, 14);
+  assert.equal(midSchedule.rounds[0].officialRoundNumber, 14);
+  assert.equal(midSchedule.rounds[0].officialLeg, 'Ritorno');
+  assert.equal(midSchedule.rounds[0].kickoffSource, 'official');
+  assert.equal(midSchedule.rounds[0].officialKickoffAt, officialRounds[13].kickoffIso);
+  assert.ok(midSchedule.rounds.every(r => r.roundNumber >= 14 && r.roundNumber <= 26));
+  assert.equal(midSchedule.truncatedAtOfficialEnd, false);
+
+  // Nuovo ingresso dopo kickoff G14 non altera retroattivamente gli accoppiamenti della G14
+  const lateMember = {uid: 'm5', displayName: 'Epsilon', joinedAt: g14KickoffMs + 600_000};
+  const afterJoinSchedule = generateLeagueH2HSchedule({
+    league: {id: 'L_MID', createdAt: midCreatedMs},
+    members: [...members4, lateMember],
+    rounds: [{id: '14', status: 'closed', scoringComplete: true, kickoffAt: g14KickoffMs}],
+    scores: [{uid: 'm1', roundId: '14', points: 6}],
+    officialRounds,
+    nowMs: g14KickoffMs + 1_200_000
+  });
+  assert.deepEqual(
+    afterJoinSchedule.rounds[0].matches.map(m => ({homeUid: m.homeUid, awayUid: m.awayUid})),
+    midSchedule.rounds[0].matches.map(m => ({homeUid: m.homeUid, awayUid: m.awayUid}))
+  );
+  assert.equal(afterJoinSchedule.rounds[0].cohortSize, 4);
+  assert.equal(afterJoinSchedule.rounds[1].roundNumber, 15);
+  assert.equal(afterJoinSchedule.rounds[1].cohortSize, 5);
+  assert.equal(afterJoinSchedule.rounds[1].isNewJoinEpoch, true);
+
+  // Caso 2: lega creata a ridosso della G24 (ciclo 6 turni -> troncato alla G26 ufficiale)
+  const g24CreatedMs = officialRounds[23].kickoffMs - 3_600_000;
+  const lateCapSchedule = generateLeagueH2HSchedule({
+    league: {id: 'L_CAP26', createdAt: g24CreatedMs},
+    members: [
+      {uid: 'x1', displayName: 'Uno', joinedAt: g24CreatedMs + 1000},
+      {uid: 'x2', displayName: 'Due', joinedAt: g24CreatedMs + 2000},
+      {uid: 'x3', displayName: 'Tre', joinedAt: g24CreatedMs + 3000},
+      {uid: 'x4', displayName: 'Quattro', joinedAt: g24CreatedMs + 4000}
+    ],
+    rounds: [],
+    scores: [],
+    officialRounds,
+    nowMs: g24CreatedMs + 10_000
+  });
+  assert.equal(lateCapSchedule.startRound, 24);
+  assert.deepEqual(lateCapSchedule.rounds.map(r => r.roundNumber), [24, 25, 26]);
+  assert.equal(lateCapSchedule.truncatedAtOfficialEnd, true);
+  assert.equal(lateCapSchedule.unscheduledCycleRounds, 3);
+});
+
+test('Fase 5: Invarianti archiviazione sicura, blocco kickoff su regole e sicurezza DOM/UI', () => {
+  const rulesText = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  const leagueActionsText = fs.readFileSync(new URL('../league-actions.js', import.meta.url), 'utf8');
+
+  assert.match(rulesText, /function isLeagueArchived\(leagueId\)/);
+  assert.match(rulesText, /function isLeagueActive\(leagueId\)/);
+  assert.match(rulesText, /'archive_league', 'unarchive_league'/);
+  assert.match(rulesText, /request\.time < resource\.data\.kickoffAt/);
+  assert.match(rulesText, /get\([^\n]+\)\.data\.get\('scoringComplete', false\) == false/);
+  assert.match(rulesText, /match \/fantasyLeagues\/\{leagueId\}[\s\S]*allow delete: if false;/);
+
+  for (const id of [
+    'archivedLeaguesDetails',
+    'gameArchivedLeagueList',
+    'leagueArchivedBanner',
+    'archiveLeagueBtn',
+    'restoreLeagueBtn',
+    'adminOfficialRoundCard',
+    'prefillOfficialRoundBtn',
+    'syncActiveRoundKickoffBtn'
+  ]) {
+    assert.match(indexText, new RegExp(`id="${id}"`), `Missing UI element #${id}`);
+  }
+
+  for (const text of [gameText, leagueActionsText]) {
+    assert.doesNotMatch(text, /\bevent\.target\.closest\(/);
+    assert.doesNotMatch(text, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
+  }
+});
+
+
 
 

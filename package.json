@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check app.js && node --check catalog.js && node --check catalog-players.js && node --check firebase-config.js && node --check game.js && node --check game-rules.js && node --check league-actions.js",
+    "build": "node --check server.js && node --check app.js && node --check catalog.js && node --check catalog-players.js && node --check firebase-config.js && node --check game.js && node --check game-rules.js && node --check league-actions.js && node --check official-goals-data.js && node --check serie-a-parser.js && node --check serie-a-service.js && node --check serie-a-snapshot-data.js",
     "lint": "npm run build",
     "test": "node --test tests/game-rules.test.mjs tests/league-actions.test.mjs"
   },

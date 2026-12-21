@@ -1,4 +1,8 @@
 {
   "name": "FICUP · Fanta Futsal Serie A",
-  "description": "FICUP Fanta Futsal: catalogo snapshot e funzioni fantasy per creare squadre e leghe private."
+  "description": "FICUP Fanta Futsal: catalogo snapshot e funzioni fantasy per creare squadre e leghe private.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

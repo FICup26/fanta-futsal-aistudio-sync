@@ -329,9 +329,11 @@ showSelectedButton.addEventListener('click', () => {
   render();
 });
 playersBox.addEventListener('click', event => {
-  const button = event.target.closest('button[data-catalog-player-id]');
+  const target = event?.target instanceof Element ? event.target : event?.target?.parentElement;
+  if (!target) return;
+  const button = target.closest('button[data-catalog-player-id]');
   if (button) void togglePersonalPlayer(button.dataset.catalogPlayerId);
-  const lineup = event.target.closest('button[data-catalog-lineup-id]');
+  const lineup = target.closest('button[data-catalog-lineup-id]');
   if (lineup) void togglePersonalLineup(lineup.dataset.catalogLineupId);
 });
 window.addEventListener('futsal-auth-state', event => void loadPersonalRoster(event.detail));

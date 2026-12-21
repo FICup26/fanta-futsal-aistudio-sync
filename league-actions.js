@@ -318,3 +318,125 @@ export async function loadLeaguesFlow({state, deps}) {
 
   return {status: 'loaded', count: deduped.length, leagues: deduped};
 }
+
+export function isLeagueArchived(league) {
+  return Boolean(league && league.archived === true);
+}
+
+export function buildArchiveWarning({league, hasLineups = false, hasScores = false} = {}) {
+  const memberCount = Array.isArray(league?.members) ? league.members.length : 0;
+  const hasOtherMembers = memberCount > 1;
+  const needsStrongWarning = hasOtherMembers || Boolean(hasLineups) || Boolean(hasScores);
+  const reasons = [];
+  if (hasOtherMembers) reasons.push(`${memberCount} partecipanti iscritti`);
+  if (hasLineups) reasons.push('formazioni già inviate');
+  if (hasScores) reasons.push('punteggi già registrati');
+  const detail = reasons.length ? ` (${reasons.join(', ')})` : '';
+  const message = needsStrongWarning
+    ? `Attenzione: questa lega ha ${detail.replace(/^\s*\(|\)\s*$/g, '')}. L’archiviazione è reversibile ma mette la lega in sola lettura per tutti (nessun nuovo ingresso, formazione, scambio o modifica) finché non la ripristini.`
+    : 'L’archiviazione è reversibile: la lega sarà nascosta dalle leghe attive e messa in sola lettura finché non la ripristini.';
+  return {
+    needsStrongWarning,
+    memberCount,
+    hasOtherMembers,
+    hasLineups: Boolean(hasLineups),
+    hasScores: Boolean(hasScores),
+    message
+  };
+}
+
+export async function archiveLeagueFlow({league, archived, reason = '', confirmed = false, state, deps}) {
+  if (state.archivingLeague) {
+    return {status: 'ignored-in-flight'};
+  }
+  if (!league || !league.id) {
+    throw new Error('Seleziona una lega valida.');
+  }
+  if (league.ownerUid !== state.uid) {
+    throw new Error('Solo l’owner della lega può archiviarla o ripristinarla.');
+  }
+  const targetArchived = Boolean(archived);
+  if (isLeagueArchived(league) === targetArchived) {
+    return {status: 'no-op', leagueId: league.id, archived: targetArchived};
+  }
+  if (!confirmed) {
+    throw new Error('Conferma esplicita richiesta prima di modificare lo stato di archiviazione.');
+  }
+
+  const trimmedReason = String(reason || '').trim();
+  if (trimmedReason && trimmedReason.length < 3) {
+    throw new Error('Se inserisci una motivazione, scrivi almeno 3 caratteri.');
+  }
+  const finalReason = (trimmedReason || (
+    targetArchived
+      ? 'Archiviazione lega in sola lettura da parte dell’owner'
+      : 'Ripristino lega archiviata da parte dell’owner'
+  )).slice(0, 500);
+
+  state.archivingLeague = true;
+  let uncertainRecovered = false;
+  try {
+    try {
+      await deps.commitArchiveLeague({
+        leagueId: league.id,
+        leagueName: league.name || 'Lega privata',
+        archived: targetArchived,
+        ownerUid: state.uid,
+        reason: finalReason
+      });
+    } catch (commitError) {
+      if (isDefiniteRejection(commitError)) {
+        throw new Error(deps.friendlyLeagueError(
+          commitError,
+          targetArchived ? 'Archiviazione della lega' : 'Ripristino della lega'
+        ));
+      }
+      let latest = null;
+      try {
+        latest = typeof deps.getLeagueById === 'function' ? await deps.getLeagueById(league.id) : null;
+      } catch {
+        latest = null;
+      }
+      if (latest && isLeagueArchived(latest) === targetArchived) {
+        uncertainRecovered = true;
+      } else {
+        throw new Error(deps.friendlyLeagueError(
+          commitError,
+          targetArchived ? 'Archiviazione della lega' : 'Ripristino della lega'
+        ));
+      }
+    }
+
+    const updatedLeague = {
+      ...league,
+      archived: targetArchived,
+      archivedBy: targetArchived ? state.uid : null
+    };
+    state.leagues = upsertLeagueById(state.leagues, updatedLeague);
+    if (state.selectedLeague && state.selectedLeague.id === league.id) {
+      state.selectedLeague = updatedLeague;
+    }
+
+    if (typeof deps.onArchiveComplete === 'function') {
+      deps.onArchiveComplete(updatedLeague);
+    }
+    if (typeof deps.loadLeagues === 'function') {
+      await deps.loadLeagues();
+    }
+    if (typeof deps.flash === 'function') {
+      deps.flash(targetArchived
+        ? `Lega "${league.name || 'privata'}" archiviata in sola lettura.`
+        : `Lega "${league.name || 'privata'}" ripristinata tra le leghe attive.`);
+    }
+    return {
+      status: targetArchived
+        ? (uncertainRecovered ? 'archived-after-uncertain-error' : 'archived')
+        : (uncertainRecovered ? 'unarchived-after-uncertain-error' : 'unarchived'),
+      leagueId: league.id,
+      archived: targetArchived
+    };
+  } finally {
+    state.archivingLeague = false;
+  }
+}
+
