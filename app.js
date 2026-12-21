@@ -415,7 +415,27 @@ const offlineBanner = byId('offlineBanner');
 const toastEl = byId('toast');
 let pwaToastTimer = null;
 
-function showPwaNotice(message) {
+const ANDROID_APK_URL = 'https://github.com/FICup26/fanta-futsal-aistudio-sync/releases/download/v1.0.3/app-release.apk';
+const ANDROID_APK_FILENAME = 'app-release.apk';
+const ANDROID_APK_NOTICE = 'APK scaricato. Apri il file per installare Fanta Futsal';
+
+function getValidatedApkUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return '';
+    if (parsed.username || parsed.password) return '';
+    if (!parsed.hostname || parsed.hostname.endsWith('.example') || parsed.hostname === 'example.com') return '';
+    if (!parsed.pathname.toLowerCase().endsWith('.apk')) return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
+function showPwaNotice(message, durationMs = 4000) {
   if (!toastEl || !message) return;
   toastEl.textContent = message;
   toastEl.classList.remove('toast-error');
@@ -424,7 +444,23 @@ function showPwaNotice(message) {
   pwaToastTimer = window.setTimeout(() => {
     toastEl.classList.remove('show');
     pwaToastTimer = null;
-  }, 4000);
+  }, durationMs);
+}
+
+function startAndroidApkDownload() {
+  const validUrl = getValidatedApkUrl(ANDROID_APK_URL);
+  if (!validUrl) return false;
+  if (pwaIosGuide) pwaIosGuide.hidden = true;
+  const link = document.createElement('a');
+  link.href = validUrl;
+  link.setAttribute('download', ANDROID_APK_FILENAME);
+  link.rel = 'noopener noreferrer';
+  link.hidden = true;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  showPwaNotice(ANDROID_APK_NOTICE, 6000);
+  return true;
 }
 
 let deferredInstallPrompt = window.__ficupDeferredInstallPrompt || null;
@@ -490,70 +526,30 @@ function updatePwaInstallControls() {
   const standalone = isStandaloneMode();
   document.documentElement.dataset.standalone = standalone ? 'true' : 'false';
 
-  const statusMessage = standalone
-    ? 'App installata su questo dispositivo. Apri Fanta Futsal direttamente dall’icona nella schermata Home.'
-    : deferredInstallPrompt
-      ? 'Versione ufficiale pronta: premi «Installa app» per aggiungerla alla schermata Home con la nuova icona.'
-      : lastPromptOutcome === 'accepted'
-        ? 'Installazione confermata: in attesa del completamento da parte del browser.'
-        : lastPromptOutcome === 'dismissed'
-          ? 'Installazione annullata. Puoi riprovare quando il browser renderà di nuovo disponibile il prompt oppure installare dal menu del browser.'
-          : 'Aggiungi Fanta Futsal alla schermata Home: premi «Installa app» per avviare l’installazione o vedere le istruzioni del tuo browser.';
+  const statusMessage = 'Scarica l’APK Android ufficiale di Fanta Futsal (versione 1.0.3).';
 
   if (!pwaInstallBtn) return;
   if (pwaInstallBtn.hasAttribute('hidden')) pwaInstallBtn.removeAttribute('hidden');
   pwaInstallBtn.hidden = false;
-  pwaInstallBtn.disabled = standalone;
-  pwaInstallBtn.classList.toggle('is-installed', standalone);
+  pwaInstallBtn.disabled = false;
+  pwaInstallBtn.classList.remove('is-installed');
   if (pwaInstallBtn.getAttribute('title') !== statusMessage) {
     pwaInstallBtn.setAttribute('title', statusMessage);
   }
-  const nextAriaLabel = standalone ? 'App installata' : `Installa app. ${statusMessage}`;
+  const nextAriaLabel = `Installa app. ${statusMessage}`;
   if (pwaInstallBtn.getAttribute('aria-label') !== nextAriaLabel) {
     pwaInstallBtn.setAttribute('aria-label', nextAriaLabel);
   }
-  const nextLabel = standalone ? 'App installata' : 'Installa app';
-  if (pwaInstallBtn.textContent !== nextLabel) {
-    pwaInstallBtn.textContent = nextLabel;
+  if (pwaInstallBtn.textContent !== 'Installa app') {
+    pwaInstallBtn.textContent = 'Installa app';
   }
-  if (standalone) {
-    if (pwaInstallBtn.getAttribute('aria-disabled') !== 'true') {
-      pwaInstallBtn.setAttribute('aria-disabled', 'true');
-    }
-  } else if (pwaInstallBtn.hasAttribute('aria-disabled')) {
+  if (pwaInstallBtn.hasAttribute('aria-disabled')) {
     pwaInstallBtn.removeAttribute('aria-disabled');
   }
 }
 
-async function handlePwaInstallClick() {
-  if (isStandaloneMode()) {
-    updatePwaInstallControls();
-    return;
-  }
-  if (deferredInstallPrompt) {
-    const promptEvent = deferredInstallPrompt;
-    deferredInstallPrompt = null;
-    window.__ficupDeferredInstallPrompt = null;
-    try {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
-      lastPromptOutcome = choice?.outcome === 'accepted' ? 'accepted' : choice?.outcome === 'dismissed' ? 'dismissed' : '';
-      if (lastPromptOutcome === 'accepted') {
-        showPwaNotice('Installazione confermata: in attesa del completamento da parte del browser.');
-      } else if (lastPromptOutcome === 'dismissed') {
-        showPwaNotice('Installazione annullata. Puoi riprovare più tardi o dal menu del browser.');
-      }
-    } catch {
-      lastPromptOutcome = '';
-      // Se il prompt nativo non può essere completato, mostra la guida browser.
-      renderInstallGuide();
-      if (pwaIosGuide) pwaIosGuide.hidden = false;
-    }
-    updatePwaInstallControls();
-    return;
-  }
-  renderInstallGuide();
-  if (pwaIosGuide) pwaIosGuide.hidden = false;
+function handlePwaInstallClick() {
+  startAndroidApkDownload();
 }
 
 if (pwaInstallBtn) {
