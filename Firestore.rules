@@ -296,6 +296,7 @@ service cloud.firestore {
         && request.resource.data.status == 'open'
         && request.resource.data.scoringComplete == false
         && request.resource.data.kickoffAt is timestamp
+        && request.time < request.resource.data.kickoffAt
         && request.resource.data.adminEmail == request.auth.token.email
         && request.resource.data.updatedAt == request.time;
 
@@ -520,7 +521,7 @@ service cloud.firestore {
         allow create: if isLeagueOwner(leagueId)
           && request.resource.data.keys().hasOnly(['action', 'actorUid', 'actorEmail', 'targetUid', 'reason', 'before', 'after', 'createdAt'])
           && request.resource.data.actorUid == request.auth.uid
-          && request.resource.data.actorEmail == request.auth.token.email
+          && request.resource.data.actorEmail == request.auth.token.get('email', '')
           && request.resource.data.action in ['rename_league', 'rotate_invite', 'promote_admin', 'demote_admin', 'remove_member', 'archive_league', 'unarchive_league']
           && (
             (request.resource.data.action == 'archive_league'
@@ -645,7 +646,11 @@ service cloud.firestore {
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['leagueId', 'joinedAt'])
         && request.resource.data.leagueId == leagueId
-        && request.resource.data.joinedAt == request.time;
+        && request.resource.data.joinedAt == request.time
+        && existsAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId))
+        && getAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId)).data.get('archived', false) != true
+        && existsAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId)/members/$(uid))
+        && getAfter(/databases/$(database)/documents/fantasyLeagues/$(leagueId)/members/$(uid)).data.uid == uid;
       allow update: if false;
       allow delete: if isLeagueOwner(leagueId)
         && isLeagueActive(leagueId)
