@@ -611,10 +611,6 @@ if (
 ) {
   window.__ficupSwRegistrationPromise = navigator.serviceWorker
     .register('/sw.js', {scope: '/'})
-    .then(registration => {
-      registration.update().catch(() => {});
-      return registration;
-    })
     .catch(() => null);
 }
 
