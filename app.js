@@ -501,17 +501,27 @@ function updatePwaInstallControls() {
           : 'Aggiungi Fanta Futsal alla schermata Home: premi «Installa app» per avviare l’installazione o vedere le istruzioni del tuo browser.';
 
   if (!pwaInstallBtn) return;
+  if (pwaInstallBtn.hasAttribute('hidden')) pwaInstallBtn.removeAttribute('hidden');
   pwaInstallBtn.hidden = false;
   pwaInstallBtn.disabled = standalone;
   pwaInstallBtn.classList.toggle('is-installed', standalone);
-  pwaInstallBtn.setAttribute('title', statusMessage);
-  pwaInstallBtn.setAttribute('aria-label', standalone ? 'App installata' : `Installa app. ${statusMessage}`);
+  if (pwaInstallBtn.getAttribute('title') !== statusMessage) {
+    pwaInstallBtn.setAttribute('title', statusMessage);
+  }
+  const nextAriaLabel = standalone ? 'App installata' : `Installa app. ${statusMessage}`;
+  if (pwaInstallBtn.getAttribute('aria-label') !== nextAriaLabel) {
+    pwaInstallBtn.setAttribute('aria-label', nextAriaLabel);
+  }
+  const nextLabel = standalone ? 'App installata' : 'Installa app';
+  if (pwaInstallBtn.textContent !== nextLabel) {
+    pwaInstallBtn.textContent = nextLabel;
+  }
   if (standalone) {
-    pwaInstallBtn.setAttribute('aria-disabled', 'true');
-    pwaInstallBtn.textContent = 'App installata';
-  } else {
+    if (pwaInstallBtn.getAttribute('aria-disabled') !== 'true') {
+      pwaInstallBtn.setAttribute('aria-disabled', 'true');
+    }
+  } else if (pwaInstallBtn.hasAttribute('aria-disabled')) {
     pwaInstallBtn.removeAttribute('aria-disabled');
-    pwaInstallBtn.textContent = 'Installa app';
   }
 }
 
@@ -579,15 +589,17 @@ const syncAppInstalled = () => {
 window.addEventListener('ficup-install-prompt-ready', syncDeferredPrompt);
 window.addEventListener('ficup-app-installed', syncAppInstalled);
 
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  window.__ficupDeferredInstallPrompt = event;
-  deferredInstallPrompt = event;
-  lastPromptOutcome = '';
-  updatePwaInstallControls();
-});
+if (!window.__ficupPwaHeadListenersActive) {
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    window.__ficupDeferredInstallPrompt = event;
+    deferredInstallPrompt = event;
+    lastPromptOutcome = '';
+    updatePwaInstallControls();
+  });
 
-window.addEventListener('appinstalled', syncAppInstalled);
+  window.addEventListener('appinstalled', syncAppInstalled);
+}
 
 if (standaloneMedia?.addEventListener) {
   standaloneMedia.addEventListener('change', updatePwaInstallControls);

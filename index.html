@@ -19,6 +19,7 @@
       window.__ficupDeferredInstallPrompt = null;
       window.__ficupAppInstalled = false;
       window.__ficupSwRegistrationPromise = null;
+      window.__ficupPwaHeadListenersActive = true;
       window.addEventListener('beforeinstallprompt', function (event) {
         event.preventDefault();
         window.__ficupDeferredInstallPrompt = event;
@@ -465,10 +466,10 @@
     .navlinks a.is-active,.navlinks a[aria-current="page"]{background:rgba(168,224,99,.18);color:var(--lime)}
     .nav-secondary{display:flex;gap:4px;align-items:center;border-left:1px solid var(--line);padding-left:10px;margin-left:4px}
     .nav-secondary a{font-size:11.5px;font-weight:650;padding:6px 9px;color:#aeb9ac}
-    .pwa-install-btn{border:1px solid rgba(168,224,99,.45);background:rgba(168,224,99,.12);color:var(--lime);border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:800;white-space:nowrap}
+    .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;visibility:visible;opacity:1;border:1px solid rgba(168,224,99,.45);background:rgba(168,224,99,.12);color:var(--lime);border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:800;white-space:nowrap;flex:none}
     .pwa-install-btn:hover:not(:disabled){background:rgba(168,224,99,.24)}
     .pwa-install-btn.is-installed{opacity:.78;cursor:default;background:rgba(168,224,99,.08);border-color:rgba(168,224,99,.32);color:#c7dfa8}
-    .pwa-install-btn[hidden]{display:none!important}
+    .pwa-install-btn[hidden]{display:inline-flex;visibility:visible}
     body:not([data-is-admin="true"]) [data-admin-nav]{display:none!important}
     .mobile-nav a.is-active,.mobile-nav a[aria-current="page"]{background:rgba(168,224,99,.18);color:var(--lime)}
     .mobile-nav-group{display:grid;gap:2px}
