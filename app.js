@@ -117,6 +117,8 @@ registerForm.addEventListener('submit', async event => {
     }}));
     registerForm.reset();
     authStatus.textContent = `Account creato: ${name}`;
+    document.body.dataset.authenticated = 'true';
+    consumePendingIntent();
   } catch (error) {
     showAuthError(firebaseMessage(error));
   } finally {
@@ -160,12 +162,15 @@ if (!configReady) {
       } : {uid: null, email: '', displayName: '', emailVerified: false, db: null}}));
 
       if (user) {
+        document.body.dataset.authenticated = 'true';
         authStatus.textContent = `Accesso effettuato: ${user.displayName || user.email || user.uid}`;
         loginForm.hidden = true;
         registerForm.hidden = true;
         logoutButton.hidden = false;
         void refreshAdminAuthState();
+        consumePendingIntent();
       } else {
+        document.body.dataset.authenticated = 'false';
         authStatus.textContent = 'Non autenticato · accedi o crea un account per usare le funzioni personali.';
         loginForm.hidden = false;
         registerForm.hidden = false;
@@ -367,9 +372,77 @@ function setActiveView(view, {updateHash = true, scrollTop = true} = {}) {
   window.dispatchEvent(new CustomEvent('futsal-view-change', {detail: {view: next, area: activeArea}}));
 }
 
+const PENDING_INTENT_KEY = 'ficup_pending_intent';
+const INTENT_ROUTES = {
+  'create-team': {view: 'rosa', label: 'creare la tua squadra'},
+  'create-league': {view: 'classifiche', label: 'creare una lega privata'},
+  'join-league': {view: 'classifiche', label: 'unirti a una lega privata'},
+  lineup: {view: 'formazione', label: 'schierare la formazione'}
+};
+
+function savePendingIntent(intent) {
+  if (!INTENT_ROUTES[intent]) return;
+  try {
+    window.sessionStorage.setItem(PENDING_INTENT_KEY, intent);
+  } catch {
+    // Non critico se sessionStorage non è disponibile.
+  }
+}
+
+function consumePendingIntent() {
+  let intent = '';
+  try {
+    intent = window.sessionStorage.getItem(PENDING_INTENT_KEY) || '';
+    if (intent) window.sessionStorage.removeItem(PENDING_INTENT_KEY);
+  } catch {
+    return;
+  }
+  const route = INTENT_ROUTES[intent];
+  if (!route) return;
+  setActiveView(route.view);
+  window.setTimeout(() => {
+    window.dispatchEvent(new CustomEvent('futsal-focus-intent', {detail: {intent}}));
+  }, 60);
+}
+
+function handleActionIntent(intent) {
+  const route = INTENT_ROUTES[intent];
+  if (!route) return;
+  const isLoggedIn = Boolean(auth?.currentUser || document.body.dataset.authenticated === 'true');
+  if (!isLoggedIn) {
+    savePendingIntent(intent);
+    if (authStatus) {
+      authStatus.textContent = `Accedi o crea un account per ${route.label}: verrai riportato subito alla schermata richiesta.`;
+    }
+    setActiveView('account');
+    return;
+  }
+  setActiveView(route.view);
+  window.setTimeout(() => {
+    window.dispatchEvent(new CustomEvent('futsal-focus-intent', {detail: {intent}}));
+  }, 60);
+}
+
 document.addEventListener('click', event => {
   const target = targetElement(event);
   if (!target) return;
+  const intentBtn = target.closest('[data-intent]');
+  if (intentBtn) {
+    event.preventDefault();
+    handleActionIntent(intentBtn.dataset.intent);
+    return;
+  }
+  const scrollTargetBtn = target.closest('[data-scroll-to]');
+  if (scrollTargetBtn) {
+    event.preventDefault();
+    const sectionId = scrollTargetBtn.dataset.scrollTo;
+    setActiveView('home', {scrollTop: false});
+    window.setTimeout(() => {
+      const node = sectionId ? byId(sectionId) : null;
+      if (node) node.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }, 50);
+    return;
+  }
   const trigger = target.closest('[data-app-tab]');
   if (trigger) {
     event.preventDefault();
