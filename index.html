@@ -1047,80 +1047,146 @@
     .my-teams-inline-form input{flex:1 1 180px;min-height:42px;padding:8px 11px;border:1px solid #cfd9ca;border-radius:10px;font:inherit;font-size:14px}
     .my-teams-notice{margin:0;font-size:11.5px;color:#5a4818;background:#fffbf0;border:1px solid #e2d4a5;border-radius:9px;padding:8px 10px;line-height:1.4}
     .my-teams-notice[hidden]{display:none!important}
-    .my-team-tab{flex:none;display:inline-flex;align-items:center;gap:8px;text-align:left;padding:7px 11px;min-height:44px;border-radius:11px;border:1px solid #d2ded0;background:#f7faf4;color:#1d3520;cursor:pointer}
+    .my-team-tab{flex:none;display:inline-flex;align-items:center;gap:8px;text-align:left;padding:7px 11px;min-height:44px;border-radius:11px;border:1px solid #d9d1bf;background:#fcfbf7;color:#1b1d18;cursor:pointer}
     .my-team-tab strong{display:block;font-size:12.5px;line-height:1.15;white-space:nowrap}
-    .my-team-tab small{display:block;font-size:10.5px;color:#586c56;white-space:nowrap}
-    .my-team-tab.is-active{background:#1552c8;border-color:#1552c8;color:#fff}
-    .my-team-tab.is-active small{color:#dbe8ff}
-    .team-logo-badge{width:32px;height:32px;border-radius:9px;flex:none;display:inline-grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#1d64e0,#1243a6);color:#fff;font-size:12px;font-weight:900;letter-spacing:.03em;border:1px solid rgba(255,255,255,.35)}
-    .team-logo-badge.is-lg{width:46px;height:46px;border-radius:13px;font-size:15px}
-    .team-logo-badge.is-opp{background:linear-gradient(145deg,#334e37,#1f3523);color:#dff3ca;width:30px;height:30px;font-size:11px;border-radius:8px}
+    .my-team-tab small{display:block;font-size:10.5px;color:#5e5a4f;white-space:nowrap}
+    .my-team-tab.is-active{background:#143a24;border-color:#143a24;color:#fcfbf7}
+    .my-team-tab.is-active small{color:#e6c976}
+    .team-logo-badge{width:34px;height:34px;border-radius:999px;flex:none;display:inline-grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#20231b,#11130e);color:#e4c36d;font-size:12px;font-weight:900;letter-spacing:.03em;border:1.5px solid #c9a246}
+    .team-logo-badge.is-lg{width:46px;height:46px;font-size:15px;border-width:2px}
+    .team-logo-badge.is-sm{width:26px;height:26px;font-size:10px;border-width:1.5px}
+    .team-logo-badge.is-opp{background:linear-gradient(145deg,#23482f,#12291a);color:#f0d486;width:30px;height:30px;font-size:10.5px;border-color:#b8943c}
     .team-logo-badge img{width:100%;height:100%;object-fit:cover;display:block}
-    .team-logo-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 10px;border-radius:12px;background:#f5f8fc;border:1px solid #d7e2f1}
+    .team-logo-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 10px;border-radius:12px;background:#f7f3eb;border:1px solid #dfd7c6}
     .team-logo-meta{display:flex;align-items:center;gap:10px;min-width:0}
-    .team-logo-meta strong{display:block;font-size:12.5px;color:#12306b}
-    .team-logo-meta small{display:block;font-size:11px;color:#4f617f;line-height:1.3}
+    .team-logo-meta strong{display:block;font-size:12.5px;color:#1b1d17}
+    .team-logo-meta small{display:block;font-size:11px;color:#625c4f;line-height:1.3}
     .team-logo-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-    .team-logo-btn{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;min-height:36px;border-radius:9px;border:1px solid #bdd0ec;background:#fff;color:#1747a6;font-size:12px;font-weight:800;cursor:pointer}
-    .team-logo-btn.is-danger{border-color:#e8c4c0;color:#8e2a20}
-    .team-logo-feedback{margin:0;font-size:11.5px;color:#1b4f26}
-    .team-logo-feedback[data-error="true"]{color:#8e2a20;font-weight:700}
+    .team-logo-btn{display:inline-flex;align-items:center;justify-content:center;padding:6px 11px;min-height:36px;border-radius:999px;border:1px solid #c9a246;background:#fcfbf7;color:#745712;font-size:12px;font-weight:800;cursor:pointer}
+    .team-logo-btn.is-danger{border-color:#d7a3a3;color:#992626}
+    .team-logo-feedback{margin:0;font-size:11.5px;color:#1a4b29}
+    .team-logo-feedback[data-error="true"]{color:#a32626;font-weight:700}
 
-    /* --- Clean Dashboard Identity Row & Opponent Badge --- */
-    .dash-team-identity{display:flex;align-items:center;gap:12px;min-width:0}
-    .dash-team-identity h2{margin:0;font-size:clamp(19px,3.2vw,24px);letter-spacing:-.02em;color:#122b18}
-    .dash-team-identity p{margin:2px 0 0;font-size:12.5px;color:#4e634c}
-    .dash-opponent-row{display:flex;align-items:center;gap:8px;min-width:0}
-    .dash-countdown-pill{display:inline-flex;align-items:center;width:fit-content;padding:3px 9px;border-radius:999px;background:#ece9ff;color:#3d2fa8;font-size:11.5px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
-    .dash-countdown-pill:empty{display:none}
+    /* --- FICUP Mockup Dashboard (warm ivory, obsidian dark, deep green, gold) --- */
+    .dash-section{background:#efeae0;padding:18px 0 28px}
+    .dash-shell{max-width:480px;margin:0 auto;border-radius:22px;overflow:hidden;background:#f5f0e6;border:1px solid #dcd3c1;box-shadow:0 14px 30px rgba(17,19,14,.14)}
+    .ficup-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#131410;color:#fff}
+    .ficup-topbar-back{width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f5f0e6;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:none}
+    .ficup-topbar-title{margin:0;font-size:15px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#e3be61;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+    .ficup-topbar-title.is-light{color:#f7f3ea;letter-spacing:.05em;font-size:13.5px}
+    .ficup-topbar-crest{width:32px;height:32px;border-radius:8px;object-fit:cover;border:1px solid rgba(227,190,97,.45);flex:none}
+    .dash-stack{display:grid;gap:10px;padding:14px}
+    .dash-team-card{background:#fcfbf7;border:1px solid #e2dac9;border-radius:16px;padding:13px 14px;display:grid;gap:10px}
+    .dash-team-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .dash-team-identity{display:flex;align-items:center;gap:11px;min-width:0}
+    .dash-team-identity h2{margin:0;font-size:19px;line-height:1.15;letter-spacing:-.015em;color:#171914;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dash-team-identity p{margin:2px 0 0;font-size:11.5px;color:#625c4f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dash-edit-btn{width:34px;height:34px;border-radius:999px;border:1px solid #dfd7c6;background:#f7f3eb;color:#4f493b;font-size:15px;display:grid;place-items:center;cursor:pointer;flex:none}
+    .dash-team-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .dash-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#efe9dc;color:#3d382c;font-size:11px;font-weight:800}
+    .dash-chip.is-ok{background:#e4efe4;color:#174726}
+    .dash-chip.is-warn{background:#f8e8e8;color:#982828}
+    .dash-row-card{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:#fcfbf7;border:1px solid #e2dac9;text-align:left;cursor:pointer;color:inherit}
+    .dash-row-card:hover{border-color:#c6a44e}
+    .dash-row-left{display:grid;gap:2px;min-width:0}
+    .dash-row-kicker{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7a7262}
+    .dash-row-main{display:flex;align-items:center;gap:8px;min-width:0}
+    .dash-row-main strong{font-size:15px;color:#181a15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dash-row-sub{font-size:11.5px;color:#625c4f}
+    .dash-chevron{font-size:20px;color:#8c8372;flex:none;line-height:1}
+    .dash-primary-cta{width:100%;min-height:48px;border:0;border-radius:999px;background:#143a24;color:#f7f4ec;font-size:14px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 14px rgba(20,58,36,.24)}
+    .dash-primary-cta:hover{background:#1b4b2f}
+    .dash-countdown-card{background:#ebe5d8;border:1px solid #dcd4c3;border-radius:16px;padding:13px 14px;text-align:center;display:grid;gap:3px}
+    .dash-countdown-card .dash-row-kicker{color:#5e5749}
+    .dash-countdown-big{font-size:24px;font-weight:900;letter-spacing:.06em;color:#181a15;font-variant-numeric:tabular-nums;line-height:1.2}
+    .dash-countdown-sub{font-size:11.5px;color:#5e5749}
+    .dash-teams-preview{display:flex;align-items:center;gap:6px;margin-top:4px}
+    .dash-teams-preview .team-logo-badge + .team-logo-badge{margin-left:-8px}
+    .dash-state-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+    .dash-state-pill.is-ok{background:#e2f0e2;color:#144624}
+    .dash-state-pill.is-warn{background:#f7e4e4;color:#992626}
+    .dash-state-pill.is-closed{background:#e7e2d6;color:#4a4438}
+    .dash-quick-links{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 14px}
+    .dash-quick-links button{flex:1 1 auto;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid #d9d0be;background:#fcfbf7;color:#282a23;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap}
 
-    /* --- Screenshot-inspired Compact Futsal Lineup Screen (1 POR + 4 MOV) --- */
-    .lineup-shell{background:#fff;border:1px solid #d5e1ee;border-radius:18px;overflow:hidden;box-shadow:0 10px 26px rgba(17,45,98,.1)}
-    .lineup-app-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#1d63ea 0%,#1448b8 100%);color:#fff}
-    .lineup-app-bar-left{display:flex;align-items:center;gap:10px;min-width:0}
-    .lineup-back-btn{width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.12);color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;cursor:pointer;flex:none}
-    .lineup-app-titles{min-width:0}
-    .lineup-app-titles strong{display:block;font-size:15px;font-weight:900;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
-    .lineup-app-titles span{display:block;font-size:11.5px;color:#dbe7ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .lineup-squad-link{flex:none;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.15);color:#fff;border-radius:999px;padding:7px 12px;min-height:34px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
-    .lineup-round-strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:9px 14px;background:linear-gradient(135deg,#5a49d6 0%,#4233ad 100%);color:#fff}
-    .lineup-round-label{font-size:12.5px;font-weight:800;color:#fff;white-space:nowrap}
-    .lineup-countdown-pill{display:inline-flex;align-items:center;justify-content:center;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:12px;font-weight:900;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-    .lineup-round-strip .pitch-mode-toggle{justify-self:end;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22)}
-    .lineup-round-strip .pitch-mode-toggle button{color:#e6e2ff;min-height:30px;padding:4px 9px;font-size:11px}
-    .lineup-round-strip .pitch-mode-toggle button[aria-pressed="true"]{background:#fff;color:#3d2fa8}
-    .lineup-shell-body{padding:10px 12px 12px;display:grid;gap:8px;background:#f4f7fb}
-    .lineup-shell .pitch-status-strip{margin-bottom:0;background:#fff;border-color:#d8e3ee}
-    .lineup-shell .pitch-readonly-banner{margin:0;border-radius:10px;padding:7px 10px;font-size:11.5px}
-    .lineup-match-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:10px;background:#fff;border:1px solid #d9e4f0;font-size:11.5px;color:#27406b}
-    .lineup-match-meta strong{color:#12306b}
-    .lineup-formation-pill{display:inline-flex;align-items:center;justify-content:center;margin:0 auto -10px;position:relative;z-index:4;padding:3px 14px;border-radius:999px;background:#fff;color:#12306b;border:1.5px solid #cbd9eb;box-shadow:0 3px 10px rgba(17,45,98,.16);font-size:12px;font-weight:900;letter-spacing:.04em}
+    /* --- FICUP Mockup Compact Futsal Lineup Screen (5 starters: 1 POR + 4 MOV) --- */
+    .lineup-shell{max-width:480px;margin:0 auto;width:100%;box-sizing:border-box;background:#f5f0e6;border:1px solid #dcd3c1;border-radius:20px;overflow:hidden;box-shadow:0 12px 26px rgba(17,19,14,.14)}
+    .lineup-subbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#efeae0;border-bottom:1px solid #dfd7c6;flex-wrap:wrap}
+    .lineup-subbar-left{display:flex;align-items:center;gap:8px;min-width:0}
+    .lineup-gold-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;background:#a67f28;color:#fff;font-size:10.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;flex:none}
+    .lineup-team-mini{display:flex;align-items:center;gap:6px;min-width:0}
+    .lineup-team-mini strong{display:block;font-size:12.5px;color:#171914;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+    .lineup-team-mini span{display:block;font-size:10.5px;color:#625c4f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+    .lineup-countdown-pill{display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border-radius:999px;background:#191b16;color:#ebd07c;font-size:11px;font-weight:900;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .lineup-subbar .pitch-mode-toggle{background:#e4ddd0;border-color:#d2c8b4;flex:none}
+    .lineup-subbar .pitch-mode-toggle button{color:#3c372b;min-height:28px;padding:3px 8px;font-size:10.5px;font-weight:800}
+    .lineup-subbar .pitch-mode-toggle button[aria-pressed="true"]{background:#143a24;color:#f5f1e7}
+    .lineup-shell-body{padding:8px 10px 10px;display:grid;gap:7px;background:#f5f0e6;box-sizing:border-box;width:100%;overflow:hidden}
+    .lineup-match-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 10px;border-radius:10px;background:#fcfbf7;border:1px solid #e2dac9;font-size:11px;color:#4a4437}
+    .lineup-match-meta strong{color:#171914}
+    .lineup-shell .pitch-status-strip{margin-bottom:0;background:#fcfbf7;border-color:#dfd7c6;padding:6px 10px}
+    .lineup-shell .pitch-status-strip.is-ok{background:#eaf3e8;border-color:#88ae85;color:#143f21}
+    .lineup-shell .pitch-status-strip.is-warn{background:#fbf2f2;border-color:#d9a6a6;color:#8c2626}
+    .lineup-shell .pitch-readonly-banner{margin:0;border-radius:9px;padding:6px 9px;font-size:11px}
+    .lineup-formation-pill{display:inline-flex;align-items:center;justify-content:center;margin:0 auto -8px;position:relative;z-index:4;padding:2px 12px;border-radius:999px;background:#fcfbf7;color:#143a24;border:1.5px solid #c9a246;box-shadow:0 2px 6px rgba(17,19,14,.14);font-size:10.5px;font-weight:900;letter-spacing:.05em}
+    .lineup-shell .futsal-pitch-stage{width:100%;max-width:340px;margin:0 auto;perspective:760px;box-sizing:border-box;padding:0 2px}
     .lineup-shell .futsal-pitch{
+      width:100%!important;
+      max-width:100%!important;
+      box-sizing:border-box!important;
+      overflow:hidden!important;
+      border-radius:14px!important;
+      padding:8px 6px 9px!important;
+      gap:4px!important;
       background:
-        repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 36px,rgba(0,0,0,.04) 36px 72px),
-        radial-gradient(ellipse at 50% 42%,rgba(126,232,148,.22),transparent 64%),
-        linear-gradient(180deg,#259b56 0%,#1d8849 52%,#176f3b 100%)!important;
-      border:3px solid #145b32!important;
-      box-shadow:0 10px 22px rgba(12,56,29,.22),inset 0 2px 0 rgba(255,255,255,.24),inset 0 -8px 16px rgba(0,0,0,.16)!important;
+        repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 28px,rgba(0,0,0,.045) 28px 56px),
+        radial-gradient(ellipse at 50% 45%,rgba(148,214,116,.18),transparent 62%),
+        linear-gradient(180deg,#257f33 0%,#1f6e2c 52%,#175922 100%)!important;
+      border:2.5px solid #13461c!important;
+      box-shadow:0 7px 0 #103b17,0 13px 22px rgba(14,32,16,.24),inset 0 2px 0 rgba(255,255,255,.22)!important;
+      transform:rotateX(4deg)!important;
     }
-    .lineup-captain-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid #d5e1ee}
-    .lineup-captain-bar label{margin:0;font-size:12px;font-weight:800;color:#16429c;white-space:nowrap}
-    .lineup-captain-bar select{flex:1 1 auto;min-height:40px;border-radius:10px;border:1px solid #c9d7e9;background:#f7f9fc;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;color:#122546}
-    .lineup-action-bar{display:grid;grid-template-columns:44px 1fr 1.6fr;gap:8px;align-items:center;padding:9px 12px;background:#fff;border-top:1px solid #dce5f0;position:sticky;bottom:0;z-index:8}
-    .lineup-icon-btn{width:44px;height:44px;border-radius:999px;border:1px solid #cedaee;background:#f2f6fc;color:#27477a;font-size:18px;font-weight:800;display:grid;place-items:center;cursor:pointer}
-    .lineup-clear-btn{min-height:44px;border-radius:999px;border:1px solid #cbd7ea;background:#edf3fc;color:#1e3a6e;font-size:13.5px;font-weight:800;cursor:pointer}
-    .lineup-save-btn{min-height:44px;border-radius:999px;border:0;background:linear-gradient(135deg,#1d63ea 0%,#1246b8 100%);color:#fff;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 5px 14px rgba(20,72,184,.28)}
+    .lineup-shell .pitch-slot{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 3px!important;max-width:96px!important;min-width:0!important}
+    .lineup-shell .pitch-slot.is-empty{background:rgba(15,43,20,.46)!important;border:1px dashed rgba(255,255,255,.45)!important;border-radius:10px!important}
+    .lineup-shell .player-avatar--pitch{width:34px!important;height:34px!important;border-radius:999px!important;border:2px solid #fcfbf7!important;box-shadow:0 3px 8px rgba(0,0,0,.3)!important}
+    .lineup-shell .pitch-slot.is-captain .player-avatar--pitch{border-color:#e5be5f!important;box-shadow:0 0 0 2px #a32626,0 3px 8px rgba(0,0,0,.32)!important}
+    .lineup-shell .pitch-slot-role{background:rgba(15,38,18,.78)!important;color:#f5efd8!important;border-radius:5px!important;font-size:6.5px!important}
+    .lineup-shell .pitch-cap-badge{background:#a32626!important;color:#fff!important;border-radius:5px!important}
+    .lineup-shell .pitch-slot-name{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.65)!important;font-size:9px!important;font-weight:800!important;max-width:88px!important;overflow:hidden!important}
+    .lineup-shell .pitch-chip-btn{background:rgba(17,19,14,.74)!important;color:#f5efd8!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:6px!important}
+    .lineup-shell .pitch-chip-btn.is-cap-active{background:#b0892c!important;border-color:#f0cf7a!important;color:#fff!important}
+    .lineup-shell .pitch-bench{background:#fcfbf7;border:1px solid #e2dac9;border-radius:14px;padding:8px 9px}
+    .lineup-shell .pitch-bench h5{margin:0 0 4px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#3f3a2e}
+    .lineup-captain-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:#fcfbf7;border:1px solid #e2dac9}
+    .lineup-captain-bar label{margin:0;font-size:11.5px;font-weight:800;color:#1b1d17;white-space:nowrap}
+    .lineup-captain-bar select{flex:1 1 auto;min-width:0;min-height:38px;border-radius:9px;border:1px solid #d5ccb8;background:#f7f3eb;padding:5px 9px;font:inherit;font-size:12.5px;font-weight:700;color:#181a15}
+    .lineup-action-bar{display:grid;grid-template-columns:42px 1fr 1.65fr;gap:8px;align-items:center;padding:9px 10px;background:#fcfbf7;border-top:1px solid #e2dac9;position:sticky;bottom:0;z-index:8}
+    .lineup-icon-btn{width:42px;height:42px;border-radius:999px;border:1px solid #d5ccb8;background:#f4efe4;color:#2e2b22;font-size:18px;font-weight:800;display:grid;place-items:center;cursor:pointer}
+    .lineup-clear-btn{min-height:42px;border-radius:999px;border:1px solid #d5ccb8;background:#f4efe4;color:#232119;font-size:13px;font-weight:800;cursor:pointer}
+    .lineup-save-btn{min-height:42px;border-radius:999px;border:0;background:linear-gradient(135deg,#b58d2e 0%,#936d1d 100%);color:#fff;font-size:13.5px;font-weight:900;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 12px rgba(147,109,29,.28)}
     .lineup-save-btn:disabled,.lineup-clear-btn:disabled,.lineup-icon-btn:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
-    .lineup-feedback-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 12px 10px;background:#fff}
-    .lineup-feedback-row p{margin:0;font-size:12px;font-weight:700;color:#1b4f26}
-    .lineup-feedback-row p[data-error="true"]{color:#8e2a20}
-    @media (max-width:640px){
-      .lineup-app-bar{padding:10px 11px}
-      .lineup-round-strip{padding:8px 11px;grid-template-columns:auto 1fr auto}
-      .lineup-round-label{font-size:11.5px}
-      .lineup-countdown-pill{font-size:11px;padding:3px 9px}
-      .lineup-shell-body{padding:8px 9px 10px}
-      .lineup-action-bar{padding:8px 10px}
+    .lineup-feedback-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 12px 10px;background:#fcfbf7}
+    .lineup-feedback-row p{margin:0;font-size:11.5px;font-weight:700;color:#184a27}
+    .lineup-feedback-row p[data-error="true"]{color:#a32626}
+    .journey-step-btn{border:0;background:transparent;padding:2px 4px;font:inherit;font-size:11.5px;font-weight:700;color:#625c4f;cursor:pointer}
+    .journey-step-btn.is-current{color:#143a24;text-decoration:underline;text-underline-offset:3px;font-weight:900}
+    .journey-step-btn.is-done{color:#8a6a1d}
+    @media (max-width:420px){
+      .lineup-shell .futsal-pitch-stage{max-width:100%}
+      .lineup-shell .futsal-pitch{padding:7px 4px 8px!important;transform:rotateX(3deg)!important}
+      .lineup-shell .player-avatar--pitch{width:28px!important;height:28px!important}
+      .lineup-shell .pitch-slot{max-width:82px!important}
+      .lineup-shell .pitch-slot-name{font-size:8.5px!important;max-width:78px!important}
+      .lineup-subbar{padding:8px 9px}
+      .lineup-team-mini strong{max-width:105px}
+      .dash-stack{padding:10px}
+      .dash-countdown-big{font-size:21px}
+    }
+    @media (max-width:340px){
+      .lineup-shell .player-avatar--pitch{width:25px!important;height:25px!important}
+      .lineup-shell .pitch-slot{max-width:74px!important}
+      .lineup-shell .pitch-slot-name{font-size:8px!important;max-width:70px!important}
+      .lineup-action-bar{grid-template-columns:38px 1fr 1.5fr;gap:6px}
     }
 
     /* --- ADMIN 8-step guided workflow --- */
@@ -1156,6 +1222,730 @@
     @media (max-width:860px){.admin-stepper{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media (max-width:640px){.admin-stepper{padding:10px 12px 0}.admin-step-block{margin:10px 12px;padding:12px}}
     @media (min-width:861px){.formation-pitch-wrap{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)}}
+  </style>
+  <style id="ficup-global-theme">
+    /* === FICUP UNIFIED THEME (exact match to attached mockup: obsidian, ivory, forest green, metallic gold) === */
+    :root{
+      --ink:#181a15;
+      --deep:#131410;
+      --deep2:#1b1d17;
+      --panel:#143a24;
+      --paper:#f5f0e6;
+      --surface:#fcfbf7;
+      --sand:#ebe5d8;
+      --border:#e0d8c7;
+      --white:#fcfbf7;
+      --muted:#665f50;
+      --line:rgba(227,190,97,.18);
+      --darkline:#e0d8c7;
+      --lime:#d9b457;
+      --gold:#b58d2e;
+      --gold-dark:#8d6a1a;
+      --gold-soft:#e8cf86;
+      --red:#a32626;
+      --green:#1f6e2c;
+      --forest:#143a24;
+      --shadow:0 14px 32px rgba(19,20,16,.12);
+    }
+
+    /* --- Android & Narrow Viewport Overflow Lock --- */
+    html,body{
+      max-width:100%;
+      overflow-x:clip;
+      background:#efeae0;
+      color:#181a15;
+      -webkit-text-size-adjust:100%;
+      text-size-adjust:100%;
+    }
+    main,section,header,footer,.wrap,.game-section,.dash-section,.guide-page,.catalog-section,.matches-section{
+      max-width:100%;
+      overflow-x:clip;
+    }
+    .wrap{width:min(1180px,calc(100% - 28px));margin-inline:auto;min-width:0}
+    @media (min-width:960px){.wrap{width:min(1220px,calc(100% - 48px))}}
+    @media (max-width:480px){.wrap{width:calc(100% - 20px)}}
+    .grid > *,[style*="display:grid"] > *{min-width:0}
+    input,select,textarea,button{max-width:100%;box-sizing:border-box}
+    button,a{touch-action:manipulation}
+
+    /* --- Global Header / Subnav / Bottom Nav / Footer --- */
+    .topbar{
+      background:linear-gradient(180deg,#151612 0%,#11120e 100%)!important;
+      border-bottom:1px solid rgba(227,190,97,.22)!important;
+      color:#f7f3ea!important;
+    }
+    .brand{color:#e3be61!important;letter-spacing:.07em}
+    .brand img{border-color:rgba(227,190,97,.5)!important}
+    .brand small{color:#bfb69d!important}
+    .navlinks{color:#dcd5c3!important}
+    .navlinks a:hover,.navlinks a[aria-current="page"]{color:#e6c46a!important}
+    .nav-cta,.btn{
+      background:linear-gradient(135deg,#b58d2e 0%,#96711d 100%)!important;
+      color:#fff!important;
+      border-radius:999px;
+      font-weight:800;
+      box-shadow:0 4px 12px rgba(150,113,29,.22);
+    }
+    .nav-cta:hover,.btn:hover{
+      background:linear-gradient(135deg,#c79e3b 0%,#a67e23 100%)!important;
+      transform:translateY(-1px);
+    }
+    .btn-dark{
+      background:#143a24!important;
+      color:#f7f4ec!important;
+      box-shadow:0 6px 14px rgba(20,58,36,.22);
+    }
+    .btn-dark:hover{background:#1d4e31!important}
+    .btn-outline{
+      background:transparent!important;
+      color:#f5efe0!important;
+      border:1px solid rgba(227,190,97,.55)!important;
+      box-shadow:none!important;
+    }
+    .btn-outline:hover{background:rgba(227,190,97,.12)!important}
+    .btn-ghost{
+      background:#ebe5d8!important;
+      color:#26241c!important;
+      border:1px solid #d7cebc!important;
+      box-shadow:none!important;
+    }
+    .btn-danger{
+      background:#a32626!important;
+      color:#fff!important;
+      box-shadow:none!important;
+    }
+    .hero-btn-secondary{
+      background:rgba(227,190,97,.14)!important;
+      border:1px solid rgba(227,190,97,.5)!important;
+      color:#f2dfb0!important;
+      box-shadow:none!important;
+    }
+    .area-subnav{
+      background:#1b1d17!important;
+      border-bottom:1px solid rgba(227,190,97,.16)!important;
+    }
+    .area-subnav-title{color:#e3be61!important}
+    .area-subnav-tab{color:#dfd7c4!important}
+    .area-subnav-tab.is-active,.area-subnav-tab[aria-current="page"]{
+      background:#143a24!important;
+      color:#f7f3ea!important;
+      border-color:rgba(227,190,97,.35)!important;
+    }
+    .mobile-nav{
+      background:#131410!important;
+      border-bottom:1px solid rgba(227,190,97,.22)!important;
+    }
+    .mobile-nav a{color:#f2ece0!important}
+    .mobile-nav a:hover{background:rgba(227,190,97,.12)!important;color:#e6c46a!important}
+    .nav-toggle{border-color:rgba(227,190,97,.35)!important;color:#f5efe0!important}
+    .app-bottom-nav{
+      background:#131410!important;
+      border-top:1px solid rgba(227,190,97,.22)!important;
+    }
+    .app-bottom-tab{color:#c9c1ad!important}
+    .app-bottom-tab.is-active,.app-bottom-tab[aria-current="page"]{
+      color:#e8c76f!important;
+      background:rgba(227,190,97,.12)!important;
+    }
+    .final-cta{background:#181a14!important;color:#f7f3ea!important;border-top:1px solid rgba(227,190,97,.16)}
+    .footer{background:#11120e!important;color:#c2ba9f!important}
+    .footer-brand{color:#e3be61!important}
+    .sources a{color:#e6c46a!important}
+    .toast{background:#131410!important;color:#f7f3ea!important;border-color:rgba(227,190,97,.45)!important}
+    .toast.toast-error{background:#7d1f1f!important}
+    :focus-visible{outline:2px solid #b58d2e!important;outline-offset:2px}
+
+    /* --- Global Surface Unification (warm ivory & cream cards, zero cold green/lime) --- */
+    .game-section,.matches-section,.catalog-section,.builder-section,.guide-page,.guide-section,.match-section{
+      background:#efeae0!important;
+      color:#181a15!important;
+    }
+    .game-card,.card,.auth-panel,.official-standings-card,.matches-filter-card,.match-card,
+    .catalog-player,.catalog-roster,.guide-step,.rule,.app-quick-card,.formation-league-banner,
+    .journey-breadcrumb,.my-teams-bar,.serie-a-source-banner,.game-league-manage,.league-info-box,
+    .league-member-public-row,.game-notice,.game-account,.timeline-card,.pwa-modal-card,.match-detail-card{
+      background:#fcfbf7!important;
+      border:1px solid #e0d8c7!important;
+      color:#181a15!important;
+      box-shadow:0 4px 14px rgba(19,20,16,.05)!important;
+    }
+    .card-title,.game-card-head h3,.game-card-head h4,.section-head h2,.guide-step h3,.app-quick-card strong,
+    .formation-league-banner strong,.league-info-box h5,.official-team-cell strong,.official-pt-cell,
+    .game-league-manage h4,.game-league-manage h5,.game-review-info b,.catalog-roster strong,
+    .match-detail-head h3,.league-member-public-row strong,.journey-breadcrumb strong{
+      color:#181a15!important;
+    }
+    .kicker,.guide-step-num,.serie-a-source-badge{
+      color:#7f6019!important;
+    }
+    .serie-a-source-badge{background:#efe6cf!important}
+    .serie-a-source-badge.is-admin{background:#143a24!important;color:#f2dfb0!important}
+    .game-budget{background:#efe6cf!important;color:#6e5213!important}
+    .game-summary,.game-league-button,.game-review-row,.match-tl-row,.game-event-row{
+      background:#f4efe4!important;
+      border-color:#e2dac9!important;
+      color:#2e2b22!important;
+    }
+    .game-league-button.is-selected,.league-tab-btn[aria-selected="true"],.auth-mode-tab[aria-selected="true"],
+    .catalog-select[aria-pressed="true"],.catalog-roster-toggle[aria-pressed="true"],.journey-next-btn{
+      background:#143a24!important;
+      border-color:#143a24!important;
+      color:#f7f3ea!important;
+    }
+    .league-tab-btn,.matches-nav-btn,.catalog-select,.catalog-roster-toggle,.game-player button,.game-roster-row button{
+      background:#efeae0!important;
+      border-color:#d8cfb9!important;
+      color:#27241c!important;
+    }
+    .game-form input,.game-tools input,.game-tools select,.catalog-tools input,.catalog-tools select,
+    .matches-round-nav select,.matches-filter-selects select,.auth-form input,.game-manage-inline-form input{
+      background:#fcfbf7!important;
+      border:1px solid #d5ccb8!important;
+      color:#181a15!important;
+    }
+    .game-formation-card,.game-formation-base,.glossary-card,.market-credits-banner,.match-detail-hero,.account-admin-shortcut,.match-result{
+      background:#141510!important;
+      border-color:rgba(227,190,97,.26)!important;
+      color:#f7f3ea!important;
+    }
+    .glossary-card strong,.market-credits-banner strong,.account-admin-shortcut strong,.match-detail-score{
+      color:#e3be61!important;
+    }
+    .game-admin{border-color:#d4b35d!important}
+    .game-admin .game-card-head{background:#f7f0df!important}
+    .admin-step-num{background:#143a24!important;color:#f2dfb0!important}
+    .game-role-badge.is-owner,.game-role-badge[data-role="owner"]{background:#143a24!important;color:#f2dfb0!important}
+    .game-role-badge.is-admin,.game-role-badge[data-role="admin"]{background:#efe2be!important;color:#6e5010!important}
+    .game-role-badge[data-role="global"]{background:#22241d!important;color:#e6c46a!important}
+    .invite-preview-banner{background:#f3f7f0!important;border-color:#98b88c!important;color:#1b381f!important}
+    .invite-code-chip{background:#143a24!important;color:#f0d486!important}
+    .official-rank-pill.is-playoff{background:#e2f0e2!important;color:#144624!important}
+    .official-rank-pill.is-playout{background:#f4ead0!important;color:#7a5912!important}
+    .official-rank-pill.is-relegation{background:#f7e4e4!important;color:#992626!important}
+    .ticker{background:#143a24!important;color:#f7f3ea!important}
+    .ticker strong{color:#e6c46a!important}
+    .hero{
+      background:
+        radial-gradient(ellipse at 78% 18%,rgba(181,141,46,.16),transparent 42%),
+        linear-gradient(135deg,#11120e 0%,#1a1c15 58%,#143a24 100%)!important;
+      color:#f7f3ea!important;
+    }
+    .hero h1{color:#f7f3ea!important;letter-spacing:-.04em}
+    .home-simple-copy{color:#d8d0bc!important}
+    .home-guide-link{color:#e3be61!important}
+    .hero-banner-card{border-color:rgba(227,190,97,.42)!important;background:#11120e!important}
+    .home-countdown-strip{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      padding:12px 15px;
+      border-radius:16px;
+      background:#f5f0e6;
+      color:#181a15;
+      border:1px solid rgba(227,190,97,.55);
+      box-shadow:0 10px 24px rgba(0,0,0,.22);
+      max-width:460px;
+      width:100%;
+    }
+    .home-countdown-copy{display:grid;gap:2px;min-width:0}
+    .home-countdown-copy span{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#7a6a4a}
+    .home-countdown-copy strong{font-size:12.5px;color:#181a15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .home-countdown-time{
+      font-size:19px;
+      font-weight:900;
+      letter-spacing:.04em;
+      color:#143a24;
+      font-variant-numeric:tabular-nums;
+      white-space:nowrap;
+    }
+
+    /* === DASHBOARD — Exact Mockup on Android/Mobile, Balanced 2-Column Studio on PC === */
+    .dash-section{background:#efeae0!important;padding:18px 0 28px!important;border-bottom:1px solid #dfd7c6!important}
+    .dash-shell{
+      width:100%;
+      max-width:460px;
+      margin:0 auto;
+      border-radius:26px;
+      overflow:hidden;
+      background:#f5f0e6;
+      border:1px solid #dcd3c1;
+      box-shadow:0 18px 40px rgba(19,20,16,.14);
+    }
+    .ficup-topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:14px 16px;
+      background:#131410;
+      color:#fcfbf7;
+      border-radius:0 0 18px 18px;
+      position:relative;
+      z-index:2;
+    }
+    .ficup-topbar-back{
+      width:38px;height:38px;border-radius:999px;border:0;
+      background:transparent;color:#fcfbf7;font-size:26px;line-height:1;
+      display:grid;place-items:center;cursor:pointer;flex:none;
+    }
+    .ficup-topbar-back:hover{background:rgba(255,255,255,.08)}
+    .ficup-topbar-title{
+      margin:0;
+      font-size:19px;
+      font-weight:900;
+      letter-spacing:.07em;
+      text-transform:uppercase;
+      color:#e3be61;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      text-align:center;
+    }
+    .ficup-topbar-title.is-light{
+      color:#f7f3ea;
+      letter-spacing:.05em;
+      font-size:14.5px;
+    }
+    .ficup-topbar-crest{
+      width:34px;height:34px;border-radius:9px;object-fit:cover;
+      border:1px solid rgba(227,190,97,.55);flex:none;
+    }
+    .dash-body{
+      padding:16px 14px 18px;
+      display:grid;
+      gap:12px;
+      background:#f5f0e6;
+    }
+    .dash-col{display:grid;gap:11px;align-content:start;min-width:0}
+    .dash-team-card{
+      background:#fcfbf7;
+      border:1px solid #e3dac8;
+      border-radius:20px;
+      padding:14px 15px;
+      display:grid;
+      gap:11px;
+      box-shadow:0 4px 12px rgba(19,20,16,.04);
+    }
+    .dash-team-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .dash-team-identity{display:flex;align-items:center;gap:12px;min-width:0}
+    .dash-team-identity h2{
+      margin:0;font-size:21px;font-weight:800;line-height:1.15;letter-spacing:-.02em;
+      color:#171914;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .dash-team-identity p{margin:2px 0 0;font-size:11.5px;color:#6d6657;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dash-edit-btn{
+      width:38px;height:38px;border-radius:999px;border:0;
+      background:transparent;color:#4f493b;font-size:19px;
+      display:grid;place-items:center;cursor:pointer;flex:none;
+    }
+    .dash-edit-btn:hover{background:#efe9dc}
+    .dash-team-chips{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+    .dash-chip{
+      display:inline-flex;align-items:center;gap:5px;
+      padding:5px 11px;border-radius:999px;
+      background:#ece5d6;color:#2e2a20;font-size:11.5px;font-weight:700;
+    }
+    .dash-chip.is-ok{background:#ebe5d6;color:#1b3b23}
+    .dash-chip.is-warn{background:#f5e7e5;color:#8e2a26}
+    .dash-status-line{
+      display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+      font-size:11.5px;color:#635c4e;
+    }
+    .dash-row-card{
+      width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:14px 16px;border-radius:16px;
+      background:#fcfbf7;border:1px solid #e3dac8;
+      text-align:left;cursor:pointer;color:inherit;
+      box-shadow:0 3px 10px rgba(19,20,16,.035);
+      transition:border-color .15s,transform .15s;
+    }
+    .dash-row-card:hover{border-color:#c4a045;transform:translateY(-1px)}
+    .dash-row-left{display:grid;gap:3px;min-width:0;flex:1}
+    .dash-row-kicker{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6d6657}
+    .dash-row-main{display:flex;align-items:center;gap:8px;min-width:0}
+    .dash-row-main strong{font-size:17px;font-weight:800;color:#171914;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dash-row-sub{font-size:11.5px;color:#6d6657;line-height:1.3}
+    .dash-chevron{font-size:22px;color:#4f493b;flex:none;line-height:1}
+    .dash-primary-cta{
+      width:100%;min-height:52px;border:0;border-radius:999px;
+      background:#143a24;color:#fcfbf7;
+      font-size:15px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+      cursor:pointer;box-shadow:0 8px 18px rgba(20,58,36,.24);
+      transition:background .15s,transform .15s;
+    }
+    .dash-primary-cta:hover{background:#1d4e31;transform:translateY(-1px)}
+    .dash-countdown-card{
+      background:#ebe5d8;
+      border:1px solid #dfd7c5;
+      border-radius:18px;
+      padding:16px 15px;
+      text-align:center;
+      display:grid;
+      gap:4px;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
+    }
+    .dash-countdown-card .dash-row-kicker{color:#494336;font-size:11px;letter-spacing:.06em}
+    .dash-countdown-big{
+      font-size:clamp(22px,6vw,29px);
+      font-weight:900;
+      letter-spacing:.08em;
+      color:#171914;
+      font-variant-numeric:tabular-nums;
+      line-height:1.25;
+      padding:2px 0;
+    }
+    .dash-countdown-sub{font-size:11.5px;color:#5a5345;line-height:1.35}
+    .dash-teams-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+    .dash-teams-card-head strong{font-size:16.5px;font-weight:800;color:#171914}
+    .dash-teams-row-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:6px}
+    .dash-teams-preview{display:flex;align-items:center;min-height:36px}
+    .dash-teams-preview .team-logo-badge{width:34px;height:34px;border:2px solid #fcfbf7;box-shadow:0 2px 6px rgba(19,20,16,.14)}
+    .dash-teams-preview .team-logo-badge + .team-logo-badge{margin-left:-8px}
+    .dash-quick-links{
+      display:flex;flex-wrap:wrap;gap:6px;
+      padding:10px 14px 14px;
+      border-top:1px solid #e2dac9;
+      background:#f0eadf;
+    }
+    .dash-quick-links button{
+      flex:1 1 auto;min-height:38px;padding:6px 11px;border-radius:10px;
+      border:1px solid #d9d0be;background:#fcfbf7;color:#28261e;
+      font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+    }
+    .dash-quick-links button:hover{border-color:#b58d2e;color:#143a24}
+
+    /* Desktop widescreen dashboard (balanced 2-column studio) */
+    @media (min-width:900px){
+      .dash-shell{max-width:1080px;border-radius:24px}
+      .dash-body{
+        grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+        gap:18px;
+        padding:22px 24px 20px;
+      }
+      .dash-countdown-card{padding:26px 20px;gap:6px}
+      .dash-countdown-big{font-size:34px}
+    }
+
+    /* === LINEUP & 3D FUTSAL PITCH — Exact Mockup Match (Android mobile + PC 2-column) === */
+    @media (min-width:861px){
+      .formation-pitch-wrap{
+        display:grid!important;
+        grid-template-columns:minmax(0,1fr)!important;
+        gap:16px!important;
+      }
+    }
+    .lineup-shell{
+      width:100%!important;
+      max-width:460px!important;
+      margin:0 auto!important;
+      border-radius:26px!important;
+      background:#f5f0e6!important;
+      border:1px solid #dcd3c1!important;
+      box-shadow:0 18px 40px rgba(19,20,16,.14)!important;
+      overflow:hidden!important;
+    }
+    .lineup-shell .ficup-topbar{border-radius:0 0 18px 18px}
+    .lineup-subbar{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:11px 14px;background:#f5f0e6;border-bottom:0;flex-wrap:wrap;
+    }
+    .lineup-gold-pill{
+      background:linear-gradient(135deg,#9f7821 0%,#866216 100%)!important;
+      color:#fcfbf7!important;border-radius:9px!important;padding:5px 12px!important;
+      font-size:11px!important;font-weight:800!important;letter-spacing:.04em!important;
+    }
+    .lineup-shell-body{
+      padding:4px 12px 12px!important;
+      display:grid;
+      gap:10px;
+      background:#f5f0e6!important;
+      width:100%;
+      min-width:0;
+      overflow:hidden;
+    }
+    .lineup-desktop-grid{display:grid;gap:10px;min-width:0}
+    .lineup-pitch-col{display:grid;gap:8px;min-width:0;align-content:start}
+    .lineup-side-col{display:grid;gap:9px;min-width:0;align-content:start}
+    .lineup-match-meta{
+      background:#ebe5d8!important;
+      border:1px solid #dfd7c5!important;
+      border-radius:12px!important;
+      padding:7px 11px!important;
+      font-size:11px!important;
+    }
+    .lineup-countdown-pill{
+      background:#143a24!important;
+      color:#f2dfb0!important;
+      border-radius:999px!important;
+      padding:3px 10px!important;
+      font-size:11.5px!important;
+      font-weight:900!important;
+      font-variant-numeric:tabular-nums!important;
+    }
+
+    /* Realistic 3D Vertical Green Futsal Pitch with 3D goals & nets */
+    .lineup-shell .futsal-pitch-stage{
+      width:100%!important;
+      max-width:348px!important;
+      margin:0 auto!important;
+      perspective:820px!important;
+      padding:2px 2px 10px!important;
+      box-sizing:border-box!important;
+    }
+    .lineup-shell .futsal-pitch{
+      position:relative!important;
+      width:100%!important;
+      max-width:100%!important;
+      min-height:368px!important;
+      border-radius:14px!important;
+      padding:24px 10px 24px!important;
+      display:grid!important;
+      align-content:space-between!important;
+      gap:8px!important;
+      overflow:hidden!important;
+      background:
+        repeating-linear-gradient(90deg,rgba(255,255,255,.048) 0 26px,rgba(0,0,0,.04) 26px 52px),
+        radial-gradient(ellipse at 50% 42%,rgba(154,220,118,.18),transparent 62%),
+        linear-gradient(180deg,#2c7e31 0%,#246f29 52%,#1c5c21 100%)!important;
+      border:3px solid #206324!important;
+      box-shadow:
+        0 9px 0 #134417,
+        0 18px 26px rgba(19,20,16,.28),
+        inset 0 2px 0 rgba(255,255,255,.26),
+        inset 0 -4px 10px rgba(0,0,0,.18)!important;
+      transform:rotateX(5deg)!important;
+      transform-origin:center bottom!important;
+    }
+    .lineup-shell .pitch-sideline-mark,
+    .lineup-shell .pitch-center-crest{display:none!important}
+    .lineup-shell .pitch-lines{
+      position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+      pointer-events:none!important;z-index:0!important;filter:none!important;
+    }
+    /* Clean circular mockup-style player nodes floating directly on the grass */
+    .lineup-shell .pitch-row{gap:6px!important;z-index:2!important}
+    .lineup-shell .pitch-slot{
+      background:transparent!important;
+      border:0!important;
+      box-shadow:none!important;
+      backdrop-filter:none!important;
+      padding:2px!important;
+      max-width:104px!important;
+      min-height:0!important;
+      gap:2px!important;
+      overflow:visible!important;
+    }
+    .lineup-shell .pitch-slot.is-empty{
+      background:rgba(14,48,18,.34)!important;
+      border:1.5px dashed rgba(255,255,255,.55)!important;
+      border-radius:12px!important;
+      padding:5px 4px!important;
+    }
+    .lineup-shell .pitch-avatar-wrap{position:relative!important;padding:0!important;display:inline-grid!important;place-items:center!important}
+    .lineup-shell .player-avatar--pitch{
+      width:44px!important;height:44px!important;
+      border-radius:999px!important;
+      border:2.5px solid #fcfbf7!important;
+      box-shadow:0 4px 10px rgba(0,0,0,.32)!important;
+      background:#e8e3d7!important;
+    }
+    .lineup-shell .pitch-slot.is-captain .player-avatar--pitch{
+      border-color:#fcfbf7!important;
+      box-shadow:0 0 0 2px #b58d2e,0 4px 10px rgba(0,0,0,.34)!important;
+    }
+    .lineup-shell .pitch-slot.is-captain .pitch-avatar-wrap::after{
+      content:"C";
+      position:absolute;
+      right:-2px;
+      bottom:-1px;
+      width:16px;
+      height:16px;
+      border-radius:999px;
+      background:#c52828;
+      border:1.5px solid #fcfbf7;
+      color:#fff;
+      font-size:9px;
+      font-weight:900;
+      display:grid;
+      place-items:center;
+      box-shadow:0 2px 5px rgba(0,0,0,.35);
+    }
+    .lineup-shell .pitch-slot-meta{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important}
+    .lineup-shell .pitch-slot-role{
+      background:transparent!important;
+      color:#f7f4eb!important;
+      font-size:9.5px!important;
+      font-weight:700!important;
+      padding:0!important;
+      letter-spacing:.01em!important;
+      text-shadow:0 1px 3px rgba(0,0,0,.78)!important;
+      white-space:nowrap!important;
+    }
+    .lineup-shell .pitch-cap-badge{display:none!important}
+    .lineup-shell .pitch-slot-name{
+      font-size:9.5px!important;
+      font-weight:800!important;
+      color:#fff!important;
+      text-shadow:0 1px 3px rgba(0,0,0,.8)!important;
+      max-width:94px!important;
+      white-space:nowrap!important;
+      overflow:hidden!important;
+      text-overflow:ellipsis!important;
+    }
+    .lineup-shell .pitch-slot-team{display:none!important}
+    .lineup-shell .pitch-slot-actions{
+      display:flex!important;gap:3px!important;margin-top:1px!important;justify-content:center!important;
+    }
+    .lineup-shell .pitch-chip-btn{
+      background:rgba(19,20,16,.72)!important;color:#f7f3ea!important;
+      border:1px solid rgba(255,255,255,.32)!important;border-radius:999px!important;
+      font-size:7.5px!important;min-height:18px!important;padding:1px 6px!important;
+    }
+    .lineup-shell .pitch-chip-btn.is-cap-active{
+      background:#b58d2e!important;border-color:#f0cf7a!important;color:#fff!important;
+    }
+
+    /* Clean Mockup Bench Strip */
+    .lineup-shell .pitch-bench{
+      background:#fcfbf7!important;
+      border:1px solid #e3dac8!important;
+      border-radius:18px!important;
+      padding:10px 11px!important;
+      min-width:0!important;
+      overflow:hidden!important;
+    }
+    .lineup-shell .pitch-bench h5{
+      margin:0 0 8px!important;
+      font-size:12px!important;font-weight:900!important;
+      letter-spacing:.06em!important;text-transform:uppercase!important;color:#27241c!important;
+    }
+    .lineup-shell .pitch-bench-list{
+      display:flex!important;
+      flex-wrap:nowrap!important;
+      gap:8px!important;
+      overflow-x:auto!important;
+      padding-bottom:4px!important;
+      -webkit-overflow-scrolling:touch;
+      scrollbar-width:thin;
+    }
+    .lineup-shell .pitch-bench-card{
+      flex:0 0 92px!important;
+      display:grid!important;
+      justify-items:center!important;
+      text-align:center!important;
+      gap:4px!important;
+      padding:8px 6px!important;
+      border-radius:14px!important;
+      border:1px solid #e2dac9!important;
+      background:#f7f3eb!important;
+      color:#181a15!important;
+    }
+    .lineup-shell .pitch-bench-card.is-selected{
+      border-color:#b58d2e!important;
+      background:#f6edd4!important;
+      box-shadow:0 0 0 2px rgba(181,141,46,.32)!important;
+    }
+    .lineup-shell .pitch-bench-card .player-avatar--bench{
+      width:44px!important;height:44px!important;border-radius:999px!important;
+      border:2px solid #fcfbf7!important;box-shadow:0 2px 6px rgba(0,0,0,.14)!important;
+    }
+    .lineup-shell .pitch-bench-card strong{
+      font-size:10px!important;line-height:1.15!important;
+      display:block!important;max-width:80px!important;
+      white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+    }
+    .lineup-shell .pitch-bench-card small{
+      font-size:8.5px!important;color:#6d6657!important;
+      display:block!important;max-width:80px!important;
+      white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+    }
+    .lineup-action-bar{
+      display:grid!important;
+      grid-template-columns:44px 1fr 1.75fr!important;
+      gap:9px!important;
+      padding:10px 12px!important;
+      background:#f5f0e6!important;
+      border-top:1px solid #e0d8c7!important;
+    }
+    .lineup-icon-btn,.lineup-clear-btn{
+      background:#fcfbf7!important;
+      border:1px solid #d5ccb8!important;
+      color:#232119!important;
+      min-height:46px!important;
+    }
+    .lineup-save-btn{
+      min-height:46px!important;
+      background:linear-gradient(135deg,#b58d2e 0%,#936d1d 100%)!important;
+      color:#fff!important;
+      box-shadow:0 6px 14px rgba(147,109,29,.28)!important;
+    }
+    .lineup-feedback-row{background:#f5f0e6!important}
+
+    /* Desktop 2-column Lineup Studio */
+    @media (min-width:960px){
+      .lineup-shell{max-width:1080px!important;border-radius:24px!important}
+      .lineup-shell-body{padding:16px 22px 18px!important}
+      .lineup-desktop-grid{
+        grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+        gap:22px;
+        align-items:start;
+      }
+      .lineup-shell .futsal-pitch-stage{max-width:420px!important}
+      .lineup-shell .futsal-pitch{min-height:470px!important;padding:28px 16px 28px!important}
+      .lineup-shell .player-avatar--pitch{width:54px!important;height:54px!important}
+      .lineup-shell .pitch-bench-list{
+        display:grid!important;
+        grid-template-columns:repeat(auto-fill,minmax(130px,1fr))!important;
+        overflow-x:visible!important;
+      }
+      .lineup-shell .pitch-bench-card{
+        flex:none!important;
+        display:flex!important;
+        text-align:left!important;
+        padding:8px 10px!important;
+      }
+      .lineup-shell .pitch-bench-card strong,.lineup-shell .pitch-bench-card small{max-width:100%!important}
+      .lineup-action-bar{position:static!important;padding:12px 22px!important}
+    }
+
+    /* Android / Narrow Phone Containment (320px–430px, zero horizontal overflow) */
+    @media (max-width:480px){
+      .dash-shell,.lineup-shell{border-radius:20px!important}
+      .ficup-topbar{padding:12px 12px!important}
+      .ficup-topbar-title{font-size:16px!important}
+      .dash-body{padding:12px 10px 14px!important;gap:10px!important}
+      .dash-team-card{padding:12px!important}
+      .dash-team-identity h2{font-size:18px!important}
+      .dash-row-card{padding:12px 13px!important}
+      .dash-row-main strong{font-size:15px!important}
+      .dash-primary-cta{min-height:48px!important;font-size:14px!important}
+      .dash-countdown-big{font-size:21px!important}
+      .lineup-shell-body{padding:4px 8px 10px!important}
+      .lineup-shell .futsal-pitch-stage{max-width:100%!important;padding:2px 0 8px!important}
+      .lineup-shell .futsal-pitch{
+        min-height:332px!important;
+        padding:20px 6px 20px!important;
+        transform:rotateX(3deg)!important;
+      }
+      .lineup-shell .player-avatar--pitch{width:34px!important;height:34px!important;border-width:2px!important}
+      .lineup-shell .pitch-slot{max-width:86px!important}
+      .lineup-shell .pitch-slot-role,.lineup-shell .pitch-slot-name{font-size:8.5px!important;max-width:80px!important}
+      .lineup-subbar{padding:8px 10px!important}
+      .home-countdown-strip{padding:10px 12px}
+      .home-countdown-time{font-size:16px}
+      .game-card-head{flex-wrap:wrap}
+      .official-standings-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    }
+    @media (max-width:350px){
+      .lineup-shell .futsal-pitch{min-height:300px!important;padding:18px 4px 18px!important}
+      .lineup-shell .player-avatar--pitch{width:28px!important;height:28px!important}
+      .lineup-shell .pitch-slot{max-width:74px!important}
+      .lineup-shell .pitch-slot-role,.lineup-shell .pitch-slot-name{font-size:8px!important;max-width:70px!important}
+      .lineup-action-bar{grid-template-columns:38px 1fr 1.55fr!important;gap:6px!important;padding:8px 9px!important}
+      .lineup-icon-btn{width:38px!important;min-height:42px!important}
+    }
   </style>
   </head>
 <body>
@@ -1289,6 +2079,13 @@
               <button type="button" class="btn hero-btn-secondary" data-intent="create-league">Crea una lega</button>
               <button type="button" class="btn btn-outline" data-intent="join-league">Entra in una lega</button>
             </div>
+            <div class="home-countdown-strip" id="homeCountdownStrip" aria-live="off">
+              <div class="home-countdown-copy">
+                <span>Prossimo calcio d’inizio · Serie A</span>
+                <strong id="homeCountdownMatch">Calendario ufficiale Serie A Kinto</strong>
+              </div>
+              <div class="home-countdown-time" id="homeCountdownTime">-- : -- : --</div>
+            </div>
             <a class="home-guide-link" href="#view-come-si-gioca" data-app-tab="come-si-gioca">Come si gioca (senza account) →</a>
           </div>
           <div class="hero-visual" aria-label="Fanta Futsal Serie A">
@@ -1299,66 +2096,95 @@
         </div>
       </section>
 
-      <section class="dash-section" id="participantDashboard" aria-label="La tua prossima azione">
+      <section class="dash-section" id="participantDashboard" aria-label="Dashboard Fanta Futsal">
         <div class="wrap">
-          <div class="dash-card">
-            <div class="dash-head">
-              <div class="dash-team-identity">
-                <div class="team-logo-badge is-lg" id="dashTeamLogo" aria-hidden="true">FF</div>
-                <div>
-                  <h2 id="dashTeamName">Bentornato</h2>
-                  <p id="dashSubtitle">Seleziona una squadra e una lega per iniziare.</p>
-                  <span id="dashGreeting" hidden></span>
-                </div>
-              </div>
-              <div class="dash-cta-wrap">
-                <button type="button" class="btn" id="dashPrimaryCta" data-app-tab="formazione">Inserisci formazione</button>
-              </div>
+          <div class="dash-shell">
+            <div class="ficup-topbar">
+              <button type="button" class="ficup-topbar-back" data-app-tab="rosa" aria-label="Apri le mie squadre">‹</button>
+              <h2 class="ficup-topbar-title">Fanta Futsal</h2>
+              <img class="ficup-topbar-crest" src="ficup-logo.jpg" alt="FICUP">
             </div>
-            <div class="dash-grid">
-              <div class="dash-item is-highlight">
-                <span class="dash-label">Prossimo turno e avversario</span>
-                <div class="dash-opponent-row">
-                  <span class="team-logo-badge is-opp" id="dashOpponentBadge" aria-hidden="true">VS</span>
-                  <strong class="dash-value" id="dashOpponent">Dato non disponibile</strong>
+            <div class="dash-body">
+              <div class="dash-col">
+                <div class="dash-team-card">
+                  <div class="dash-team-top">
+                    <div class="dash-team-identity">
+                      <div class="team-logo-badge is-lg" id="dashTeamLogo" aria-hidden="true">FF</div>
+                      <div>
+                        <h2 id="dashTeamName">La mia squadra</h2>
+                        <p id="dashSubtitle">Seleziona squadra e lega</p>
+                        <span id="dashGreeting" hidden></span>
+                      </div>
+                    </div>
+                    <button type="button" class="dash-edit-btn" data-app-tab="rosa" aria-label="Modifica squadra e logo">✎</button>
+                  </div>
+                  <div class="dash-team-chips">
+                    <span class="dash-chip" id="dashRosterBadge">Rosa completa</span>
+                    <span class="dash-chip" id="dashSwapsBadge">3 cambi disponibili</span>
+                  </div>
+                  <div class="dash-status-line">
+                    <span class="dash-state-pill is-warn" id="dashLineupStatus">Da inserire</span>
+                    <span id="dashLineupSub">Completa la rosa per inserire la formazione.</span>
+                  </div>
                 </div>
-                <span class="dash-sub" id="dashOpponentSub">Scegli o crea una lega con almeno 2 iscritti.</span>
+
+                <button type="button" class="dash-row-card" data-app-tab="lega-calendario">
+                  <div class="dash-row-left">
+                    <span class="dash-row-kicker">Prossimo avversario</span>
+                    <div class="dash-row-main">
+                      <span class="team-logo-badge is-opp" id="dashOpponentBadge" aria-hidden="true">VS</span>
+                      <strong id="dashOpponent">Da calendario ufficiale</strong>
+                    </div>
+                    <span class="dash-row-sub" id="dashOpponentSub">Entra o crea una lega con almeno 2 iscritti.</span>
+                  </div>
+                  <span class="dash-chevron" aria-hidden="true">›</span>
+                </button>
+
+                <button type="button" class="dash-row-card" data-app-tab="classifiche">
+                  <div class="dash-row-left">
+                    <span class="dash-row-kicker">Ultima partita</span>
+                    <div class="dash-row-main">
+                      <strong id="dashLastMatch">Dati ufficiali</strong>
+                    </div>
+                    <span class="dash-row-sub" id="dashLastMatchSub">I risultati compaiono dopo la convalida ufficiale.</span>
+                  </div>
+                  <span class="dash-chevron" aria-hidden="true">›</span>
+                </button>
+
+                <button type="button" class="dash-primary-cta" id="dashPrimaryCta" data-app-tab="formazione">Entra e schiera</button>
               </div>
-              <div class="dash-item">
-                <span class="dash-label">Ultima gara disputata</span>
-                <strong class="dash-value" id="dashLastMatch">Nessuna gara conclusa</strong>
-                <span class="dash-sub" id="dashLastMatchSub">I risultati compaiono dopo la convalida ufficiale.</span>
-              </div>
-              <div class="dash-item is-highlight">
-                <span class="dash-label">Prossima giornata futsal e scadenza</span>
-                <strong class="dash-value" id="dashNextFantasyRound">Dato non disponibile</strong>
-                <span class="dash-sub" id="dashDeadline">Scadenza: dato non disponibile</span>
-                <span class="dash-countdown-pill" id="dashCountdown"></span>
-                <span class="dash-sub" id="dashNextFantasySub" hidden></span>
-              </div>
-              <div class="dash-item" id="dashLineupCard">
-                <span class="dash-label">Stato formazione</span>
-                <strong class="dash-value" id="dashLineupStatus">Da inserire</strong>
-                <span class="dash-sub" id="dashLineupSub">Scegli squadra e lega</span>
-              </div>
-              <div class="dash-item">
-                <span class="dash-label">Lega e competizione</span>
-                <strong class="dash-value" id="dashLeagueInfo">Nessuna lega</strong>
-                <span class="dash-sub" id="dashRosterInfo">Campionato H2H andata/ritorno</span>
-              </div>
-              <div class="dash-item">
-                <span class="dash-label">Prossima partita futsal reale</span>
-                <strong class="dash-value" id="dashNextRealMatch">Dato non disponibile</strong>
-                <span class="dash-sub" id="dashNextRealMatchSub">Serie A Kinto (Calcio a 5)</span>
+
+              <div class="dash-col">
+                <div class="dash-countdown-card">
+                  <span class="dash-row-kicker">Prossimo calcio d’inizio</span>
+                  <div class="dash-countdown-big" id="dashCountdown" role="timer" aria-live="off">-- : -- : --</div>
+                  <span class="dash-countdown-sub" id="dashNextFantasyRound">Calendario ufficiale Serie A Kinto</span>
+                  <span class="dash-countdown-sub" id="dashDeadline">Scadenza futsal: calcolo in corso…</span>
+                  <span class="dash-row-sub" id="dashNextRealMatch" hidden></span>
+                  <span class="dash-row-sub" id="dashNextRealMatchSub" hidden></span>
+                  <span class="dash-row-sub" id="dashLeagueInfo" hidden></span>
+                  <span class="dash-row-sub" id="dashRosterInfo" hidden></span>
+                  <span class="dash-row-sub" id="dashNextFantasySub" hidden></span>
+                </div>
+
+                <button type="button" class="dash-row-card" data-app-tab="rosa" style="flex-direction:column;align-items:stretch">
+                  <div class="dash-teams-card-head">
+                    <strong>Le mie squadre</strong>
+                    <span class="dash-chevron" aria-hidden="true" style="font-size:18px">⌄</span>
+                  </div>
+                  <div class="dash-teams-row-bottom">
+                    <div class="dash-teams-preview" id="dashMiniTeamsLogos"></div>
+                    <span class="dash-chevron" aria-hidden="true">›</span>
+                  </div>
+                </button>
               </div>
             </div>
             <div class="dash-quick-links">
-              <button type="button" data-app-tab="rosa">Le mie squadre</button>
               <button type="button" data-app-tab="classifiche">Le mie leghe</button>
               <button type="button" data-app-tab="lega-calendario">Calendario fantasy</button>
               <button type="button" data-app-tab="calendario">Calendario futsal</button>
               <button type="button" data-app-tab="mercato">Mercato</button>
-              <button type="button" data-app-tab="admin" data-admin-only>Area Admin</button>
+              <button type="button" data-app-tab="admin" data-admin-only>Admin</button>
             </div>
           </div>
         </div>
@@ -1454,10 +2280,10 @@
         <div id="gameUserPanel" hidden>
           <nav class="journey-breadcrumb" id="journeyBreadcrumb" aria-label="Percorso di gioco">
             <div class="journey-breadcrumb-steps" id="journeySteps">
-              <span data-jstep="rosa">1. Squadra</span> ·
-              <span data-jstep="classifiche">2. Lega</span> ·
-              <span data-jstep="formazione">3. Formazione</span> ·
-              <span data-jstep="lega-calendario">4. Sfide</span>
+              <button type="button" class="journey-step-btn" data-jstep="rosa" data-app-tab="rosa">1. Squadra</button> ·
+              <button type="button" class="journey-step-btn" data-jstep="classifiche" data-app-tab="classifiche">2. Lega</button> ·
+              <button type="button" class="journey-step-btn" data-jstep="formazione" data-app-tab="formazione">3. Formazione</button> ·
+              <button type="button" class="journey-step-btn" data-jstep="lega-calendario" data-app-tab="lega-calendario">4. Sfide</button>
             </div>
             <button type="button" class="journey-next-btn" id="journeyNextBtn" data-app-tab="mercato">Vai al mercato</button>
           </nav>
@@ -1563,20 +2389,22 @@
             </div>
             <div class="formation-pitch-wrap">
               <div class="lineup-shell" id="lineupShell">
-                <header class="lineup-app-bar">
-                  <div class="lineup-app-bar-left">
-                    <button type="button" class="lineup-back-btn" id="lineupBackBtn" data-app-tab="home" aria-label="Torna alla dashboard">‹</button>
-                    <div class="team-logo-badge" id="lineupTeamLogo" aria-hidden="true">FF</div>
-                    <div class="lineup-app-titles">
-                      <strong id="lineupTeamName">Squadra principale</strong>
-                      <span id="lineupLeagueMeta">Nessuna lega · Campionato H2H</span>
+                <header class="ficup-topbar">
+                  <button type="button" class="ficup-topbar-back" id="lineupBackBtn" data-app-tab="home" aria-label="Torna alla dashboard">‹</button>
+                  <h3 class="ficup-topbar-title is-light">Schiera la formazione</h3>
+                  <img class="ficup-topbar-crest" src="ficup-logo.jpg" alt="FICUP">
+                </header>
+                <div class="lineup-subbar">
+                  <div class="lineup-subbar-left">
+                    <span class="lineup-gold-pill" id="lineupRoundLabel">Prossimo turno</span>
+                    <div class="lineup-team-mini">
+                      <div class="team-logo-badge is-sm" id="lineupTeamLogo" aria-hidden="true">FF</div>
+                      <div>
+                        <strong id="lineupTeamName">Squadra principale</strong>
+                        <span id="lineupLeagueMeta">Nessuna lega · H2H</span>
+                      </div>
                     </div>
                   </div>
-                  <button type="button" class="lineup-squad-link" data-app-tab="rosa">Rosa ›</button>
-                </header>
-                <div class="lineup-round-strip">
-                  <span class="lineup-round-label" id="lineupRoundLabel">Giornata —</span>
-                  <span class="lineup-countdown-pill" id="lineupCountdownPill" role="timer" aria-live="off">N/D</span>
                   <div class="pitch-mode-toggle" role="group" aria-label="Modalità selezione formazione">
                     <button type="button" id="lineupModePitchBtn" aria-pressed="true">Campo</button>
                     <button type="button" id="lineupModeListBtn" aria-pressed="false">Elenchi</button>
@@ -1586,53 +2414,78 @@
                   <div class="lineup-shell-body">
                     <div class="lineup-match-meta" id="lineupMatchMeta">
                       <strong id="lineupOpponentLabel">Prossima sfida: da definire</strong>
-                      <span id="gameRoundStatus">Scadenza futsal: dato non disponibile</span>
+                      <span class="lineup-countdown-pill" id="lineupCountdownPill" role="timer" aria-live="off">-- : -- : --</span>
+                      <span id="gameRoundStatus">Scadenza futsal: calcolo in corso…</span>
                     </div>
-                    <div class="pitch-status-strip" id="pitchStatusStrip" role="status" aria-live="polite">
-                      <div class="pitch-status-strip-row">
-                        <strong id="pitchSquadLabel">Squadra principale</strong>
-                        <span id="pitchCompletenessLabel">0 / 5 titolari</span>
-                      </div>
-                      <span id="pitchMissingRolesLabel">Seleziona 1 portiere, 4 di movimento e il capitano.</span>
-                    </div>
-                    <p id="pitchReadonlyBanner" class="pitch-readonly-banner" role="status">Caricamento stato formazione…</p>
-                    <div id="pitchVisualMode" class="pitch-visual-mode pitch-layout">
-                      <p class="pitch-hint">Tocca un giocatore in panchina e poi uno slot. Tocca ★ per il capitano.</p>
-                      <p class="pitch-tactical-note">1 portiere + 4 di movimento in campo, 5 in panchina.</p>
-                      <div class="futsal-pitch-stage">
-                        <div class="lineup-formation-pill" aria-hidden="true">1–1–2–1</div>
-                        <div class="futsal-pitch" id="futsalPitch" aria-label="Campo da futsal 3D verticale compatto 1–1–2–1 con slot grafici 1+4 per formazione titolare">
-                          <span class="pitch-sideline-mark is-left" aria-hidden="true">FICUP · FUTSAL</span>
-                          <span class="pitch-sideline-mark is-right" aria-hidden="true">FICUP · FUTSAL</span>
-                          <div class="pitch-center-crest" aria-hidden="true"><span>FANTA<br>FUTSAL</span></div>
-                          <svg class="pitch-lines" viewBox="0 0 360 360" preserveAspectRatio="none" aria-hidden="true">
-                            <rect x="12" y="14" width="336" height="332" rx="8" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="2.6" />
-                            <rect x="136" y="4" width="88" height="10" rx="2" fill="rgba(255,255,255,0.2)" stroke="#ffffff" stroke-width="2" />
-                            <rect x="136" y="346" width="88" height="10" rx="2" fill="rgba(255,255,255,0.2)" stroke="#ffffff" stroke-width="2" />
-                            <path d="M 88 14 A 92 54 0 0 0 272 14" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.86)" stroke-width="2.2" />
-                            <path d="M 88 346 A 92 54 0 0 1 272 346" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.86)" stroke-width="2.2" />
-                            <line x1="12" y1="180" x2="348" y2="180" stroke="rgba(255,255,255,0.88)" stroke-width="2.4" />
-                            <circle cx="180" cy="180" r="38" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="2.4" />
-                          </svg>
-                          <div class="pitch-row pitch-row-1" id="pitchRowFront"></div>
-                          <div class="pitch-row pitch-row-2 pitch-row-wings" id="pitchRowBack"></div>
-                          <div class="pitch-row pitch-row-1" id="pitchRowFixo"></div>
-                          <div class="pitch-row pitch-row-1" id="pitchRowGk"></div>
+                    <div class="lineup-desktop-grid">
+                      <div class="lineup-pitch-col">
+                        <div id="pitchVisualMode" class="pitch-visual-mode pitch-layout">
+                          <div class="futsal-pitch-stage">
+                            <div class="lineup-formation-pill" aria-hidden="true">1–1–2–1</div>
+                            <div class="futsal-pitch" id="futsalPitch" aria-label="Campo da futsal 3D verticale compatto 1–1–2–1 con slot grafici 1+4 per formazione titolare">
+                              <span class="pitch-sideline-mark is-left" aria-hidden="true">FICUP · FUTSAL</span>
+                              <span class="pitch-sideline-mark is-right" aria-hidden="true">FICUP · FUTSAL</span>
+                              <div class="pitch-center-crest" aria-hidden="true"><span>FANTA<br>FUTSAL</span></div>
+                              <svg class="pitch-lines" viewBox="0 0 360 440" preserveAspectRatio="none" aria-hidden="true">
+                                <!-- Outer pitch border -->
+                                <rect x="14" y="22" width="332" height="396" rx="4" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="2.4" />
+                                <!-- Top 3D goal with net crosshatch -->
+                                <rect x="138" y="4" width="84" height="18" rx="1.5" fill="rgba(255,255,255,0.16)" stroke="#f7f5ee" stroke-width="2.2" />
+                                <path d="M148 4v18M158 4v18M168 4v18M178 4v18M188 4v18M198 4v18M208 4v18M218 4v18M138 10h84M138 16h84" stroke="rgba(255,255,255,0.42)" stroke-width="0.9" />
+                                <!-- Top penalty box & arc -->
+                                <rect x="86" y="22" width="188" height="62" fill="none" stroke="rgba(255,255,255,0.82)" stroke-width="2" />
+                                <path d="M 142 84 A 40 24 0 0 0 218 84" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="1.8" />
+                                <circle cx="180" cy="60" r="2.6" fill="rgba(255,255,255,0.88)" />
+                                <!-- Halfway line & center circle -->
+                                <line x1="14" y1="220" x2="346" y2="220" stroke="rgba(255,255,255,0.88)" stroke-width="2.2" />
+                                <circle cx="180" cy="220" r="46" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="2.2" />
+                                <circle cx="180" cy="220" r="3" fill="rgba(255,255,255,0.9)" />
+                                <!-- Bottom penalty box & arc -->
+                                <rect x="86" y="356" width="188" height="62" fill="none" stroke="rgba(255,255,255,0.82)" stroke-width="2" />
+                                <path d="M 142 356 A 40 24 0 0 1 218 356" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="1.8" />
+                                <circle cx="180" cy="380" r="2.6" fill="rgba(255,255,255,0.88)" />
+                                <!-- Bottom 3D goal with net crosshatch -->
+                                <rect x="138" y="418" width="84" height="18" rx="1.5" fill="rgba(255,255,255,0.16)" stroke="#f7f5ee" stroke-width="2.2" />
+                                <path d="M148 418v18M158 418v18M168 418v18M178 418v18M188 418v18M198 418v18M208 418v18M218 418v18M138 424h84M138 430h84" stroke="rgba(255,255,255,0.42)" stroke-width="0.9" />
+                                <!-- Corner arcs -->
+                                <path d="M 14 34 A 12 12 0 0 0 26 22" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" />
+                                <path d="M 334 22 A 12 12 0 0 0 346 34" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" />
+                                <path d="M 14 406 A 12 12 0 0 1 26 418" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" />
+                                <path d="M 334 418 A 12 12 0 0 1 346 406" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" />
+                              </svg>
+                              <div class="pitch-row pitch-row-1" id="pitchRowFront"></div>
+                              <div class="pitch-row pitch-row-2 pitch-row-wings" id="pitchRowBack"></div>
+                              <div class="pitch-row pitch-row-1" id="pitchRowFixo"></div>
+                              <div class="pitch-row pitch-row-1" id="pitchRowGk"></div>
+                            </div>
+                          </div>
+                        </div>
+                        <div id="pitchListMode" class="pitch-list-mode" hidden>
+                          <label for="gameWeekStarters">Titolari · scegli esattamente 1 portiere e 4 giocatori di movimento</label>
+                          <div id="pitchAccessibleChecklist" class="pitch-list-grid" role="group" aria-label="Selezione accessibile titolari"></div>
+                          <select id="gameWeekStarters" multiple size="5" hidden aria-hidden="true"></select>
                         </div>
                       </div>
-                      <div class="pitch-bench">
-                        <h5>Panchina (<span id="pitchBenchCount">0</span> / 5)</h5>
-                        <div class="pitch-bench-list" id="pitchBenchList"></div>
+                      <div class="lineup-side-col">
+                        <div class="pitch-status-strip" id="pitchStatusStrip" role="status" aria-live="polite">
+                          <div class="pitch-status-strip-row">
+                            <strong id="pitchSquadLabel">Squadra principale</strong>
+                            <span id="pitchCompletenessLabel">0 / 5 titolari</span>
+                          </div>
+                          <span id="pitchMissingRolesLabel">Seleziona 1 portiere, 4 di movimento e il capitano.</span>
+                        </div>
+                        <p id="pitchReadonlyBanner" class="pitch-readonly-banner" role="status">Caricamento stato formazione…</p>
+                        <p class="pitch-hint">Tocca un giocatore in panchina e poi uno slot. Tocca ★ per il capitano.</p>
+                        <p class="pitch-tactical-note">1 portiere + 4 di movimento in campo, 5 in panchina.</p>
+                        <div class="pitch-bench">
+                          <h5>Panchina (<span id="pitchBenchCount">0</span> / 5)</h5>
+                          <div class="pitch-bench-list" id="pitchBenchList"></div>
+                        </div>
+                        <div class="lineup-captain-bar">
+                          <label for="gameWeekCaptain">Capitano (×2 solo bonus)</label>
+                          <select id="gameWeekCaptain" required></select>
+                        </div>
                       </div>
-                    </div>
-                    <div id="pitchListMode" class="pitch-list-mode" hidden>
-                      <label for="gameWeekStarters">Titolari · scegli esattamente 1 portiere e 4 giocatori di movimento</label>
-                      <div id="pitchAccessibleChecklist" class="pitch-list-grid" role="group" aria-label="Selezione accessibile titolari"></div>
-                      <select id="gameWeekStarters" multiple size="5" hidden aria-hidden="true"></select>
-                    </div>
-                    <div class="lineup-captain-bar">
-                      <label for="gameWeekCaptain">Capitano (×2 solo bonus)</label>
-                      <select id="gameWeekCaptain" required></select>
                     </div>
                   </div>
                   <div class="lineup-action-bar">

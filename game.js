@@ -250,7 +250,11 @@ const dashNextFantasyRound = $('dashNextFantasyRound');
 const dashNextFantasySub = $('dashNextFantasySub');
 const dashDeadline = $('dashDeadline');
 const dashCountdown = $('dashCountdown');
-const dashLineupCard = $('dashLineupCard');
+const homeCountdownTime = $('homeCountdownTime');
+const homeCountdownMatch = $('homeCountdownMatch');
+const dashRosterBadge = $('dashRosterBadge');
+const dashSwapsBadge = $('dashSwapsBadge');
+const dashMiniTeamsLogos = $('dashMiniTeamsLogos');
 const dashLineupStatus = $('dashLineupStatus');
 const dashLineupSub = $('dashLineupSub');
 const dashOpponent = $('dashOpponent');
@@ -517,13 +521,20 @@ function syncLineupHeader() {
       : 'Nessuna lega · Campionato H2H';
   }
   const rId = currentRoundId();
+  const target = resolveCountdownTarget();
   if (lineupRoundLabel) {
-    lineupRoundLabel.textContent = rId ? `${rId}ª giornata` : 'Giornata —';
+    lineupRoundLabel.textContent = rId
+      ? `G${rId} · Prossimo turno`
+      : target?.roundNumber
+      ? `G${target.roundNumber} · Prossimo turno`
+      : 'Prossimo turno';
   }
   const matchup = findMyUpcomingH2HMatch(state.selectedLeagueSchedule);
   if (lineupOpponentLabel) {
     if (!state.selectedLeague) {
-      lineupOpponentLabel.textContent = 'Prossima sfida: scegli una lega';
+      lineupOpponentLabel.textContent = target?.source === 'serie-a-calendar'
+        ? target.label
+        : 'Prossima sfida: scegli una lega';
     } else if ((state.selectedLeague.members?.length || 0) < 2) {
       lineupOpponentLabel.textContent = 'Prossima sfida: servono almeno 2 iscritti';
     } else if (matchup?.isBye) {
@@ -531,19 +542,19 @@ function syncLineupHeader() {
     } else if (matchup?.opponentName) {
       lineupOpponentLabel.textContent = `G${matchup.roundId}: vs ${matchup.opponentName}`;
     } else {
-      lineupOpponentLabel.textContent = 'Prossima sfida: dato non disponibile';
+      lineupOpponentLabel.textContent = target?.source === 'serie-a-calendar' ? target.label : 'Prossima sfida: dato non disponibile';
     }
   }
-  const kickoff = roundKickoff();
   const roundStatusEl = $('gameRoundStatus');
   if (roundStatusEl) {
-    if (rId && kickoff) {
-      roundStatusEl.textContent = `Scadenza futsal: ${formatRomeDateTimeLabel(kickoff)} (Europe/Rome)`;
+    if (target) {
+      roundStatusEl.textContent = target.sub;
     } else {
       roundStatusEl.textContent = 'Scadenza futsal: dato non disponibile';
     }
   }
   updateDashboardCountdown();
+  ensureDashboardTimer();
 }
 function switchToTeam(teamId) {
   if (!state.teamsState || teamId === state.teamsState.activeTeamId) return;
@@ -727,7 +738,7 @@ function describeRoster(ids = activeDraftIds()) {
 
   if (state.rosterComplete) {
     rosterSummaryBox.textContent = completeValidation.ok
-      ? `Rosa ufficiale salvata · ${summary.goalkeepers} POR, ${summary.fieldPlayers} MOV · ${summary.spent} cr spesi (${summary.remaining} residui). Per modifiche usa Mercato o Scambi bilaterali prima del primo calcio d’inizio.`
+      ? `Rosa ufficiale salvata · ${summary.goalkeepers} POR, ${summary.fieldPlayers} MOV · ${summary.spent} cr spesi (${summary.remaining} residui). Per modifiche usa Mercato (fino a 3 cambi prima del primo calcio d’inizio).`
       : `Rosa ufficiale da verificare: ${completeValidation.message}`;
   } else {
     rosterSummaryBox.textContent = completeValidation.ok
@@ -1856,43 +1867,85 @@ function findLastPlayedH2HMatch(schedule) {
     oppPoints: isHome ? match.awayPoints : match.homePoints
   };
 }
+function resolveCountdownTarget() {
+  const kickoff = roundKickoff();
+  if (state.activeRound?.status === 'open' && kickoff) {
+    const rId = currentRoundId();
+    return {
+      source: 'admin-round',
+      roundNumber: rId ? Number(rId) : null,
+      ms: kickoff.getTime(),
+      label: rId ? `${rId}ª giornata · Aperta` : 'Giornata aperta',
+      sub: `Scadenza futsal: ${formatRomeDateTimeLabel(kickoff)} (Europe/Rome)`
+    };
+  }
+  const nextReal = resolveNextRealSerieAMatch();
+  if (nextReal && Number.isFinite(nextReal.ms)) {
+    return {
+      source: 'serie-a-calendar',
+      roundNumber: nextReal.roundNumber,
+      ms: nextReal.ms,
+      label: `G${nextReal.roundNumber} · ${nextReal.match.homeTeamName} – ${nextReal.match.awayTeamName}`,
+      sub: `Prossima gara Serie A · ${formatRomeDateTimeLabel(nextReal.ms)} (Europe/Rome)`
+    };
+  }
+  return null;
+}
 function formatCountdownCompact(diffMs) {
-  if (!Number.isFinite(diffMs) || diffMs <= 0) return 'Chiusa';
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return 'In corso';
   const totalSec = Math.floor(diffMs / 1000);
   const days = Math.floor(totalSec / 86400);
   const hours = Math.floor((totalSec % 86400) / 3600);
   const mins = Math.floor((totalSec % 3600) / 60);
   const secs = totalSec % 60;
-  if (days > 0) return `${days}g ${hours}h`;
-  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  const hh = String(hours).padStart(2, '0');
+  const mm = String(mins).padStart(2, '0');
+  const ss = String(secs).padStart(2, '0');
+  if (days > 0) return `${days}g ${hh}:${mm}:${ss}`;
+  return `${hh}:${mm}:${ss}`;
 }
 function formatCountdownMs(diffMs) {
-  if (!Number.isFinite(diffMs) || diffMs <= 0) return 'Scadenza raggiunta';
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return '00 : 00 : 00';
   const totalSec = Math.floor(diffMs / 1000);
   const days = Math.floor(totalSec / 86400);
   const hours = Math.floor((totalSec % 86400) / 3600);
   const mins = Math.floor((totalSec % 3600) / 60);
   const secs = totalSec % 60;
-  if (days > 0) return `Mancano ${days}g ${hours}h ${String(mins).padStart(2, '0')}m`;
-  return `Mancano ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  const hh = String(hours).padStart(2, '0');
+  const mm = String(mins).padStart(2, '0');
+  const ss = String(secs).padStart(2, '0');
+  if (days > 0) return `${days}g ${hh}:${mm}:${ss}`;
+  return `${hh} : ${mm} : ${ss}`;
 }
 function updateDashboardCountdown() {
-  const kickoff = roundKickoff();
-  const isOpen = Boolean(state.activeRound?.status === 'open' && kickoff);
-  const diff = isOpen ? kickoff.getTime() - Date.now() : -1;
-  if (dashCountdown) {
-    if (!state.uid || !isOpen) {
-      dashCountdown.textContent = '';
-    } else {
-      dashCountdown.textContent = diff > 0 ? formatCountdownMs(diff) : 'Scadenza raggiunta · sola lettura';
-    }
+  const target = resolveCountdownTarget();
+  const diff = target ? target.ms - Date.now() : -1;
+  const mainText = !target
+    ? (state.activeRound?.status === 'closed' ? 'Chiusa' : '-- : -- : --')
+    : diff > 0
+    ? formatCountdownMs(diff)
+    : (target.source === 'admin-round' ? 'Scadenza raggiunta' : 'In corso');
+  const compactText = !target
+    ? (state.activeRound?.status === 'closed' ? 'Chiusa' : '-- : -- : --')
+    : diff > 0
+    ? formatCountdownCompact(diff)
+    : (target.source === 'admin-round' ? 'Chiusa' : 'In corso');
+
+  if (dashCountdown) dashCountdown.textContent = mainText;
+  if (lineupCountdownPill) lineupCountdownPill.textContent = compactText;
+  if (homeCountdownTime) homeCountdownTime.textContent = mainText;
+  if (homeCountdownMatch) {
+    homeCountdownMatch.textContent = target ? target.label : 'Calendario ufficiale Serie A Kinto';
   }
-  if (lineupCountdownPill) {
-    if (!isOpen) {
-      lineupCountdownPill.textContent = state.activeRound?.status === 'closed' ? 'Chiusa' : 'N/D';
-    } else {
-      lineupCountdownPill.textContent = diff > 0 ? formatCountdownCompact(diff) : 'Chiusa';
-    }
+  if (dashNextFantasyRound && target && target.source === 'serie-a-calendar' && !currentRoundId()) {
+    dashNextFantasyRound.textContent = target.label;
+  }
+  if (dashDeadline && target && target.source === 'serie-a-calendar' && !(currentRoundId() && roundKickoff())) {
+    dashDeadline.textContent = target.sub;
+  }
+  const roundStatusEl = $('gameRoundStatus');
+  if (roundStatusEl && target && !(currentRoundId() && roundKickoff())) {
+    roundStatusEl.textContent = target.sub;
   }
 }
 function ensureDashboardTimer() {
@@ -1900,14 +1953,15 @@ function ensureDashboardTimer() {
     window.clearInterval(dashCountdownTimer);
     dashCountdownTimer = null;
   }
-  const kickoff = roundKickoff();
-  if (state.uid && state.activeRound?.status === 'open' && kickoff && kickoff.getTime() > Date.now()) {
+  const target = resolveCountdownTarget();
+  if (target && target.ms > Date.now()) {
     dashCountdownTimer = window.setInterval(updateDashboardCountdown, 1000);
   }
 }
 function renderParticipantDashboard() {
   if (!dashGreeting) return;
   if (!state.uid) {
+    updateDashboardCountdown();
     ensureDashboardTimer();
     return;
   }
@@ -1951,39 +2005,75 @@ function renderParticipantDashboard() {
   updateDashboardCountdown();
   ensureDashboardTimer();
 
-  if (dashLineupStatus && dashLineupSub && dashLineupCard) {
-    dashLineupCard.classList.remove('is-ok', 'is-warn');
+  if (dashRosterBadge) {
+    dashRosterBadge.classList.remove('is-ok', 'is-warn');
+    if (state.rosterComplete) {
+      dashRosterBadge.textContent = 'Rosa completa';
+      dashRosterBadge.classList.add('is-ok');
+    } else {
+      const count = Array.isArray(state.draftRoster) ? state.draftRoster.length : 0;
+      dashRosterBadge.textContent = `${count}/${RULES.rosterSize} in bozza`;
+      dashRosterBadge.classList.add('is-warn');
+    }
+  }
+  if (dashSwapsBadge) {
+    const remaining = Math.max(0, RULES.maxTransfers - (state.transferCount || 0));
+    dashSwapsBadge.textContent = `${remaining} ${remaining === 1 ? 'cambio disponibile' : 'cambi disponibili'}`;
+  }
+  if (dashMiniTeamsLogos && state.teamsState) {
+    const teams = listAllTeams(state.teamsState, state.officialTeamSnapshot || {
+      roster: state.roster,
+      rosterComplete: state.rosterComplete,
+      draftRoster: state.draftRoster,
+      lineup: state.lineup,
+      slotMovOrder: state.slotMovOrder,
+      transferCount: state.transferCount
+    });
+    dashMiniTeamsLogos.replaceChildren();
+    for (const team of teams) {
+      const mini = el('span', `team-logo-badge is-sm${team.id === state.teamsState.activeTeamId ? ' is-active-mini' : ''}`);
+      mini.title = team.name;
+      renderTeamLogoInto(mini, team.logoDataUrl || '', team.name);
+      dashMiniTeamsLogos.append(mini);
+    }
+  }
+
+  if (dashLineupStatus && dashLineupSub) {
+    dashLineupStatus.classList.remove('is-ok', 'is-warn', 'is-closed');
     if (!state.rosterComplete) {
       dashLineupStatus.textContent = 'Da inserire';
-      dashLineupSub.textContent = `Completa prima la rosa (${state.draftRoster.length}/10 giocatori).`;
-      dashLineupCard.classList.add('is-warn');
+      dashLineupSub.textContent = `Completa prima la rosa (${state.draftRoster.length}/${RULES.rosterSize} giocatori).`;
+      dashLineupStatus.classList.add('is-warn');
     } else if (isLocalTeamActive()) {
       dashLineupStatus.textContent = state.selectedLeagueLineupSaved ? 'Salvata (locale)' : 'Da inserire';
       dashLineupSub.textContent = state.selectedLeagueLineupSaved
         ? 'Salvata come bozza locale nel browser.'
         : 'Seleziona 1 portiere, 4 di movimento e capitano.';
-      dashLineupCard.classList.add(state.selectedLeagueLineupSaved ? 'is-ok' : 'is-warn');
+      dashLineupStatus.classList.add(state.selectedLeagueLineupSaved ? 'is-ok' : 'is-warn');
     } else if (!selected) {
       dashLineupStatus.textContent = 'Da inserire';
       dashLineupSub.textContent = 'Scegli o crea una lega attiva per inviare la formazione.';
-      dashLineupCard.classList.add('is-warn');
+      dashLineupStatus.classList.add('is-warn');
     } else if (isLeagueArchived(selected)) {
       dashLineupStatus.textContent = 'Chiusa';
       dashLineupSub.textContent = 'La lega selezionata è archiviata in sola lettura.';
+      dashLineupStatus.classList.add('is-closed');
     } else if (!rId) {
       dashLineupStatus.textContent = 'Chiusa';
       dashLineupSub.textContent = 'Nessuna giornata futsal aperta al momento.';
+      dashLineupStatus.classList.add('is-closed');
     } else if (state.selectedLeagueLineupSaved) {
       dashLineupStatus.textContent = 'Salvata';
       dashLineupSub.textContent = marketOpen() ? `Modificabile fino al calcio d’inizio (G${rId}).` : `Bloccata dopo la scadenza (G${rId}).`;
-      dashLineupCard.classList.add('is-ok');
+      dashLineupStatus.classList.add('is-ok');
     } else if (marketOpen()) {
       dashLineupStatus.textContent = 'Da inserire';
       dashLineupSub.textContent = `Inserisci la formazione per G${rId}.`;
-      dashLineupCard.classList.add('is-warn');
+      dashLineupStatus.classList.add('is-warn');
     } else {
       dashLineupStatus.textContent = 'Chiusa';
       dashLineupSub.textContent = `Scadenza superata per G${rId}.`;
+      dashLineupStatus.classList.add('is-closed');
     }
   }
 
@@ -2055,7 +2145,7 @@ function renderParticipantDashboard() {
       dashPrimaryCta.textContent = activeLeagues.length ? 'Apri le mie leghe' : 'Entra o crea una lega';
       dashPrimaryCta.dataset.appTab = 'classifiche';
     } else if (isLocalTeamActive() || (marketOpen() && !isLeagueArchived(selected))) {
-      dashPrimaryCta.textContent = state.selectedLeagueLineupSaved ? 'Modifica formazione' : 'Inserisci formazione';
+      dashPrimaryCta.textContent = state.selectedLeagueLineupSaved ? 'Modifica formazione' : 'Entra e schiera';
       dashPrimaryCta.dataset.appTab = 'formazione';
     } else {
       dashPrimaryCta.textContent = 'Vedi classifica e risultati';
@@ -3130,6 +3220,9 @@ async function loadSerieARound(roundNumber, {forceRefresh = false} = {}) {
   renderMatchesSection();
   renderOfficialStandings();
   renderAdminOfficialRoundCard();
+  syncLineupHeader();
+  updateDashboardCountdown();
+  ensureDashboardTimer();
   if (state.selectedLeague?.members) {
     state.selectedLeagueSchedule = generateLeagueH2HSchedule({
       league: state.selectedLeague,
@@ -5537,5 +5630,7 @@ window.addEventListener('futsal-auth-state', event => {
 populateMatchesRoundSelect();
 renderMatchesSection();
 renderOfficialStandings();
+updateDashboardCountdown();
+ensureDashboardTimer();
 void loadSerieAOverview();
 void loadSerieARound(Number(state.selectedMatchesRound || 13));
