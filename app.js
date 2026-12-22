@@ -14,9 +14,38 @@ const byId = id => document.getElementById(id);
 const targetElement = event => (event?.target instanceof Element ? event.target : event?.target?.parentElement || null);
 const authStatus = byId('authStatus');
 const authError = byId('authError');
+const authIntentBanner = byId('authIntentBanner');
+const authModeTabs = byId('authModeTabs');
 const loginForm = byId('loginForm');
 const registerForm = byId('registerForm');
 const logoutButton = byId('logoutButton');
+let activeAuthMode = 'login';
+
+function setAuthMode(mode) {
+  activeAuthMode = mode === 'register' ? 'register' : 'login';
+  if (authModeTabs) {
+    authModeTabs.querySelectorAll('[data-auth-mode]').forEach(btn => {
+      const selected = btn.dataset.authMode === activeAuthMode;
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+    });
+  }
+  const signedIn = document.body.dataset.authenticated === 'true';
+  if (signedIn) {
+    loginForm.hidden = true;
+    registerForm.hidden = true;
+  } else {
+    loginForm.hidden = activeAuthMode !== 'login';
+    registerForm.hidden = activeAuthMode !== 'register';
+  }
+}
+
+if (authModeTabs) {
+  authModeTabs.addEventListener('click', event => {
+    const btn = targetElement(event)?.closest('[data-auth-mode]');
+    if (!btn) return;
+    setAuthMode(btn.dataset.authMode);
+  });
+}
 
 function showAuthError(message) {
   authError.textContent = message;
@@ -164,6 +193,8 @@ if (!configReady) {
       if (user) {
         document.body.dataset.authenticated = 'true';
         authStatus.textContent = `Accesso effettuato: ${user.displayName || user.email || user.uid}`;
+        if (authModeTabs) authModeTabs.hidden = true;
+        if (authIntentBanner) { authIntentBanner.hidden = true; authIntentBanner.textContent = ''; }
         loginForm.hidden = true;
         registerForm.hidden = true;
         logoutButton.hidden = false;
@@ -171,9 +202,9 @@ if (!configReady) {
         consumePendingIntent();
       } else {
         document.body.dataset.authenticated = 'false';
-        authStatus.textContent = 'Non autenticato · accedi o crea un account per usare le funzioni personali.';
-        loginForm.hidden = false;
-        registerForm.hidden = false;
+        authStatus.textContent = 'Non hai ancora effettuato l’accesso.';
+        if (authModeTabs) authModeTabs.hidden = false;
+        setAuthMode(activeAuthMode);
         logoutButton.hidden = true;
       }
     }, error => showAuthError(firebaseMessage(error)));
@@ -283,7 +314,7 @@ document.addEventListener('keydown', event => {
 
 // --- Navigazione app a schermate distinte e 3 aree (La mia lega, Campionato reale, Fantasy) ---
 const APP_VIEWS = new Set([
-  'home', 'rosa', 'mercato', 'calendario', 'campionato-classifica',
+  'home', 'come-si-gioca', 'rosa', 'mercato', 'calendario', 'campionato-classifica',
   'formazione', 'lega-calendario', 'classifiche', 'punteggi',
   'catalogo', 'account', 'regole', 'admin'
 ]);
@@ -298,6 +329,7 @@ const VIEW_TO_AREA = {
   mercato: 'fantasy',
   punteggi: 'fantasy',
   regole: 'fantasy',
+  'come-si-gioca': 'fantasy',
   catalogo: 'fantasy'
 };
 
@@ -305,6 +337,8 @@ const HASH_TO_VIEW = {
   '': '',
   '#top': 'home',
   '#view-home': 'home',
+  '#view-come-si-gioca': 'come-si-gioca',
+  '#come-si-gioca': 'come-si-gioca',
   '#view-rosa': 'rosa',
   '#fantasy-game': 'rosa',
   '#view-mercato': 'mercato',
@@ -411,9 +445,14 @@ function handleActionIntent(intent) {
   const isLoggedIn = Boolean(auth?.currentUser || document.body.dataset.authenticated === 'true');
   if (!isLoggedIn) {
     savePendingIntent(intent);
-    if (authStatus) {
-      authStatus.textContent = `Accedi o crea un account per ${route.label}: verrai riportato subito alla schermata richiesta.`;
+    if (authIntentBanner) {
+      authIntentBanner.textContent = `Dopo l’accesso vai subito a ${route.label}.`;
+      authIntentBanner.hidden = false;
     }
+    if (authStatus) {
+      authStatus.textContent = 'Scegli Accedi oppure Crea account per continuare.';
+    }
+    setAuthMode(intent === 'create-team' ? 'register' : 'login');
     setActiveView('account');
     return;
   }

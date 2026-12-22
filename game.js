@@ -28,6 +28,21 @@ import {
   archiveLeagueFlow, buildArchiveWarning, createLeagueFlow,
   isLeagueArchived, joinLeagueFlow, loadLeaguesFlow
 } from './league-actions.js';
+import {
+  OFFICIAL_TEAM_ID,
+  addLocalTeam,
+  appendLocalHistory,
+  createTeamsState,
+  deleteLocalTeam,
+  getActiveLocalTeam,
+  getTeamLogoUrl,
+  listAllTeams,
+  renameTeamInState,
+  selectActiveTeam,
+  setTeamLogoInState,
+  updateLocalTeam,
+  validateLogoFile
+} from './teams-store.js';
 
 const CATALOG_COLLECTION = 'catalog_futsal_2026_27_snapshots';
 const CATALOG_DOCUMENT = 'serie-a-2026-27';
@@ -61,6 +76,7 @@ const state = {
   matchesPhaseFilter: 'all', matchesStatusFilter: 'all', activeDetailMatchId: null, serieALoading: false,
   activeRound: null, transferCount: 0, trades: [],
   adminCorrectionRoster: [], adminMembersByLeague: new Map(),
+  teamsState: null, officialTeamSnapshot: null, teamFormMode: '', activeAppView: 'home',
   loading: false, catalogLoaded: false
 };
 
@@ -256,8 +272,372 @@ const adminScorePreviewPanel = $('adminScorePreviewPanel');
 const adminScorePreviewTableWrap = $('adminScorePreviewTableWrap');
 const adminScoreResultBox = $('adminScoreResultBox');
 const adminHistorySummaryList = $('adminHistorySummaryList');
+const myTeamsBar = $('myTeamsBar');
+const activeTeamMeta = $('activeTeamMeta');
+const newLocalTeamBtn = $('newLocalTeamBtn');
+const renameActiveTeamBtn = $('renameActiveTeamBtn');
+const deleteLocalTeamBtn = $('deleteLocalTeamBtn');
+const myTeamsList = $('myTeamsList');
+const teamNameInlineForm = $('teamNameInlineForm');
+const teamNameInlineInput = $('teamNameInlineInput');
+const teamNameInlineSubmit = $('teamNameInlineSubmit');
+const teamNameInlineCancel = $('teamNameInlineCancel');
+const localTeamNotice = $('localTeamNotice');
+const rosterCardTitle = $('rosterCardTitle');
+const journeyBreadcrumb = $('journeyBreadcrumb');
+const journeySteps = $('journeySteps');
+const journeyNextBtn = $('journeyNextBtn');
+const pitchStatusStrip = $('pitchStatusStrip');
+const pitchSquadLabel = $('pitchSquadLabel');
+const pitchCompletenessLabel = $('pitchCompletenessLabel');
+const pitchMissingRolesLabel = $('pitchMissingRolesLabel');
+const activeTeamLogo = $('activeTeamLogo');
+const teamLogoFileInput = $('teamLogoFileInput');
+const removeTeamLogoBtn = $('removeTeamLogoBtn');
+const teamLogoFeedback = $('teamLogoFeedback');
+const dashTeamLogo = $('dashTeamLogo');
+const dashTeamName = $('dashTeamName');
+const dashOpponentBadge = $('dashOpponentBadge');
+const dashLastMatch = $('dashLastMatch');
+const dashLastMatchSub = $('dashLastMatchSub');
+const lineupTeamLogo = $('lineupTeamLogo');
+const lineupTeamName = $('lineupTeamName');
+const lineupLeagueMeta = $('lineupLeagueMeta');
+const lineupRoundLabel = $('lineupRoundLabel');
+const lineupCountdownPill = $('lineupCountdownPill');
+const lineupOpponentLabel = $('lineupOpponentLabel');
+const lineupResetBtn = $('lineupResetBtn');
+const lineupClearBtn = $('lineupClearBtn');
+const lineupRetryBtn = $('lineupRetryBtn');
 let dashCountdownTimer = null;
 let renderLimit = 30;
+
+function safeLocalStorage() {
+  try {
+    return window.localStorage || null;
+  } catch {
+    return null;
+  }
+}
+function activeLocalTeam() {
+  return state.teamsState ? getActiveLocalTeam(state.teamsState) : null;
+}
+function isLocalTeamActive() {
+  return Boolean(activeLocalTeam());
+}
+function activeTeamName() {
+  const local = activeLocalTeam();
+  if (local) return local.name;
+  return state.teamsState?.officialName || 'Squadra principale';
+}
+function activeTeamLogoUrl() {
+  if (!state.teamsState) return '';
+  return getTeamLogoUrl(state.teamsState, state.teamsState.activeTeamId);
+}
+function teamInitials(name) {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return 'FF';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0] || ''}${words[1][0] || ''}`.toUpperCase();
+}
+function renderTeamLogoInto(node, logoUrl, name) {
+  if (!node) return;
+  node.replaceChildren();
+  if (logoUrl) {
+    const img = document.createElement('img');
+    img.src = logoUrl;
+    img.alt = `Logo ${name || 'squadra'}`;
+    node.append(img);
+  } else {
+    node.textContent = teamInitials(name);
+  }
+}
+function setLogoFeedback(message, error = false) {
+  if (!teamLogoFeedback) return;
+  teamLogoFeedback.hidden = !message;
+  teamLogoFeedback.textContent = message || '';
+  teamLogoFeedback.dataset.error = String(Boolean(error));
+}
+function snapshotOfficialTeamState() {
+  state.officialTeamSnapshot = {
+    roster: [...state.roster],
+    rosterComplete: Boolean(state.rosterComplete),
+    draftRoster: [...state.draftRoster],
+    lineup: {
+      starterIds: [...(state.lineup?.starterIds || [])],
+      captainId: state.lineup?.captainId == null ? null : String(state.lineup.captainId)
+    },
+    weekStarters: [...state.weekStarters],
+    weekCaptain: state.weekCaptain == null ? null : String(state.weekCaptain),
+    slotMovOrder: Array.isArray(state.slotMovOrder) ? [...state.slotMovOrder] : [null, null, null, null],
+    transferCount: Number(state.transferCount || 0),
+    selectedLeagueLineupSaved: state.selectedLeagueLineupSaved
+  };
+}
+function restoreOfficialTeamState() {
+  const snap = state.officialTeamSnapshot;
+  if (!snap) return;
+  state.roster = [...snap.roster];
+  state.rosterComplete = Boolean(snap.rosterComplete);
+  state.draftRoster = [...snap.draftRoster];
+  state.lineup = {
+    starterIds: [...(snap.lineup?.starterIds || [])],
+    captainId: snap.lineup?.captainId == null ? null : String(snap.lineup.captainId)
+  };
+  state.weekStarters = [...(snap.weekStarters || [])];
+  state.weekCaptain = snap.weekCaptain == null ? null : String(snap.weekCaptain);
+  state.slotMovOrder = Array.isArray(snap.slotMovOrder) ? [...snap.slotMovOrder] : [null, null, null, null];
+  state.transferCount = Number(snap.transferCount || 0);
+  state.selectedLeagueLineupSaved = snap.selectedLeagueLineupSaved;
+  state.confirmClearDraft = false;
+  state.selectedBenchId = null;
+}
+function applyLocalTeamToState(team) {
+  state.roster = [...(team.roster || [])];
+  state.rosterComplete = Boolean(team.rosterComplete);
+  state.draftRoster = [...(team.draftRoster || [])];
+  const savedLineup = team.lineup || {starterIds: [], captainId: null};
+  state.lineup = {
+    starterIds: [...(savedLineup.starterIds || [])],
+    captainId: savedLineup.captainId == null ? null : String(savedLineup.captainId)
+  };
+  state.weekStarters = [...(savedLineup.starterIds || [])].filter(id => state.roster.includes(id));
+  state.weekCaptain = savedLineup.captainId && state.weekStarters.includes(String(savedLineup.captainId))
+    ? String(savedLineup.captainId)
+    : null;
+  state.slotMovOrder = Array.isArray(team.slotMovOrder) ? team.slotMovOrder.slice(0, 4) : [null, null, null, null];
+  while (state.slotMovOrder.length < 4) state.slotMovOrder.push(null);
+  state.transferCount = Number(team.transferCount || 0);
+  state.selectedLeagueLineupSaved = Boolean(team.rosterComplete && state.weekStarters.length === 5 && state.weekCaptain);
+  state.confirmClearDraft = false;
+  state.selectedBenchId = null;
+}
+function persistCurrentLocalDraft(actionNote = '') {
+  const local = activeLocalTeam();
+  if (!local || !state.teamsState) return null;
+  const result = updateLocalTeam(state.teamsState, local.id, draft => {
+    draft.draftRoster = [...state.draftRoster];
+    draft.roster = [...state.roster];
+    draft.rosterComplete = Boolean(state.rosterComplete);
+    draft.transferCount = Number(state.transferCount || 0);
+    draft.lineup = {
+      starterIds: [...(state.lineup?.starterIds || [])],
+      captainId: state.lineup?.captainId == null ? null : String(state.lineup.captainId)
+    };
+    draft.slotMovOrder = Array.isArray(state.slotMovOrder) ? [...state.slotMovOrder] : [null, null, null, null];
+    if (actionNote) draft.history = appendLocalHistory(draft, actionNote);
+    return draft;
+  }, {storage: safeLocalStorage()});
+  state.teamsState = result.state;
+  return result.team;
+}
+function openTeamNameForm(mode) {
+  if (!teamNameInlineForm || !teamNameInlineInput) return;
+  state.teamFormMode = mode;
+  teamNameInlineForm.hidden = false;
+  teamNameInlineInput.value = mode === 'rename' ? activeTeamName() : '';
+  teamNameInlineInput.placeholder = mode === 'rename' ? 'Nuovo nome squadra' : 'Nome nuova squadra (es. Futsal Nord)';
+  if (teamNameInlineSubmit) teamNameInlineSubmit.textContent = mode === 'rename' ? 'Salva nome' : 'Crea squadra';
+  teamNameInlineInput.focus();
+  teamNameInlineInput.select();
+}
+function closeTeamNameForm() {
+  state.teamFormMode = '';
+  if (teamNameInlineForm) teamNameInlineForm.hidden = true;
+  if (teamNameInlineInput) teamNameInlineInput.value = '';
+}
+function renderMyTeamsBar() {
+  if (!myTeamsBar || !myTeamsList || !state.teamsState) return;
+  const local = activeLocalTeam();
+  const isLocal = Boolean(local);
+  const teams = listAllTeams(state.teamsState, state.officialTeamSnapshot || {
+    roster: state.roster,
+    rosterComplete: state.rosterComplete,
+    draftRoster: state.draftRoster,
+    lineup: state.lineup,
+    slotMovOrder: state.slotMovOrder,
+    transferCount: state.transferCount
+  });
+  myTeamsList.replaceChildren();
+  for (const team of teams) {
+    const active = team.id === state.teamsState.activeTeamId;
+    const btn = el('button', `my-team-tab${active ? ' is-active' : ''}${team.storageMode === 'local' ? ' is-local' : ''}`);
+    btn.type = 'button';
+    btn.dataset.selectTeam = team.id;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    const count = team.rosterComplete ? RULES.rosterSize : (team.draftRoster || []).length;
+    const tag = team.storageMode === 'local' ? 'Bozza locale' : 'Account';
+    const badge = el('span', 'team-logo-badge');
+    renderTeamLogoInto(badge, team.logoDataUrl || '', team.name);
+    const meta = el('span');
+    meta.append(
+      el('strong', '', team.name),
+      el('small', '', `${tag} · ${count}/${RULES.rosterSize}`)
+    );
+    btn.append(badge, meta);
+    myTeamsList.append(btn);
+  }
+  const currentLogo = activeTeamLogoUrl();
+  renderTeamLogoInto(activeTeamLogo, currentLogo, activeTeamName());
+  if (removeTeamLogoBtn) removeTeamLogoBtn.hidden = !currentLogo;
+  if (activeTeamMeta) {
+    activeTeamMeta.textContent = isLocal
+      ? `${local.name} · Bozza locale indipendente`
+      : `${activeTeamName()} · Rosa collegata all’account`;
+  }
+  if (rosterCardTitle) {
+    rosterCardTitle.textContent = `Rosa: ${activeTeamName()}`;
+  }
+  if (localTeamNotice) localTeamNotice.hidden = !isLocal;
+  if (deleteLocalTeamBtn) deleteLocalTeamBtn.hidden = !isLocal;
+  if (rosterStateBadge) {
+    if (isLocal) {
+      rosterStateBadge.textContent = state.rosterComplete
+        ? 'Bozza locale completa (10/10)'
+        : `Bozza locale (${state.draftRoster.length}/10)`;
+    } else {
+      rosterStateBadge.textContent = state.rosterComplete
+        ? 'Rosa ufficiale salvata'
+        : 'Bozza non ancora salvata';
+    }
+  }
+  syncLineupHeader();
+}
+function syncLineupHeader() {
+  const logoUrl = activeTeamLogoUrl();
+  const teamLabel = activeTeamName();
+  renderTeamLogoInto(lineupTeamLogo, logoUrl, teamLabel);
+  if (lineupTeamName) lineupTeamName.textContent = teamLabel;
+  if (lineupLeagueMeta) {
+    lineupLeagueMeta.textContent = state.selectedLeague
+      ? `${state.selectedLeague.name || 'Lega privata'} · Campionato H2H`
+      : isLocalTeamActive()
+      ? 'Bozza locale · nessuna lega collegata'
+      : 'Nessuna lega · Campionato H2H';
+  }
+  const rId = currentRoundId();
+  if (lineupRoundLabel) {
+    lineupRoundLabel.textContent = rId ? `${rId}ª giornata` : 'Giornata —';
+  }
+  const matchup = findMyUpcomingH2HMatch(state.selectedLeagueSchedule);
+  if (lineupOpponentLabel) {
+    if (!state.selectedLeague) {
+      lineupOpponentLabel.textContent = 'Prossima sfida: scegli una lega';
+    } else if ((state.selectedLeague.members?.length || 0) < 2) {
+      lineupOpponentLabel.textContent = 'Prossima sfida: servono almeno 2 iscritti';
+    } else if (matchup?.isBye) {
+      lineupOpponentLabel.textContent = `G${matchup.roundId}: turno di riposo`;
+    } else if (matchup?.opponentName) {
+      lineupOpponentLabel.textContent = `G${matchup.roundId}: vs ${matchup.opponentName}`;
+    } else {
+      lineupOpponentLabel.textContent = 'Prossima sfida: dato non disponibile';
+    }
+  }
+  const kickoff = roundKickoff();
+  const roundStatusEl = $('gameRoundStatus');
+  if (roundStatusEl) {
+    if (rId && kickoff) {
+      roundStatusEl.textContent = `Scadenza futsal: ${formatRomeDateTimeLabel(kickoff)} (Europe/Rome)`;
+    } else {
+      roundStatusEl.textContent = 'Scadenza futsal: dato non disponibile';
+    }
+  }
+  updateDashboardCountdown();
+}
+function switchToTeam(teamId) {
+  if (!state.teamsState || teamId === state.teamsState.activeTeamId) return;
+  closeTeamNameForm();
+  setLogoFeedback('');
+  if (lineupRetryBtn) lineupRetryBtn.hidden = true;
+  // Salva sempre lo stato della squadra attiva prima di cambiare.
+  if (isLocalTeamActive()) {
+    persistCurrentLocalDraft();
+  } else {
+    snapshotOfficialTeamState();
+  }
+  state.teamsState = selectActiveTeam(state.teamsState, teamId, {storage: safeLocalStorage()});
+  const nextLocal = getActiveLocalTeam(state.teamsState);
+  if (nextLocal) {
+    applyLocalTeamToState(nextLocal);
+    flash(`Squadra attiva: ${nextLocal.name} (bozza locale indipendente).`);
+  } else {
+    restoreOfficialTeamState();
+    flash(`Squadra attiva: ${activeTeamName()} (collegata all’account).`);
+  }
+  renderRoster();
+  updateRoundForms();
+  renderParticipantDashboard();
+}
+function updatePitchStatusStrip() {
+  if (!pitchStatusStrip) return;
+  const rosterSet = new Set(state.roster.map(String));
+  const starters = [...new Set(state.weekStarters.map(String))].filter(id => rosterSet.has(id) && state.playersById.has(id));
+  const gkCount = starters.filter(id => isGoalkeeper(state.playersById.get(id))).length;
+  const movCount = starters.filter(id => !isGoalkeeper(state.playersById.get(id))).length;
+  const hasCaptain = Boolean(state.weekCaptain && starters.includes(String(state.weekCaptain)));
+  const complete = Boolean(state.rosterComplete && gkCount === 1 && movCount === 4 && hasCaptain);
+  const tag = isLocalTeamActive() ? 'Bozza locale' : 'Account';
+
+  if (pitchSquadLabel) pitchSquadLabel.textContent = `${activeTeamName()} · ${tag}`;
+  if (pitchCompletenessLabel) {
+    pitchCompletenessLabel.textContent = `${starters.length} / 5 titolari · ${hasCaptain ? 'Capitano OK' : 'Capitano mancante'}`;
+  }
+  if (pitchMissingRolesLabel) {
+    if (!state.rosterComplete) {
+      pitchMissingRolesLabel.textContent = `Completa prima la rosa (${state.draftRoster.length}/10 giocatori in bozza).`;
+    } else if (complete) {
+      pitchMissingRolesLabel.textContent = isLocalTeamActive()
+        ? 'Formazione completa. Premi «Salva bozza locale» per conservarla.'
+        : (state.selectedLeagueLineupSaved
+          ? 'Formazione completa e salvata per questa giornata.'
+          : 'Formazione completa. Premi «Salva formazione» per inviarla.');
+    } else {
+      const missing = [];
+      if (gkCount < 1) missing.push('1 POR');
+      if (movCount < 4) missing.push(`${4 - movCount} MOV`);
+      if (!hasCaptain) missing.push('capitano');
+      pitchMissingRolesLabel.textContent = `Mancano: ${missing.join(' · ')}.`;
+    }
+  }
+  pitchStatusStrip.classList.toggle('is-ok', complete);
+  pitchStatusStrip.classList.toggle('is-warn', !complete);
+}
+function renderJourneyBreadcrumb() {
+  if (!journeyBreadcrumb || !journeySteps) return;
+  const view = state.activeAppView || 'rosa';
+  const stepMap = {
+    rosa: 'rosa',
+    mercato: 'rosa',
+    formazione: 'formazione',
+    classifiche: 'classifiche',
+    'lega-calendario': 'lega-calendario'
+  };
+  const activeStep = stepMap[view] || 'rosa';
+  journeySteps.querySelectorAll('[data-jstep]').forEach(node => {
+    node.classList.toggle('is-current', node.dataset.jstep === activeStep);
+    const key = node.dataset.jstep;
+    const isDone = (key === 'rosa' && state.rosterComplete)
+      || (key === 'classifiche' && Boolean(state.selectedLeague))
+      || (key === 'formazione' && Boolean(state.selectedLeagueLineupSaved));
+    node.classList.toggle('is-done', isDone && key !== activeStep);
+  });
+  if (journeyNextBtn) {
+    if (!state.rosterComplete) {
+      journeyNextBtn.textContent = view === 'mercato' ? 'Controlla rosa' : 'Vai al mercato';
+      journeyNextBtn.dataset.appTab = view === 'mercato' ? 'rosa' : 'mercato';
+    } else if (!state.selectedLeague && !isLocalTeamActive()) {
+      journeyNextBtn.textContent = 'Scegli o crea lega';
+      journeyNextBtn.dataset.appTab = 'classifiche';
+    } else if (view !== 'formazione') {
+      journeyNextBtn.textContent = 'Vai alla formazione';
+      journeyNextBtn.dataset.appTab = 'formazione';
+    } else {
+      journeyNextBtn.textContent = 'Vedi leghe e sfide';
+      journeyNextBtn.dataset.appTab = 'classifiche';
+    }
+  }
+}
 
 function activeDraftIds() {
   return state.rosterComplete ? state.roster : state.draftRoster;
@@ -462,7 +842,9 @@ function renderRoster() {
   renderPlayerPicker();
   renderFormationControls();
   renderSwapControls();
-  renderTradeChoices();
+  renderMyTeamsBar();
+  updatePitchStatusStrip();
+  renderJourneyBreadcrumb();
 }
 function renderPlayerPicker() {
   const queryText = normalize(searchBox.value);
@@ -593,9 +975,13 @@ function renderSwapPreview() {
     $('gameConfirmSwap').disabled = true;
     return;
   }
-  swapPreview.textContent = `Anteprima valida: ${result.spent}/${RULES.budget} cr (${result.remaining} residui) · ${result.goalkeepers} POR, ${result.fieldPlayers} MOV · club OK.`;
+  const local = isLocalTeamActive();
+  const canSwapNow = local ? state.rosterComplete : marketOpen();
+  swapPreview.textContent = local
+    ? `Anteprima bozza locale valida: ${result.spent}/${RULES.budget} cr (${result.remaining} residui) · ${result.goalkeepers} POR, ${result.fieldPlayers} MOV · club OK.`
+    : `Anteprima valida: ${result.spent}/${RULES.budget} cr (${result.remaining} residui) · ${result.goalkeepers} POR, ${result.fieldPlayers} MOV · club OK.`;
   swapPreview.dataset.valid = 'true';
-  $('gameConfirmSwap').disabled = state.loading || !marketOpen() || remaining === 0;
+  $('gameConfirmSwap').disabled = state.loading || !canSwapNow || remaining === 0;
 }
 function renderSwapControls() {
   swapBox.hidden = !state.rosterComplete;
@@ -625,64 +1011,34 @@ function renderSwapControls() {
   }
   if ([...swapIn.options].some(opt => opt.value === prevIn)) swapIn.value = prevIn;
   const remaining = Math.max(0, RULES.maxTransfers - state.transferCount);
-  swapStatus.textContent = marketOpen()
-    ? `Giornata ${currentRoundId()} · cambi usati ${state.transferCount}/${RULES.maxTransfers} · disponibili ${remaining}.`
-    : 'Per sostituire giocatori serve una giornata aperta con il primo calcio d’inizio ancora futuro.';
+  if (isLocalTeamActive()) {
+    swapStatus.textContent = `Bozza locale (${activeTeamName()}) · cambi usati ${state.transferCount}/${RULES.maxTransfers} · disponibili ${remaining}. Nessuna scrittura su server.`;
+  } else {
+    swapStatus.textContent = marketOpen()
+      ? `Giornata ${currentRoundId()} · cambi usati ${state.transferCount}/${RULES.maxTransfers} · disponibili ${remaining}.`
+      : 'Per sostituire giocatori serve una giornata aperta con il primo calcio d’inizio ancora futuro.';
+  }
   renderSwapPreview();
 }
 function renderTradeChoices() {
-  if (!tradeForm) return;
-  const archived = isLeagueArchived(state.selectedLeague);
-  tradeForm.hidden = archived;
-  if (leagueTradeArchivedNote) leagueTradeArchivedNote.hidden = !archived;
-  const prevRec = tradeRecipient.value;
-  const prevGive = tradeGive.value;
-  const prevRecv = tradeReceive.value;
-  tradeRecipient.replaceChildren(new Option('Scegli un membro della lega', ''));
-  tradeGive.replaceChildren(new Option('Giocatore che offri (dalla tua rosa)', ''));
-  tradeReceive.replaceChildren(new Option('Giocatore che richiedi (dal catalogo)', ''));
-  for (const member of state.selectedLeague?.members || []) {
-    if (member.uid === state.uid) continue;
-    tradeRecipient.add(new Option(member.displayName || member.uid, member.uid));
-  }
-  if (state.rosterComplete) {
-    for (const id of state.roster) {
-      const player = state.playersById.get(id);
-      if (player) tradeGive.add(new Option(playerLabel(player), id));
-    }
-  }
-  for (const player of state.players) {
-    if (state.roster.includes(player.id)) continue;
-    tradeReceive.add(new Option(playerLabel(player), player.id));
-  }
-  if ([...tradeRecipient.options].some(o => o.value === prevRec)) tradeRecipient.value = prevRec;
-  if ([...tradeGive.options].some(o => o.value === prevGive)) tradeGive.value = prevGive;
-  if ([...tradeReceive.options].some(o => o.value === prevRecv)) tradeReceive.value = prevRecv;
+  // Gli scambi tra utenti sono stati disattivati: nessuna creazione o modifica consentita.
+  if (tradeForm) tradeForm.hidden = true;
+  if (leagueTradeArchivedNote) leagueTradeArchivedNote.hidden = true;
   updateTradeButtonState();
 }
 function updateTradeButtonState() {
-  const canPropose = Boolean(
-    state.selectedLeague &&
-    !isLeagueArchived(state.selectedLeague) &&
-    state.rosterComplete &&
-    marketOpen() &&
-    state.transferCount < RULES.maxTransfers &&
-    tradeRecipient.value &&
-    tradeGive.value &&
-    tradeReceive.value &&
-    tradeGive.value !== tradeReceive.value
-  );
-  $('gameCreateTrade').disabled = !canPropose || state.loading;
+  const createBtn = $('gameCreateTrade');
+  if (createBtn) createBtn.disabled = true;
 }
 function personName(uid) {
   return state.selectedLeague?.members?.find(member => member.uid === uid)?.displayName || uid;
 }
 function renderTradeList() {
+  if (!tradeList) return;
   tradeList.replaceChildren();
-  const leagueArchived = isLeagueArchived(state.selectedLeague);
   const ownTrades = state.trades.filter(trade => trade.fromUid === state.uid || trade.toUid === state.uid);
   if (!ownTrades.length) {
-    tradeList.append(el('p', 'game-small-inline', 'Non ci sono proposte di scambio in questa lega.'));
+    tradeList.append(el('p', 'game-small-inline', 'Nessuno scambio precedente registrato in questa lega. Gli scambi tra utenti sono disattivati.'));
     return;
   }
   for (const trade of ownTrades) {
@@ -690,36 +1046,17 @@ function renderTradeList() {
     const fromPlayer = state.playersById.get(String(trade.fromPlayerId));
     const toPlayer = state.playersById.get(String(trade.toPlayerId));
     const statusMap = {
-      pending: 'in attesa di consenso del destinatario',
-      accepted: 'accettato (record storico)',
-      settled: 'completato con doppio consenso',
-      rejected: 'rifiutato',
-      cancelled: 'annullato dal proponente'
+      pending: 'in sospeso (disattivato — sola lettura)',
+      accepted: 'accettato (storico)',
+      settled: 'completato (storico)',
+      rejected: 'rifiutato (storico)',
+      cancelled: 'annullato (storico)'
     };
-    const title = `${personName(trade.fromUid)} offre ${fromPlayer ? playerLabel(fromPlayer) : trade.fromPlayerId} per ${toPlayer ? playerLabel(toPlayer) : trade.toPlayerId} a ${personName(trade.toUid)}`;
+    const title = `${personName(trade.fromUid)} offriva ${fromPlayer ? playerLabel(fromPlayer) : trade.fromPlayerId} per ${toPlayer ? playerLabel(toPlayer) : trade.toPlayerId} a ${personName(trade.toUid)}`;
     row.append(
       el('strong', '', title),
-      el('small', '', `Stato: ${statusMap[trade.status] || trade.status} · Giornata ${trade.roundId || '—'}`)
+      el('small', '', `Stato: ${statusMap[trade.status] || `${trade.status} (sola lettura)`} · Giornata ${trade.roundId || '—'}`)
     );
-    const actions = el('div', 'game-trade-actions');
-    if (trade.status === 'pending' && trade.toUid === state.uid) {
-      const accept = el('button', 'catalog-select game-btn-accept', 'Accetta e applica scambio');
-      accept.type = 'button';
-      accept.dataset.acceptTrade = trade.id;
-      accept.disabled = leagueArchived || !marketOpen() || !state.rosterComplete || state.loading;
-      const reject = el('button', 'catalog-select game-btn-reject', 'Rifiuta');
-      reject.type = 'button';
-      reject.dataset.rejectTrade = trade.id;
-      reject.disabled = leagueArchived || state.loading;
-      actions.append(accept, reject);
-    } else if (trade.status === 'pending' && trade.fromUid === state.uid) {
-      const cancel = el('button', 'catalog-select game-btn-reject', 'Annulla proposta');
-      cancel.type = 'button';
-      cancel.dataset.cancelTrade = trade.id;
-      cancel.disabled = leagueArchived || state.loading;
-      actions.append(cancel);
-    }
-    if (actions.childNodes.length) row.append(actions);
     tradeList.append(row);
   }
 }
@@ -803,15 +1140,27 @@ async function loadActiveRound() {
   updateRoundForms();
 }
 function canEditPitchLineup() {
+  if (isLocalTeamActive()) return Boolean(state.rosterComplete);
   return Boolean(state.selectedLeague && !isLeagueArchived(state.selectedLeague) && state.rosterComplete && marketOpen());
 }
 function updatePitchReadonlyBanner() {
   if (!pitchReadonlyBanner) return;
   const editable = canEditPitchLineup();
-  const saved = Boolean(state.selectedLeagueLineupSaved && state.selectedLeague && currentRoundId());
+  const isLocal = isLocalTeamActive();
+  const saved = Boolean(state.selectedLeagueLineupSaved && (isLocal || (state.selectedLeague && currentRoundId())));
   pitchReadonlyBanner.classList.toggle('is-locked', !editable);
   pitchReadonlyBanner.classList.toggle('is-saved', editable && saved);
   if (futsalPitch) futsalPitch.classList.toggle('is-readonly', !editable);
+  if (isLocal) {
+    if (!state.rosterComplete) {
+      pitchReadonlyBanner.textContent = `Bozza locale "${activeTeamName()}": salva prima 10 giocatori nella rosa per schierare l’1+4.`;
+    } else if (saved) {
+      pitchReadonlyBanner.textContent = `Bozza locale "${activeTeamName()}" salvata nel browser. Non modifica la squadra dell’account né il server.`;
+    } else {
+      pitchReadonlyBanner.textContent = `Bozza locale "${activeTeamName()}": scegli 1+4 e capitano, poi salva in locale.`;
+    }
+    return;
+  }
   if (!state.rosterComplete) {
     pitchReadonlyBanner.textContent = 'Modalità consultazione: salva prima la rosa ufficiale da 10 giocatori per schierare i titolari sul campo.';
   } else if (!state.selectedLeague) {
@@ -843,10 +1192,17 @@ function updateRoundForms() {
   if (lineupForm) lineupForm.hidden = false;
   eventForm.hidden = !canRecordEvents;
   const valid = validateLineup(state.weekStarters, state.weekCaptain, state.roster, state.playersById);
-  if ($('gameSubmitLineup')) $('gameSubmitLineup').disabled = !editable || !valid.ok;
+  const submitBtn = $('gameSubmitLineup');
+  if (submitBtn) {
+    submitBtn.disabled = !editable || !valid.ok;
+    submitBtn.textContent = isLocalTeamActive() ? 'Salva bozza locale' : 'Salva formazione';
+  }
+  if (lineupResetBtn) lineupResetBtn.disabled = !editable;
+  if (lineupClearBtn) lineupClearBtn.disabled = !editable;
+  syncLineupHeader();
   updatePitchReadonlyBanner();
+  updatePitchStatusStrip();
   renderSwapControls();
-  renderTradeChoices();
   renderTradeList();
   renderAdminOfficialRoundCard();
 }
@@ -875,6 +1231,11 @@ async function loadRosterAndLineup() {
   } : {starterIds: [], captainId: null};
   if (state.lineup.starterIds.some(id => !state.roster.includes(id))) {
     state.lineup = {starterIds: [], captainId: null};
+  }
+  snapshotOfficialTeamState();
+  const activeLocal = activeLocalTeam();
+  if (activeLocal) {
+    applyLocalTeamToState(activeLocal);
   }
   renderRoster();
 }
@@ -1331,7 +1692,7 @@ function updateLeagueSummaryMeta(league) {
       ? 'Ruolo Owner: puoi rinominare la lega, rigenerare il codice, gestire co-admin/membri e archiviare. Nessun potere ADMIN Fanta Futsal.'
       : role === 'admin'
       ? 'Ruolo Co-admin: puoi consultare le formazioni inviate e il registro di questa lega. Nessun potere owner né ADMIN Fanta Futsal.'
-      : 'Ruolo Partecipante: puoi inviare la tua formazione, proporre scambi bilaterali e consultare calendario e classifiche.';
+      : 'Ruolo Partecipante: puoi inviare la tua formazione e consultare calendario e classifiche.';
   }
 }
 function setActiveLeagueTab(tab) {
@@ -1400,12 +1761,12 @@ function renderLeagueCompetitionTab(league, schedule) {
     ? 'Lega archiviata in sola lettura: solo l’owner può ripristinarla.'
     : 'I partecipanti schierano la formazione entro la scadenza; l’ADMIN Fanta Futsal convalida i tabellini a fine giornata.'));
   const boxMissing = el('div', 'league-info-box');
-  boxMissing.append(el('h5', '', 'Funzioni non ancora presenti'));
+  boxMissing.append(el('h5', '', 'Limiti attuali'));
   const ul = document.createElement('ul');
   for (const text of [
-    'Creazione manuale di più competizioni nella stessa lega',
-    'Coppa ad eliminazione diretta o torneo solo a punti',
-    'Scelta di numero minimo/massimo iscritti o rigenerazione calendario'
+    '1 sola competizione H2H automatica per lega (nessuna coppa separata)',
+    '1 sola squadra account collegabile per lega (bozze extra solo locali)',
+    'Nessun limite massimo iscritti configurabile o rigenerazione calendario'
   ]) {
     ul.append(el('li', '', text));
   }
@@ -1474,6 +1835,37 @@ function resolveNextRealSerieAMatch() {
   candidates.sort((a, b) => a.ms - b.ms);
   return candidates[0];
 }
+function findLastPlayedH2HMatch(schedule) {
+  if (!state.uid || !schedule?.rounds?.length) return null;
+  const scored = schedule.rounds.filter(r => r && r.status === 'scored');
+  if (!scored.length) return null;
+  const latest = scored[scored.length - 1];
+  if (latest.byeUid === state.uid) {
+    return {roundId: latest.roundId, isBye: true, status: 'scored'};
+  }
+  const match = (latest.matches || []).find(m => m.homeUid === state.uid || m.awayUid === state.uid);
+  if (!match) return null;
+  const isHome = match.homeUid === state.uid;
+  return {
+    roundId: latest.roundId,
+    isBye: false,
+    isHome,
+    status: 'scored',
+    opponentName: isHome ? match.awayName : match.homeName,
+    myPoints: isHome ? match.homePoints : match.awayPoints,
+    oppPoints: isHome ? match.awayPoints : match.homePoints
+  };
+}
+function formatCountdownCompact(diffMs) {
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return 'Chiusa';
+  const totalSec = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (days > 0) return `${days}g ${hours}h`;
+  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 function formatCountdownMs(diffMs) {
   if (!Number.isFinite(diffMs) || diffMs <= 0) return 'Scadenza raggiunta';
   const totalSec = Math.floor(diffMs / 1000);
@@ -1485,14 +1877,23 @@ function formatCountdownMs(diffMs) {
   return `Mancano ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 function updateDashboardCountdown() {
-  if (!dashCountdown) return;
   const kickoff = roundKickoff();
-  if (!state.uid || state.activeRound?.status !== 'open' || !kickoff) {
-    dashCountdown.textContent = '';
-    return;
+  const isOpen = Boolean(state.activeRound?.status === 'open' && kickoff);
+  const diff = isOpen ? kickoff.getTime() - Date.now() : -1;
+  if (dashCountdown) {
+    if (!state.uid || !isOpen) {
+      dashCountdown.textContent = '';
+    } else {
+      dashCountdown.textContent = diff > 0 ? formatCountdownMs(diff) : 'Scadenza raggiunta · sola lettura';
+    }
   }
-  const diff = kickoff.getTime() - Date.now();
-  dashCountdown.textContent = diff > 0 ? formatCountdownMs(diff) : 'Scadenza raggiunta · sola lettura';
+  if (lineupCountdownPill) {
+    if (!isOpen) {
+      lineupCountdownPill.textContent = state.activeRound?.status === 'closed' ? 'Chiusa' : 'N/D';
+    } else {
+      lineupCountdownPill.textContent = diff > 0 ? formatCountdownCompact(diff) : 'Chiusa';
+    }
+  }
 }
 function ensureDashboardTimer() {
   if (dashCountdownTimer) {
@@ -1511,15 +1912,19 @@ function renderParticipantDashboard() {
     return;
   }
   const name = state.displayName || state.email.split('@')[0] || 'Allenatore';
+  const teamLabel = activeTeamName();
+  const teamTag = isLocalTeamActive() ? 'Bozza locale' : 'Account';
   dashGreeting.textContent = `Ciao, ${name}`;
+  if (dashTeamName) dashTeamName.textContent = teamLabel;
+  renderTeamLogoInto(dashTeamLogo, activeTeamLogoUrl(), teamLabel);
   const activeLeagues = state.leagues.filter(l => !isLeagueArchived(l));
   const selected = state.selectedLeague;
   if (dashSubtitle) {
     dashSubtitle.textContent = selected
-      ? `Lega attiva: "${selected.name || 'Lega privata'}" · ${selected.members?.length || 0} partecipanti.`
+      ? `${teamTag} · Lega "${selected.name || 'Lega privata'}" · Campionato H2H`
       : activeLeagues.length
-      ? 'Scegli una lega in Le mie leghe per vedere la tua sfida H2H e inviare la formazione.'
-      : 'Completa la rosa e crea o unisciti alla tua prima lega privata.';
+      ? `${teamTag} · Scegli una lega per vedere la prossima sfida.`
+      : `${teamTag} · Completa la squadra e crea o entra in una lega.`;
   }
 
   const rId = currentRoundId();
@@ -1529,18 +1934,18 @@ function renderParticipantDashboard() {
       const stLabel = state.activeRound?.status === 'open'
         ? (kickoff && kickoff.getTime() <= Date.now() ? 'In corso (bloccata)' : 'Aperta')
         : state.activeRound?.scoringComplete === true ? 'Calcolata' : 'Chiusa (in attesa calcolo)';
-      dashNextFantasyRound.textContent = `Giornata ${rId}`;
-      if (dashNextFantasySub) dashNextFantasySub.textContent = `Stato: ${stLabel}`;
+      dashNextFantasyRound.textContent = `${rId}ª giornata · ${stLabel}`;
+      if (dashNextFantasySub) dashNextFantasySub.textContent = '';
     } else {
       dashNextFantasyRound.textContent = 'Dato non disponibile';
-      if (dashNextFantasySub) dashNextFantasySub.textContent = 'Nessuna giornata fantasy aperta dall’ADMIN';
+      if (dashNextFantasySub) dashNextFantasySub.textContent = '';
     }
   }
   if (dashDeadline) {
     if (rId && kickoff) {
-      dashDeadline.textContent = formatRomeDateTimeLabel(kickoff);
+      dashDeadline.textContent = `Scadenza futsal: ${formatRomeDateTimeLabel(kickoff)} (Europe/Rome)`;
     } else {
-      dashDeadline.textContent = 'Dato non disponibile';
+      dashDeadline.textContent = 'Scadenza futsal: dato non disponibile';
     }
   }
   updateDashboardCountdown();
@@ -1549,50 +1954,78 @@ function renderParticipantDashboard() {
   if (dashLineupStatus && dashLineupSub && dashLineupCard) {
     dashLineupCard.classList.remove('is-ok', 'is-warn');
     if (!state.rosterComplete) {
-      dashLineupStatus.textContent = 'Rosa incompleta';
-      dashLineupSub.textContent = `Hai ${state.draftRoster.length}/10 giocatori in bozza`;
+      dashLineupStatus.textContent = 'Da inserire';
+      dashLineupSub.textContent = `Completa prima la rosa (${state.draftRoster.length}/10 giocatori).`;
       dashLineupCard.classList.add('is-warn');
+    } else if (isLocalTeamActive()) {
+      dashLineupStatus.textContent = state.selectedLeagueLineupSaved ? 'Salvata (locale)' : 'Da inserire';
+      dashLineupSub.textContent = state.selectedLeagueLineupSaved
+        ? 'Salvata come bozza locale nel browser.'
+        : 'Seleziona 1 portiere, 4 di movimento e capitano.';
+      dashLineupCard.classList.add(state.selectedLeagueLineupSaved ? 'is-ok' : 'is-warn');
     } else if (!selected) {
-      dashLineupStatus.textContent = 'Scegli una lega';
-      dashLineupSub.textContent = 'Seleziona una lega attiva per inviare l’1+4';
+      dashLineupStatus.textContent = 'Da inserire';
+      dashLineupSub.textContent = 'Scegli o crea una lega attiva per inviare la formazione.';
       dashLineupCard.classList.add('is-warn');
     } else if (isLeagueArchived(selected)) {
-      dashLineupStatus.textContent = 'Sola lettura';
-      dashLineupSub.textContent = 'Lega archiviata';
+      dashLineupStatus.textContent = 'Chiusa';
+      dashLineupSub.textContent = 'La lega selezionata è archiviata in sola lettura.';
     } else if (!rId) {
-      dashLineupStatus.textContent = 'In attesa giornata';
-      dashLineupSub.textContent = 'Puoi preparare la formazione personale di base';
+      dashLineupStatus.textContent = 'Chiusa';
+      dashLineupSub.textContent = 'Nessuna giornata futsal aperta al momento.';
     } else if (state.selectedLeagueLineupSaved) {
-      dashLineupStatus.textContent = 'Formazione salvata';
-      dashLineupSub.textContent = marketOpen() ? `Giornata ${rId} · modificabile fino al kickoff` : `Giornata ${rId} · bloccata`;
+      dashLineupStatus.textContent = 'Salvata';
+      dashLineupSub.textContent = marketOpen() ? `Modificabile fino al calcio d’inizio (G${rId}).` : `Bloccata dopo la scadenza (G${rId}).`;
       dashLineupCard.classList.add('is-ok');
     } else if (marketOpen()) {
-      dashLineupStatus.textContent = 'Da inviare';
-      dashLineupSub.textContent = `Non hai ancora salvato la formazione per G${rId}`;
+      dashLineupStatus.textContent = 'Da inserire';
+      dashLineupSub.textContent = `Inserisci la formazione per G${rId}.`;
       dashLineupCard.classList.add('is-warn');
     } else {
-      dashLineupStatus.textContent = 'Non inviata';
-      dashLineupSub.textContent = `Scadenza superata per G${rId}`;
+      dashLineupStatus.textContent = 'Chiusa';
+      dashLineupSub.textContent = `Scadenza superata per G${rId}.`;
     }
   }
 
   const matchup = findMyUpcomingH2HMatch(state.selectedLeagueSchedule);
   if (dashOpponent && dashOpponentSub) {
     if (!selected) {
-      dashOpponent.textContent = 'Dato non disponibile';
-      dashOpponentSub.textContent = 'Seleziona una lega privata';
+      if (dashOpponentBadge) dashOpponentBadge.textContent = 'VS';
+      dashOpponent.textContent = 'Nessuna sfida';
+      dashOpponentSub.textContent = 'Entra o crea una lega per vedere il prossimo avversario.';
     } else if ((selected.members?.length || 0) < 2) {
+      if (dashOpponentBadge) dashOpponentBadge.textContent = '02';
       dashOpponent.textContent = 'In attesa iscritti';
-      dashOpponentSub.textContent = 'Servono almeno 2 partecipanti per il calendario H2H';
+      dashOpponentSub.textContent = 'Servono almeno 2 partecipanti nella lega.';
     } else if (matchup?.isBye) {
+      if (dashOpponentBadge) dashOpponentBadge.textContent = 'BYE';
       dashOpponent.textContent = 'Riposo';
-      dashOpponentSub.textContent = `Giornata ${matchup.roundId} · turno automatico (0 pt H2H)`;
+      dashOpponentSub.textContent = `Giornata ${matchup.roundId} · turno automatico (0 pt H2H).`;
     } else if (matchup?.opponentName) {
+      if (dashOpponentBadge) dashOpponentBadge.textContent = teamInitials(matchup.opponentName);
       dashOpponent.textContent = matchup.opponentName;
-      dashOpponentSub.textContent = `Giornata ${matchup.roundId} · ${matchup.isHome ? 'Casa' : 'Trasferta'}${matchup.myPoints != null ? ` · ${matchup.myPoints}–${matchup.oppPoints}` : ''}`;
+      dashOpponentSub.textContent = `Giornata ${matchup.roundId} · ${matchup.isHome ? 'Casa' : 'Trasferta'}`;
     } else {
+      if (dashOpponentBadge) dashOpponentBadge.textContent = 'VS';
       dashOpponent.textContent = 'Dato non disponibile';
-      dashOpponentSub.textContent = 'Nessuna sfida trovata nel calendario corrente';
+      dashOpponentSub.textContent = 'Nessun incontro programmato nel calendario.';
+    }
+  }
+
+  const lastPlayed = findLastPlayedH2HMatch(state.selectedLeagueSchedule);
+  if (dashLastMatch && dashLastMatchSub) {
+    if (!selected) {
+      dashLastMatch.textContent = 'Nessuna gara';
+      dashLastMatchSub.textContent = 'Entra in una lega per consultare i risultati.';
+    } else if (!lastPlayed) {
+      dashLastMatch.textContent = 'Nessuna gara conclusa';
+      dashLastMatchSub.textContent = 'I punteggi compaiono dopo la convalida ufficiale.';
+    } else if (lastPlayed.isBye) {
+      dashLastMatch.textContent = `G${lastPlayed.roundId} · Riposo`;
+      dashLastMatchSub.textContent = 'Giornata calcolata · 0 pt H2H.';
+    } else {
+      dashLastMatch.textContent = `${lastPlayed.myPoints ?? '—'}–${lastPlayed.oppPoints ?? '—'} vs ${lastPlayed.opponentName}`;
+      dashLastMatchSub.textContent = `Giornata ${lastPlayed.roundId} · Calcolo ufficiale confermato`;
     }
   }
 
@@ -1600,35 +2033,36 @@ function renderParticipantDashboard() {
   if (dashNextRealMatch && dashNextRealMatchSub) {
     if (nextReal) {
       dashNextRealMatch.textContent = `${nextReal.match.homeTeamName} – ${nextReal.match.awayTeamName}`;
-      dashNextRealMatchSub.textContent = `G${nextReal.roundNumber} · ${formatRomeDateTimeLabel(nextReal.ms)}`;
+      dashNextRealMatchSub.textContent = `G${nextReal.roundNumber} · ${formatRomeDateTimeLabel(nextReal.ms)} (Europe/Rome)`;
     } else {
       dashNextRealMatch.textContent = 'Dato non disponibile';
-      dashNextRealMatchSub.textContent = 'Consulta il calendario ufficiale Serie A';
+      dashNextRealMatchSub.textContent = 'Serie A Kinto (Calcio a 5)';
     }
   }
 
   if (dashLeagueInfo && dashRosterInfo) {
-    dashLeagueInfo.textContent = `${activeLeagues.length} ${activeLeagues.length === 1 ? 'lega attiva' : 'leghe attive'}`;
-    dashRosterInfo.textContent = state.rosterComplete
-      ? `Rosa ufficiale completa (10/10)`
-      : `Rosa da completare (${state.draftRoster.length}/10 in bozza)`;
+    dashLeagueInfo.textContent = selected ? (selected.name || 'Lega privata') : `${activeLeagues.length} ${activeLeagues.length === 1 ? 'lega attiva' : 'leghe attive'}`;
+    dashRosterInfo.textContent = selected
+      ? `Campionato H2H · ${selected.members?.length || 0} iscritti`
+      : 'Nessuna lega selezionata';
   }
 
   if (dashPrimaryCta) {
     if (!state.rosterComplete) {
-      dashPrimaryCta.textContent = 'Completa la mia rosa';
+      dashPrimaryCta.textContent = 'Completa la squadra';
       dashPrimaryCta.dataset.appTab = 'rosa';
-    } else if (!selected) {
-      dashPrimaryCta.textContent = activeLeagues.length ? 'Apri le mie leghe' : 'Crea o unisciti a una lega';
+    } else if (!selected && !isLocalTeamActive()) {
+      dashPrimaryCta.textContent = activeLeagues.length ? 'Apri le mie leghe' : 'Entra o crea una lega';
       dashPrimaryCta.dataset.appTab = 'classifiche';
-    } else if (marketOpen() && !isLeagueArchived(selected)) {
-      dashPrimaryCta.textContent = state.selectedLeagueLineupSaved ? 'Modifica formazione' : 'Schiera la formazione';
+    } else if (isLocalTeamActive() || (marketOpen() && !isLeagueArchived(selected))) {
+      dashPrimaryCta.textContent = state.selectedLeagueLineupSaved ? 'Modifica formazione' : 'Inserisci formazione';
       dashPrimaryCta.dataset.appTab = 'formazione';
     } else {
       dashPrimaryCta.textContent = 'Vedi classifica e risultati';
       dashPrimaryCta.dataset.appTab = 'classifiche';
     }
   }
+  syncLineupHeader();
 }
 function createLeagueListButton(league, selectedId, archived = false) {
   const isSelected = league.id === selectedId;
@@ -2388,6 +2822,7 @@ function renderPitchLineup() {
     }
   }
   syncLineupFormControls();
+  updatePitchStatusStrip();
   setLineupMode(state.lineupMode);
 }
 async function loadLeagueLineup(leagueId) {
@@ -3448,11 +3883,24 @@ async function saveOfficialRoster() {
   const validation = validateRoster(ids, state.playersById, playerPrice, {requireComplete: true});
   if (!validation.ok) throw new Error(validation.message);
 
+  if (isLocalTeamActive()) {
+    state.roster = [...ids];
+    state.rosterComplete = true;
+    state.draftRoster = [];
+    state.confirmClearDraft = false;
+    persistCurrentLocalDraft('Rosa locale completata (10 giocatori).');
+    renderRoster();
+    updateRoundForms();
+    renderParticipantDashboard();
+    flash(`Rosa locale "${activeTeamName()}" salvata (10 giocatori).`);
+    return;
+  }
+
   const ref = doc(state.db, 'fantasyRosters', state.uid);
   await runTransaction(state.db, async transaction => {
     const current = await transaction.get(ref);
     if (current.exists() && current.data().complete === true) {
-      throw new Error('Hai già salvato una rosa ufficiale. Usa Mercato o Scambi bilaterali per eventuali cambi prima del calcio d’inizio.');
+      throw new Error('Hai già salvato la rosa di questa squadra. Usa Mercato per eventuali cambi prima del calcio d’inizio.');
     }
     transaction.set(ref, {
       playerIds: ids,
@@ -3465,16 +3913,38 @@ async function saveOfficialRoster() {
   state.rosterComplete = true;
   state.draftRoster = [];
   state.confirmClearDraft = false;
+  snapshotOfficialTeamState();
   await loadActiveRound();
   renderRoster();
   flash('Rosa ufficiale da 10 giocatori salvata in modo atomico.');
 }
 async function performMarketSwap(outgoingId, incomingId) {
-  if (!state.rosterComplete) throw new Error('Devi prima completare e salvare la rosa ufficiale.');
+  if (!state.rosterComplete) throw new Error('Devi prima completare e salvare la rosa da 10 giocatori.');
   if (!outgoingId || !incomingId || outgoingId === incomingId) throw new Error('Seleziona un giocatore da togliere e uno da inserire.');
   const nextIds = state.roster.filter(id => id !== outgoingId).concat(incomingId);
   const validation = validateRoster(nextIds, state.playersById, playerPrice, {requireComplete: true});
   if (!validation.ok) throw new Error(validation.message);
+
+  if (isLocalTeamActive()) {
+    if (state.transferCount >= RULES.maxTransfers) {
+      throw new Error('Hai già usato i 3 cambi concessi per questa bozza locale.');
+    }
+    state.roster = [...nextIds];
+    state.transferCount = Number(state.transferCount || 0) + 1;
+    if (state.lineup.starterIds.some(id => !state.roster.includes(id))) {
+      state.lineup = {starterIds: [], captainId: null};
+      state.weekStarters = [];
+      state.weekCaptain = null;
+      state.selectedLeagueLineupSaved = false;
+    }
+    const outName = state.playersById.get(outgoingId)?.name || outgoingId;
+    const inName = state.playersById.get(incomingId)?.name || incomingId;
+    persistCurrentLocalDraft(`Cambio locale: fuori ${outName}, dentro ${inName}.`);
+    renderRoster();
+    updateRoundForms();
+    renderParticipantDashboard();
+    return;
+  }
 
   const ref = doc(state.db, 'fantasyRosters', state.uid);
   await runTransaction(state.db, async transaction => {
@@ -3515,6 +3985,7 @@ async function performMarketSwap(outgoingId, incomingId) {
     state.lineup = {starterIds: [], captainId: null};
     await setDoc(doc(state.db, 'fantasyLineups', state.uid), {starterIds: [], captainId: null, updatedAt: serverTimestamp()});
   }
+  snapshotOfficialTeamState();
   await loadActiveRound();
   renderRoster();
 }
@@ -3753,190 +4224,117 @@ async function removeLeagueMember(targetUid) {
   flash(`${member.displayName || targetUid} rimosso dalla lega.`);
 }
 async function saveWeekLineup(event) {
-  event.preventDefault();
-  if (!state.selectedLeague) throw new Error('Seleziona prima una lega.');
-  if (isLeagueArchived(state.selectedLeague)) throw new Error('La lega selezionata è archiviata in sola lettura.');
-  const starterIds = [...state.weekStarters];
-  const captainId = weekCaptain.value || state.weekCaptain;
-  const valid = validateLineup(starterIds, captainId, state.roster, state.playersById);
-  if (!valid.ok) throw new Error(valid.message);
-  if (!marketOpen()) throw new Error('La formazione può essere inviata solo prima del primo calcio d’inizio.');
-  const roundId = currentRoundId();
-  const id = `${roundId}_${state.uid}`;
-  const batch = writeBatch(state.db);
-  batch.set(doc(state.db, 'fantasyRosters', state.uid, 'roundSnapshots', roundId), {
-    uid: state.uid, roundId, playerIds: [...state.roster], updatedAt: serverTimestamp()
-  });
-  batch.set(doc(state.db, 'fantasyLeagues', state.selectedLeague.id, 'lineups', id), {
-    uid: state.uid, roundId, starterIds: valid.starters, captainId: valid.captainId, updatedAt: serverTimestamp()
-  });
-  await batch.commit();
-  state.lineup = {starterIds: valid.starters, captainId: valid.captainId};
-  state.weekStarters = [...valid.starters];
-  state.weekCaptain = valid.captainId;
-  state.selectedLeagueLineupSaved = true;
-  lineupFeedback.textContent = 'Formazione inviata per questa lega e giornata.';
-  renderPitchLineup();
-  renderParticipantDashboard();
-  flash('Formazione di giornata salvata.');
-}
-async function makeTrade(event) {
-  event.preventDefault();
-  if (!state.rosterComplete) throw new Error('Completa e salva prima la rosa ufficiale da 10 giocatori.');
-  if (isLeagueArchived(state.selectedLeague)) throw new Error('La lega è archiviata in sola lettura: gli scambi sono bloccati.');
-  const fromPlayerId = tradeGive.value;
-  const toPlayerId = tradeReceive.value;
-  const toUid = tradeRecipient.value;
-  if (!state.selectedLeague || !marketOpen()) throw new Error('Gli scambi si possono proporre solo prima del primo calcio d’inizio.');
-  if (!toUid || toUid === state.uid || !fromPlayerId || !toPlayerId || fromPlayerId === toPlayerId) {
-    throw new Error('Completa tutti i campi con un destinatario e due calciatori distinti.');
+  if (event && typeof event.preventDefault === 'function') event.preventDefault();
+  if (lineupRetryBtn) lineupRetryBtn.hidden = true;
+  if (lineupFeedback) {
+    lineupFeedback.dataset.error = 'false';
+    lineupFeedback.textContent = 'Salvataggio in corso…';
   }
-  if (!state.roster.includes(fromPlayerId)) throw new Error('Il giocatore offerto non è nella tua rosa ufficiale.');
-  if (!state.playersById.has(toPlayerId)) throw new Error('Il giocatore richiesto non è nel catalogo.');
-  if (state.transferCount >= RULES.maxTransfers) throw new Error('Hai già usato i 3 cambi concessi per questa giornata.');
+  const submitBtn = $('gameSubmitLineup');
+  if (submitBtn) submitBtn.disabled = true;
 
-  const roundId = currentRoundId();
-  const pairRef = doc(state.db, 'fantasyActiveTradePairs', `${state.uid}_${toUid}`);
-  const existingPair = await getDoc(pairRef);
-  if (existingPair.exists()) {
-    throw new Error('Hai già una proposta di scambio in attesa con questo allenatore. Attendine l’esito o annullala prima di inviarne un’altra.');
+  try {
+    const starterIds = [...state.weekStarters];
+    const captainId = weekCaptain.value || state.weekCaptain;
+    const valid = validateLineup(starterIds, captainId, state.roster, state.playersById);
+    if (!valid.ok) throw new Error(valid.message);
+
+    if (isLocalTeamActive()) {
+      state.lineup = {starterIds: valid.starters, captainId: valid.captainId};
+      state.weekStarters = [...valid.starters];
+      state.weekCaptain = valid.captainId;
+      const savedTeam = persistCurrentLocalDraft('Formazione locale salvata (1+4 e capitano).');
+      const reloadedLocal = getActiveLocalTeam(state.teamsState);
+      const verified = Boolean(
+        savedTeam
+        && reloadedLocal
+        && reloadedLocal.lineup?.captainId === valid.captainId
+        && JSON.stringify([...reloadedLocal.lineup.starterIds].sort()) === JSON.stringify([...valid.starters].sort())
+      );
+      if (!verified) {
+        state.selectedLeagueLineupSaved = false;
+        throw new Error('Impossibile verificare il salvataggio locale nel browser. Riprova.');
+      }
+      state.selectedLeagueLineupSaved = true;
+      if (lineupFeedback) {
+        lineupFeedback.dataset.error = 'false';
+        lineupFeedback.textContent = `Formazione verificata e salvata in locale per "${activeTeamName()}".`;
+      }
+      renderPitchLineup();
+      updateRoundForms();
+      renderParticipantDashboard();
+      flash(`Formazione locale salvata e verificata per "${activeTeamName()}".`);
+      return;
+    }
+
+    if (!state.selectedLeague) throw new Error('Seleziona prima una lega.');
+    if (isLeagueArchived(state.selectedLeague)) throw new Error('La lega selezionata è archiviata in sola lettura.');
+    if (!marketOpen()) throw new Error('La formazione può essere inviata solo prima del primo calcio d’inizio.');
+    const roundId = currentRoundId();
+    const id = `${roundId}_${state.uid}`;
+    const lineupRef = doc(state.db, 'fantasyLeagues', state.selectedLeague.id, 'lineups', id);
+    const batch = writeBatch(state.db);
+    batch.set(doc(state.db, 'fantasyRosters', state.uid, 'roundSnapshots', roundId), {
+      uid: state.uid, roundId, playerIds: [...state.roster], updatedAt: serverTimestamp()
+    });
+    batch.set(lineupRef, {
+      uid: state.uid, roundId, starterIds: valid.starters, captainId: valid.captainId, updatedAt: serverTimestamp()
+    });
+    await batch.commit();
+
+    // Rilegge dal backend per confermare che la persistenza sia davvero riuscita.
+    const verifySnap = await getDoc(lineupRef);
+    const persisted = verifySnap.exists() ? verifySnap.data() : null;
+    const ok = Boolean(
+      persisted
+      && persisted.captainId === valid.captainId
+      && Array.isArray(persisted.starterIds)
+      && JSON.stringify([...persisted.starterIds].map(String).sort()) === JSON.stringify([...valid.starters].map(String).sort())
+    );
+    if (!ok) {
+      state.selectedLeagueLineupSaved = false;
+      throw new Error('Salvataggio non confermato dal server. Controlla la connessione e riprova.');
+    }
+
+    state.lineup = {starterIds: valid.starters, captainId: valid.captainId};
+    state.weekStarters = [...valid.starters];
+    state.weekCaptain = valid.captainId;
+    state.selectedLeagueLineupSaved = true;
+    snapshotOfficialTeamState();
+    if (lineupFeedback) {
+      lineupFeedback.dataset.error = 'false';
+      lineupFeedback.textContent = 'Formazione salvata e confermata dal server.';
+    }
+    renderPitchLineup();
+    updateRoundForms();
+    renderParticipantDashboard();
+    flash('Formazione di giornata salvata e confermata.');
+  } catch (err) {
+    if (lineupFeedback) {
+      lineupFeedback.dataset.error = 'true';
+      lineupFeedback.textContent = err?.message || 'Errore di rete: salvataggio non riuscito. Riprova.';
+    }
+    if (lineupRetryBtn) lineupRetryBtn.hidden = false;
+    updatePitchReadonlyBanner();
+    throw err;
+  } finally {
+    if (submitBtn) {
+      const validNow = validateLineup(state.weekStarters, weekCaptain.value || state.weekCaptain, state.roster, state.playersById);
+      submitBtn.disabled = !canEditPitchLineup() || !validNow.ok;
+    }
   }
-  const tradeRef = doc(collection(state.db, 'fantasyTrades'));
-  const batch = writeBatch(state.db);
-  batch.set(tradeRef, {
-    leagueId: state.selectedLeague.id,
-    fromUid: state.uid,
-    toUid,
-    fromPlayerId,
-    toPlayerId,
-    status: 'pending',
-    roundId,
-    createdAt: serverTimestamp()
-  });
-  batch.set(pairRef, {
-    tradeId: tradeRef.id,
-    fromUid: state.uid,
-    toUid,
-    leagueId: state.selectedLeague.id,
-    roundId,
-    createdAt: serverTimestamp()
-  });
-  await batch.commit();
-  tradeForm.reset();
-  updateTradeButtonState();
-  await loadTrades();
-  flash('Proposta bilaterale inviata. Lo scambio verrà applicato in modo atomico solo se il destinatario accetta prima del calcio d’inizio.');
 }
-async function cancelTrade(tradeId) {
-  const tradeRef = doc(state.db, 'fantasyTrades', tradeId);
-  await runTransaction(state.db, async transaction => {
-    const tradeSnap = await transaction.get(tradeRef);
-    if (!tradeSnap.exists()) throw new Error('La proposta non esiste più.');
-    const trade = tradeSnap.data();
-    if (trade.status !== 'pending' || trade.fromUid !== state.uid) {
-      throw new Error('Solo chi ha proposto può annullare una proposta in attesa.');
-    }
-    const pairRef = doc(state.db, 'fantasyActiveTradePairs', `${trade.fromUid}_${trade.toUid}`);
-    transaction.update(tradeRef, {status: 'cancelled', cancelledAt: serverTimestamp()});
-    transaction.delete(pairRef);
-  });
-  await loadTrades();
-  flash('Proposta di scambio annullata.');
+async function makeTrade() {
+  throw new Error('Gli scambi tra utenti sono stati disattivati.');
 }
-async function rejectTrade(tradeId) {
-  const tradeRef = doc(state.db, 'fantasyTrades', tradeId);
-  await runTransaction(state.db, async transaction => {
-    const tradeSnap = await transaction.get(tradeRef);
-    if (!tradeSnap.exists()) throw new Error('La proposta non esiste più.');
-    const trade = tradeSnap.data();
-    if (trade.status !== 'pending' || trade.toUid !== state.uid) {
-      throw new Error('Solo il destinatario può rifiutare una proposta in attesa.');
-    }
-    const pairRef = doc(state.db, 'fantasyActiveTradePairs', `${trade.fromUid}_${trade.toUid}`);
-    transaction.update(tradeRef, {status: 'rejected', rejectedBy: state.uid, rejectedAt: serverTimestamp()});
-    transaction.delete(pairRef);
-  });
-  await loadTrades();
-  flash('Proposta di scambio rifiutata.');
+async function cancelTrade() {
+  throw new Error('Gli scambi tra utenti sono stati disattivati.');
 }
-async function acceptAndSettleTrade(tradeId) {
-  if (!state.rosterComplete) throw new Error('Devi prima salvare la tua rosa ufficiale da 10 giocatori.');
-  if (isLeagueArchived(state.selectedLeague)) throw new Error('La lega è archiviata in sola lettura: gli scambi sono bloccati.');
-  if (!marketOpen()) throw new Error('La proposta è scaduta: il mercato è chiuso.');
-  const tradeRef = doc(state.db, 'fantasyTrades', tradeId);
-  await runTransaction(state.db, async transaction => {
-    const tradeSnap = await transaction.get(tradeRef);
-    if (!tradeSnap.exists()) throw new Error('La proposta non esiste più.');
-    const trade = tradeSnap.data();
-    if (trade.status !== 'pending' || trade.toUid !== state.uid) {
-      throw new Error('Solo il destinatario può accettare e applicare questa proposta.');
-    }
-    const roundRef = doc(state.db, 'fantasyRounds', 'current');
-    const roundSnap = await transaction.get(roundRef);
-    if (!roundSnap.exists()) throw new Error('Nessuna giornata attiva.');
-    const round = roundSnap.data();
-    const kickoff = round.kickoffAt?.toDate?.();
-    if (round.status !== 'open' || !kickoff || kickoff.getTime() <= Date.now()) {
-      throw new Error('Il mercato chiude al primo calcio d’inizio della giornata.');
-    }
-    const roundId = String(round.roundId);
-    if (String(trade.roundId) !== roundId) {
-      throw new Error('La proposta appartiene a una giornata precedente.');
-    }
-    const fromRef = doc(state.db, 'fantasyRosters', trade.fromUid);
-    const toRef = doc(state.db, 'fantasyRosters', trade.toUid);
-    const fromTransferRef = doc(state.db, 'fantasyTransfers', trade.fromUid, 'rounds', roundId);
-    const toTransferRef = doc(state.db, 'fantasyTransfers', trade.toUid, 'rounds', roundId);
-    const fromSnapshotRef = doc(state.db, 'fantasyRosters', trade.fromUid, 'roundSnapshots', roundId);
-    const toSnapshotRef = doc(state.db, 'fantasyRosters', trade.toUid, 'roundSnapshots', roundId);
-    const pairRef = doc(state.db, 'fantasyActiveTradePairs', `${trade.fromUid}_${trade.toUid}`);
-
-    const [fromSnap, toSnap, fromCountSnap, toCountSnap, fromRosterSnapshot, toRosterSnapshot] = await Promise.all([
-      transaction.get(fromRef),
-      transaction.get(toRef),
-      transaction.get(fromTransferRef),
-      transaction.get(toTransferRef),
-      transaction.get(fromSnapshotRef),
-      transaction.get(toSnapshotRef)
-    ]);
-    if (!fromSnap.exists() || !toSnap.exists() || fromSnap.data().complete !== true || toSnap.data().complete !== true) {
-      throw new Error('Entrambe le rose ufficiali devono essere complete e salvate.');
-    }
-    const fromIds = (fromSnap.data().playerIds || []).map(String);
-    const toIds = (toSnap.data().playerIds || []).map(String);
-    if ((fromRosterSnapshot.exists() && JSON.stringify(fromRosterSnapshot.data().playerIds) !== JSON.stringify(fromIds))
-      || (toRosterSnapshot.exists() && JSON.stringify(toRosterSnapshot.data().playerIds) !== JSON.stringify(toIds))) {
-      throw new Error('Snapshot kickoff non coerente con una delle due rose.');
-    }
-    const fromCount = fromCountSnap.exists() ? Number(fromCountSnap.data().count || 0) : 0;
-    const toCount = toCountSnap.exists() ? Number(toCountSnap.data().count || 0) : 0;
-    const check = validateTrade(fromIds, toIds, trade.fromPlayerId, trade.toPlayerId, state.playersById, playerPrice, {
-      fromTransfers: fromCount,
-      toTransfers: toCount,
-      maxTransfers: RULES.maxTransfers
-    });
-    if (!check.ok) throw new Error(check.message);
-
-    transaction.set(fromRef, {playerIds: check.nextFrom, complete: true, lastTradeId: tradeId, updatedAt: serverTimestamp()});
-    transaction.set(toRef, {playerIds: check.nextTo, complete: true, lastTradeId: tradeId, updatedAt: serverTimestamp()});
-    transaction.set(fromTransferRef, {count: fromCount + 1, lastTradeId: tradeId, updatedAt: serverTimestamp()});
-    transaction.set(toTransferRef, {count: toCount + 1, lastTradeId: tradeId, updatedAt: serverTimestamp()});
-    transaction.set(fromSnapshotRef, {uid: trade.fromUid, roundId, playerIds: check.nextFrom, updatedAt: serverTimestamp()});
-    transaction.set(toSnapshotRef, {uid: trade.toUid, roundId, playerIds: check.nextTo, updatedAt: serverTimestamp()});
-    transaction.update(tradeRef, {
-      status: 'settled',
-      acceptedBy: state.uid,
-      acceptedAt: serverTimestamp(),
-      settledBy: 'bilateral-consent',
-      settledAt: serverTimestamp()
-    });
-    transaction.delete(pairRef);
-  });
-
-  await loadRosterAndLineup();
-  await loadActiveRound();
-  await loadTrades();
-  flash('Scambio completato in modo atomico con doppio consenso. Verifica eventuale formazione salvata.');
+async function rejectTrade() {
+  throw new Error('Gli scambi tra utenti sono stati disattivati.');
+}
+async function acceptAndSettleTrade() {
+  throw new Error('Gli scambi tra utenti sono stati disattivati.');
 }
 function resolveOfficialTargetRoundSummary() {
   const activeId = state.activeRound?.status === 'open' && currentRoundId()
@@ -4411,6 +4809,7 @@ playerGrid.addEventListener('click', event => {
   if (!result.ok) return flash(result.message, true);
   state.draftRoster = [...state.draftRoster, id];
   state.confirmClearDraft = false;
+  if (isLocalTeamActive()) persistCurrentLocalDraft();
   renderRoster();
 });
 
@@ -4419,6 +4818,7 @@ rosterList.addEventListener('click', event => {
   if (!button || state.loading || state.rosterComplete) return;
   state.draftRoster = state.draftRoster.filter(id => id !== button.dataset.removeRosterPlayer);
   state.confirmClearDraft = false;
+  if (isLocalTeamActive()) persistCurrentLocalDraft();
   renderRoster();
 });
 
@@ -4440,6 +4840,7 @@ if (confirmClearDraftYes) {
   confirmClearDraftYes.addEventListener('click', () => {
     state.draftRoster = [];
     state.confirmClearDraft = false;
+    if (isLocalTeamActive()) persistCurrentLocalDraft('Bozza locale svuotata.');
     renderRoster();
     flash('Bozza svuotata.');
   });
@@ -4461,11 +4862,23 @@ saveFormationButton.addEventListener('click', () => {
   const checked = [...startersBox.querySelectorAll('input:checked')].map(item => item.value);
   const result = validateLineup(checked, captainSelect.value, state.roster, state.playersById);
   if (!result.ok) return flash(result.message, true);
+  if (isLocalTeamActive()) {
+    state.lineup = {starterIds: result.starters, captainId: result.captainId};
+    state.weekStarters = [...result.starters];
+    state.weekCaptain = result.captainId;
+    state.selectedLeagueLineupSaved = true;
+    persistCurrentLocalDraft('Formazione locale salvata.');
+    formationStatus.textContent = 'Formazione salvata nella bozza locale.';
+    flash('Formazione locale salvata.');
+    renderRoster();
+    return;
+  }
   state.loading = true;
   runAction(
     setDoc(doc(state.db, 'fantasyLineups', state.uid), {starterIds: result.starters, captainId: result.captainId, updatedAt: serverTimestamp()})
       .then(() => {
         state.lineup = {starterIds: result.starters, captainId: result.captainId};
+        snapshotOfficialTeamState();
         formationStatus.textContent = 'Formazione personale salvata.';
         flash('Formazione personale salvata.');
       })
@@ -4807,30 +5220,145 @@ if (leagueCalRoundFilter) {
 }
 
 lineupForm.addEventListener('submit', event => runAction(saveWeekLineup(event)));
-tradeForm.addEventListener('submit', event => runAction(makeTrade(event)));
-[tradeRecipient, tradeGive, tradeReceive].forEach(select => select.addEventListener('change', updateTradeButtonState));
-
-tradeList.addEventListener('click', event => {
-  const target = targetElement(event);
-  if (!target) return;
-  const acceptBtn = target.closest('[data-accept-trade]');
-  if (acceptBtn) {
-    state.loading = true;
-    runAction(acceptAndSettleTrade(acceptBtn.dataset.acceptTrade).finally(() => { state.loading = false; renderTradeList(); }));
-    return;
-  }
-  const rejectBtn = target.closest('[data-reject-trade]');
-  if (rejectBtn) {
-    state.loading = true;
-    runAction(rejectTrade(rejectBtn.dataset.rejectTrade).finally(() => { state.loading = false; renderTradeList(); }));
-    return;
-  }
-  const cancelBtn = target.closest('[data-cancel-trade]');
-  if (cancelBtn) {
-    state.loading = true;
-    runAction(cancelTrade(cancelBtn.dataset.cancelTrade).finally(() => { state.loading = false; renderTradeList(); }));
-  }
-});
+if (lineupRetryBtn) {
+  lineupRetryBtn.addEventListener('click', () => runAction(saveWeekLineup()));
+}
+if (lineupResetBtn) {
+  lineupResetBtn.addEventListener('click', () => {
+    if (!canEditPitchLineup()) return;
+    state.weekStarters = (state.lineup?.starterIds || []).filter(id => state.roster.includes(id));
+    state.weekCaptain = state.lineup?.captainId && state.weekStarters.includes(state.lineup.captainId)
+      ? state.lineup.captainId
+      : null;
+    state.selectedBenchId = null;
+    if (lineupFeedback) {
+      lineupFeedback.dataset.error = 'false';
+      lineupFeedback.textContent = 'Formazione ripristinata all’ultimo salvataggio.';
+    }
+    if (lineupRetryBtn) lineupRetryBtn.hidden = true;
+    renderPitchLineup();
+    updateRoundForms();
+  });
+}
+if (lineupClearBtn) {
+  lineupClearBtn.addEventListener('click', () => {
+    if (!canEditPitchLineup()) return;
+    state.weekStarters = [];
+    state.weekCaptain = null;
+    state.slotMovOrder = [null, null, null, null];
+    state.selectedBenchId = null;
+    if (lineupFeedback) {
+      lineupFeedback.dataset.error = 'false';
+      lineupFeedback.textContent = 'Selezione svuotata in bozza. Non ancora salvata.';
+    }
+    if (lineupRetryBtn) lineupRetryBtn.hidden = true;
+    renderPitchLineup();
+    updateRoundForms();
+  });
+}
+if (teamLogoFileInput) {
+  teamLogoFileInput.addEventListener('change', () => {
+    const file = teamLogoFileInput.files?.[0];
+    if (!file || !state.teamsState) return;
+    const check = validateLogoFile(file);
+    if (!check.ok) {
+      setLogoFeedback(check.message, true);
+      teamLogoFileInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        state.teamsState = setTeamLogoInState(state.teamsState, state.teamsState.activeTeamId, String(reader.result || ''), {storage: safeLocalStorage()});
+        renderMyTeamsBar();
+        renderParticipantDashboard();
+        setLogoFeedback('Logo aggiornato in anteprima locale (per sync cross-device serve storage cloud).', false);
+      } catch (err) {
+        setLogoFeedback(err?.message || 'Impossibile salvare il logo.', true);
+      } finally {
+        teamLogoFileInput.value = '';
+      }
+    };
+    reader.onerror = () => {
+      setLogoFeedback('Errore nella lettura del file immagine.', true);
+      teamLogoFileInput.value = '';
+    };
+    reader.readAsDataURL(file);
+  });
+}
+if (removeTeamLogoBtn) {
+  removeTeamLogoBtn.addEventListener('click', () => {
+    if (!state.teamsState) return;
+    state.teamsState = setTeamLogoInState(state.teamsState, state.teamsState.activeTeamId, '', {storage: safeLocalStorage()});
+    renderMyTeamsBar();
+    renderParticipantDashboard();
+    setLogoFeedback('Logo rimosso.', false);
+  });
+}
+// Gli scambi tra utenti sono disattivati: lo storico resta consultabile in sola lettura.
+if (myTeamsList) {
+  myTeamsList.addEventListener('click', event => {
+    const btn = targetElement(event)?.closest('[data-select-team]');
+    if (!btn || state.loading) return;
+    switchToTeam(btn.dataset.selectTeam);
+  });
+}
+if (newLocalTeamBtn) {
+  newLocalTeamBtn.addEventListener('click', () => openTeamNameForm('create'));
+}
+if (renameActiveTeamBtn) {
+  renameActiveTeamBtn.addEventListener('click', () => openTeamNameForm('rename'));
+}
+if (deleteLocalTeamBtn) {
+  deleteLocalTeamBtn.addEventListener('click', () => {
+    const local = activeLocalTeam();
+    if (!local || !state.teamsState) return;
+    const deletedName = local.name;
+    state.teamsState = deleteLocalTeam(state.teamsState, local.id, {storage: safeLocalStorage()});
+    restoreOfficialTeamState();
+    closeTeamNameForm();
+    renderRoster();
+    updateRoundForms();
+    renderParticipantDashboard();
+    flash(`Bozza locale "${deletedName}" eliminata. La squadra dell’account non è stata toccata.`);
+  });
+}
+if (teamNameInlineCancel) {
+  teamNameInlineCancel.addEventListener('click', closeTeamNameForm);
+}
+if (teamNameInlineForm) {
+  teamNameInlineForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!state.teamsState) return;
+    const raw = teamNameInlineInput?.value || '';
+    try {
+      if (state.teamFormMode === 'rename') {
+        state.teamsState = renameTeamInState(state.teamsState, state.teamsState.activeTeamId, raw, {storage: safeLocalStorage()});
+        closeTeamNameForm();
+        renderMyTeamsBar();
+        updatePitchStatusStrip();
+        renderParticipantDashboard();
+        flash(`Squadra rinominata in "${activeTeamName()}".`);
+      } else {
+        if (isLocalTeamActive()) {
+          persistCurrentLocalDraft();
+        } else {
+          snapshotOfficialTeamState();
+        }
+        const created = addLocalTeam(state.teamsState, raw, {storage: safeLocalStorage()});
+        state.teamsState = created.state;
+        applyLocalTeamToState(created.team);
+        closeTeamNameForm();
+        renderRoster();
+        updateRoundForms();
+        renderParticipantDashboard();
+        flash(`Nuova squadra locale "${created.team.name}" creata. Non tocca la squadra dell’account.`);
+      }
+    } catch (err) {
+      flash(err?.message || 'Nome squadra non valido.', true);
+    }
+  });
+}
 
 if (prefillOfficialRoundBtn) {
   prefillOfficialRoundBtn.addEventListener('click', () => runAction(prefillOfficialRound()));
@@ -4874,9 +5402,20 @@ if (leagueTabsBar) {
 if (previewScoresBtn) {
   previewScoresBtn.addEventListener('click', () => runAction(previewRoundScores()));
 }
+window.addEventListener('futsal-view-change', event => {
+  const view = event?.detail?.view;
+  if (view) state.activeAppView = view;
+  renderJourneyBreadcrumb();
+});
 window.addEventListener('futsal-focus-intent', event => {
   const intent = event?.detail?.intent;
-  if (intent === 'create-league' && createLeagueNameInput) {
+  if (intent === 'create-team') {
+    if (state.teamsState && state.rosterComplete && !isLocalTeamActive()) {
+      openTeamNameForm('create');
+    } else if (rosterList) {
+      rosterList.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+  } else if (intent === 'create-league' && createLeagueNameInput) {
     createLeagueNameInput.scrollIntoView({behavior: 'smooth', block: 'center'});
     createLeagueNameInput.focus();
   } else if (intent === 'join-league' && joinLeagueCodeInput) {
@@ -4916,6 +5455,9 @@ window.addEventListener('futsal-auth-state', event => {
   verifyEmailButton.hidden = state.email.toLowerCase() !== ADMIN_EMAIL || state.emailVerified;
   adminPanel.hidden = !state.isAdmin;
   if (!state.uid) {
+    state.teamsState = null;
+    state.officialTeamSnapshot = null;
+    closeTeamNameForm();
     state.roster = [];
     state.rosterComplete = false;
     state.draftRoster = [];
@@ -4981,6 +5523,12 @@ window.addEventListener('futsal-auth-state', event => {
     state.draftRoster = [];
     state.roster = [];
     state.rosterComplete = false;
+    state.officialTeamSnapshot = null;
+    state.teamsState = createTeamsState({
+      uid: state.uid,
+      displayName: state.displayName || state.email.split('@')[0] || '',
+      storage: safeLocalStorage()
+    });
   }
   runAction(refresh());
 });
