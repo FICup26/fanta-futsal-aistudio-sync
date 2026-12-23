@@ -530,7 +530,9 @@ function syncLineupHeader() {
       ? `${state.selectedLeague.name || 'Lega privata'} · Campionato H2H`
       : isLocalTeamActive()
       ? 'Bozza locale nel browser · nessuna lega collegata'
-      : 'Nessuna lega selezionata · Campionato H2H';
+      : getActiveLeaguesList().length === 0
+      ? 'Crea o unisciti a una lega'
+      : 'Scegli una lega attiva';
   }
   const rId = currentRoundId();
   const target = resolveCountdownTarget();
@@ -594,37 +596,10 @@ function switchToTeam(teamId) {
 }
 function updatePitchStatusStrip() {
   if (!pitchStatusStrip) return;
-  const rosterSet = new Set(state.roster.map(String));
-  const starters = [...new Set(state.weekStarters.map(String))].filter(id => rosterSet.has(id) && state.playersById.has(id));
-  const gkCount = starters.filter(id => isGoalkeeper(state.playersById.get(id))).length;
-  const movCount = starters.filter(id => !isGoalkeeper(state.playersById.get(id))).length;
-  const hasCaptain = Boolean(state.weekCaptain && starters.includes(String(state.weekCaptain)));
-  const complete = Boolean(state.rosterComplete && gkCount === 1 && movCount === 4 && hasCaptain);
-  const tag = isLocalTeamActive() ? 'Bozza locale' : 'Account';
-
-  if (pitchSquadLabel) pitchSquadLabel.textContent = `${activeTeamName()} · ${tag}`;
-  if (pitchCompletenessLabel) {
-    pitchCompletenessLabel.textContent = `${starters.length} / 5 titolari · ${hasCaptain ? 'Capitano OK' : 'Capitano mancante'}`;
-  }
-  if (pitchMissingRolesLabel) {
-    if (!state.rosterComplete) {
-      pitchMissingRolesLabel.textContent = `Completa prima la rosa (${state.draftRoster.length}/10 giocatori in bozza).`;
-    } else if (complete) {
-      pitchMissingRolesLabel.textContent = isLocalTeamActive()
-        ? 'Formazione completa. Premi «Salva bozza locale» per conservarla.'
-        : (state.selectedLeagueLineupSaved
-          ? 'Formazione completa e salvata per questa giornata.'
-          : 'Formazione completa. Premi «Salva formazione» per inviarla.');
-    } else {
-      const missing = [];
-      if (gkCount < 1) missing.push('1 POR');
-      if (movCount < 4) missing.push(`${4 - movCount} MOV`);
-      if (!hasCaptain) missing.push('capitano');
-      pitchMissingRolesLabel.textContent = `Mancano: ${missing.join(' · ')}.`;
-    }
-  }
-  pitchStatusStrip.classList.toggle('is-ok', complete);
-  pitchStatusStrip.classList.toggle('is-warn', !complete);
+  pitchStatusStrip.hidden = true;
+  if (pitchSquadLabel) pitchSquadLabel.textContent = '';
+  if (pitchCompletenessLabel) pitchCompletenessLabel.textContent = '';
+  if (pitchMissingRolesLabel) pitchMissingRolesLabel.textContent = '';
 }
 function renderJourneyBreadcrumb() {
   if (!journeyBreadcrumb || !journeySteps) return;
@@ -1135,33 +1110,39 @@ function updatePitchReadonlyBanner() {
   pitchReadonlyBanner.classList.toggle('is-saved', editable && saved);
   if (futsalPitch) futsalPitch.classList.toggle('is-readonly', !editable);
   if (isLocal) {
+    pitchReadonlyBanner.hidden = false;
     if (!state.rosterComplete) {
-      pitchReadonlyBanner.textContent = `Bozza locale "${activeTeamName()}": salva prima 10 giocatori nella rosa per schierare l’1+4.`;
+      pitchReadonlyBanner.textContent = `Bozza locale "${activeTeamName()}": salva prima 10 giocatori.`;
     } else if (saved) {
-      pitchReadonlyBanner.textContent = `Bozza locale "${activeTeamName()}" salvata nel browser. Non modifica la squadra dell’account né il server.`;
+      pitchReadonlyBanner.textContent = `Bozza locale salvata solo nel browser.`;
     } else {
-      pitchReadonlyBanner.textContent = `Bozza locale "${activeTeamName()}": scegli 1+4 e capitano, poi salva in locale.`;
+      pitchReadonlyBanner.textContent = `Bozza locale nel browser.`;
     }
     return;
   }
   if (!state.rosterComplete) {
-    pitchReadonlyBanner.textContent = 'Modalità consultazione: salva prima la rosa ufficiale da 10 giocatori per schierare i titolari sul campo.';
+    pitchReadonlyBanner.hidden = false;
+    pitchReadonlyBanner.textContent = 'Salva prima la rosa da 10 giocatori per schierare i titolari.';
   } else if (!state.selectedLeague) {
-    pitchReadonlyBanner.textContent = 'Formazione personale: schiera 1 portiere, 4 di movimento e capitano e tocca «Salva formazione». Crea o unisciti a una lega per partecipare alle sfide.';
+    pitchReadonlyBanner.hidden = true;
+    pitchReadonlyBanner.textContent = '';
   } else if (isLeagueArchived(state.selectedLeague)) {
-    pitchReadonlyBanner.textContent = 'Sola lettura · La lega selezionata è archiviata: formazione non modificabile fino al ripristino da parte dell’owner.';
+    pitchReadonlyBanner.hidden = false;
+    pitchReadonlyBanner.textContent = 'Lega archiviata: sola lettura.';
   } else if (!currentRoundId()) {
-    pitchReadonlyBanner.textContent = 'Sola lettura: nessuna giornata fantasy aperta in questo momento. Il campo resta consultabile.';
+    pitchReadonlyBanner.hidden = true;
+    pitchReadonlyBanner.textContent = '';
   } else if (!marketOpen()) {
-    pitchReadonlyBanner.textContent = `Sola lettura · Giornata ${currentRoundId()} chiusa o calcio d’inizio già trascorso: la formazione schierata resta sempre consultabile.`;
+    pitchReadonlyBanner.hidden = false;
+    pitchReadonlyBanner.textContent = `Giornata ${currentRoundId()} chiusa: sola lettura.`;
   } else if (saved) {
     const kickoff = roundKickoff();
-    const label = kickoff ? ` entro il ${formatRomeDateTimeLabel(kickoff)} (Europe/Rome)` : '';
-    pitchReadonlyBanner.textContent = `Formazione salvata · Lega "${state.selectedLeague.name || 'privata'}" · Giornata ${currentRoundId()}. Puoi aggiornarla${label}.`;
+    const label = kickoff ? ` entro ${formatRomeDateTimeLabel(kickoff)}` : '';
+    pitchReadonlyBanner.hidden = false;
+    pitchReadonlyBanner.textContent = `Salvata · Giornata ${currentRoundId()}${label}`;
   } else {
-    const kickoff = roundKickoff();
-    const label = kickoff ? ` entro il ${formatRomeDateTimeLabel(kickoff)} (Europe/Rome)` : '';
-    pitchReadonlyBanner.textContent = `Formazione da salvare · Lega "${state.selectedLeague.name || 'privata'}" · Giornata ${currentRoundId()} aperta${label}.`;
+    pitchReadonlyBanner.hidden = true;
+    pitchReadonlyBanner.textContent = '';
   }
 }
 function updateRoundForms() {
@@ -1397,7 +1378,7 @@ function myLeagueRole(league) {
   return memberRole(me, league);
 }
 function roleLabelText(role) {
-  if (role === 'owner') return 'Owner';
+  if (role === 'owner') return 'Admin lega';
   if (role === 'admin') return 'Co-admin';
   return 'Partecipante';
 }
@@ -1465,7 +1446,7 @@ function renderLeagueManage() {
   if (!canView) return;
 
   if (leagueMyRoleBadge) {
-    const label = isOwner ? 'Owner · amministratore lega' : role === 'admin' ? 'Co-admin lega' : 'Admin globale';
+    const label = isOwner ? 'Admin della lega (Owner)' : role === 'admin' ? 'Co-admin lega' : 'Admin globale';
     leagueMyRoleBadge.textContent = label;
     leagueMyRoleBadge.dataset.role = isOwner ? 'owner' : role === 'admin' ? 'admin' : 'global';
   }
@@ -1621,24 +1602,69 @@ function getMergedOfficialRoundsMetadata() {
   }
   return buildOfficialRoundsMetadata(combined, SERIE_A_TOTAL_ROUNDS);
 }
+function lastLeagueStorageKey() {
+  return state.uid ? `ficup_selected_league_v1_${state.uid}` : '';
+}
+function getSavedLeagueId() {
+  const key = lastLeagueStorageKey();
+  const storage = safeStorage();
+  if (!key || !storage) return '';
+  try {
+    return String(storage.getItem(key) || '').trim();
+  } catch {
+    return '';
+  }
+}
+function setSavedLeagueId(leagueId) {
+  const key = lastLeagueStorageKey();
+  const storage = safeStorage();
+  if (!key || !storage) return;
+  try {
+    if (leagueId) storage.setItem(key, String(leagueId));
+    else storage.removeItem(key);
+  } catch {
+    // Non critico se localStorage non è disponibile.
+  }
+}
+function getActiveLeaguesList() {
+  return (Array.isArray(state.leagues) ? state.leagues : []).filter(l => l && l.id && !isLeagueArchived(l));
+}
 function updateFormationLeagueBanner() {
-  if (formationLeagueName && formationLeagueHint) {
-    if (state.selectedLeague) {
-      const archived = isLeagueArchived(state.selectedLeague);
-      formationLeagueName.textContent = `${archived ? 'Lega archiviata: ' : 'Lega attiva: '}${state.selectedLeague.name || 'Lega privata'}`;
-      if (archived) {
-        formationLeagueHint.textContent = 'Sola lettura: questa lega è archiviata. Ripristinala o scegli una lega attiva in Le mie leghe per inviare la formazione.';
-      } else if (!state.rosterComplete) {
-        formationLeagueHint.textContent = 'Completa e salva la rosa (10 giocatori) per inviare la formazione.';
-      } else if (marketOpen()) {
-        formationLeagueHint.textContent = `Giornata ${currentRoundId()} aperta: schiera 1 portiere, 4 di movimento, scegli il capitano e salva.`;
-      } else {
-        formationLeagueHint.textContent = 'Nessuna giornata futsal aperta al momento: campo consultabile in sola lettura.';
+  const actionBtn = $('formationLeagueActionBtn');
+  const selectEl = $('formationLeagueSelect');
+  const activeLeagues = getActiveLeaguesList();
+  if (selectEl) {
+    selectEl.replaceChildren();
+    if (activeLeagues.length > 0) {
+      for (const l of activeLeagues) {
+        const opt = document.createElement('option');
+        opt.value = l.id;
+        opt.textContent = l.name || 'Lega privata';
+        if (state.selectedLeague?.id === l.id) opt.selected = true;
+        selectEl.append(opt);
+      }
+      selectEl.hidden = false;
+      if (state.selectedLeague?.id && activeLeagues.some(l => l.id === state.selectedLeague.id)) {
+        selectEl.value = state.selectedLeague.id;
       }
     } else {
-      formationLeagueName.textContent = 'Nessuna lega selezionata';
-      formationLeagueHint.textContent = 'Scegli o crea una lega in Le mie leghe per inviare la formazione di giornata.';
+      selectEl.hidden = true;
     }
+  }
+  if (formationLeagueName) {
+    if (activeLeagues.length > 0) {
+      formationLeagueName.textContent = 'Lega';
+    } else {
+      formationLeagueName.textContent = 'Crea o unisciti a una lega';
+    }
+  }
+  if (formationLeagueHint) {
+    formationLeagueHint.hidden = true;
+    formationLeagueHint.textContent = '';
+  }
+  if (actionBtn) {
+    actionBtn.textContent = 'Crea o unisciti';
+    actionBtn.hidden = activeLeagues.length > 0;
   }
 }
 function updateLeagueSummaryMeta(league) {
@@ -1653,7 +1679,7 @@ function updateLeagueSummaryMeta(league) {
   }
   const role = myLeagueRole(league);
   if (role === 'owner' || role === 'admin' || league.members?.length) {
-    const roleChip = el('span', 'league-meta-chip is-role', role === 'owner' ? 'Owner della lega' : role === 'admin' ? 'Co-admin lega' : 'Partecipante');
+    const roleChip = el('span', 'league-meta-chip is-role', role === 'owner' ? 'Admin della lega' : role === 'admin' ? 'Co-admin lega' : 'Partecipante');
     leagueMeta.append(roleChip);
   }
   if (Array.isArray(league.members) && league.members.length) {
@@ -1669,9 +1695,9 @@ function updateLeagueSummaryMeta(league) {
   }
   if (gameLeagueRoleExplain) {
     gameLeagueRoleExplain.textContent = role === 'owner'
-      ? 'Organizzatore (Owner) della sola lega: puoi rinominarla, rigenerare il codice e gestire i membri. Non assegna poteri ADMIN Fanta Futsal.'
+      ? 'Admin della lega (creatore): puoi rinominarla, rigenerare il codice, gestire i membri e consultare formazioni e registro.'
       : role === 'admin'
-      ? 'Co-admin della sola lega: puoi consultare formazioni e registro della lega. Nessun potere ADMIN Fanta Futsal.'
+      ? 'Co-admin della lega: puoi consultare formazioni e registro della lega.'
       : 'Ruolo Partecipante: puoi inviare la tua formazione e consultare calendario e classifiche.';
   }
 }
@@ -2024,7 +2050,7 @@ function renderParticipantDashboard() {
       dashMiniTeamsLogos.append(m1);
     }
     if (dashPrimaryCta) {
-      dashPrimaryCta.textContent = 'Inserisci formazione';
+      dashPrimaryCta.textContent = 'Entra e schiera';
       dashPrimaryCta.dataset.appTab = 'formazione';
       dashPrimaryCta.dataset.intent = 'lineup';
     }
@@ -2149,7 +2175,7 @@ function renderParticipantDashboard() {
       if (dashLineupSub) {
         dashLineupSub.textContent = leaguesPending
           ? 'Verifica leghe in corso…'
-          : 'Scegli o crea una lega attiva per inviare la formazione.';
+          : '';
       }
       dashLineupStatus.classList.add('is-warn');
     } else if (isLeagueArchived(selected)) {
@@ -2253,11 +2279,13 @@ function renderParticipantDashboard() {
     dashLeagueInfo.textContent = selected ? (selected.name || 'Lega privata') : `${activeLeagues.length} ${activeLeagues.length === 1 ? 'lega attiva' : 'leghe attive'}`;
     dashRosterInfo.textContent = selected
       ? `Campionato H2H · ${selected.members?.length || 0} iscritti`
-      : 'Nessuna lega selezionata';
+      : activeLeagues.length === 0
+      ? 'Crea o unisciti a una lega'
+      : 'Scegli una lega attiva';
   }
 
   if (dashPrimaryCta) {
-    dashPrimaryCta.textContent = state.selectedLeagueLineupSaved ? 'Modifica formazione' : 'Inserisci formazione';
+    dashPrimaryCta.textContent = state.selectedLeagueLineupSaved ? 'Modifica formazione' : 'Entra e schiera';
     dashPrimaryCta.dataset.appTab = 'formazione';
   }
   syncLineupHeader();
@@ -2298,11 +2326,21 @@ function renderLeagueList(leagues, selectedId) {
     if (isLeagueArchived(league)) archived.push(league);
     else active.push(league);
   }
+  const createJoinDetails = $('leagueCreateJoinDetails');
+  const activeHint = $('leagueActiveHint');
   if (!active.length) {
+    if (activeHint) activeHint.textContent = 'Nessuna lega attiva';
+    if (createJoinDetails) createJoinDetails.open = true;
     leagueList.append(el('p', 'game-small-inline', archived.length
-      ? 'Non partecipi a nessuna lega attiva. Puoi riaprire o ripristinare una lega archiviata qui sotto.'
-      : 'Non partecipi ancora a leghe private.'));
+      ? 'Nessuna lega attiva. Ripristina una lega archiviata oppure crea o unisciti a una lega qui sotto.'
+      : 'Crea o unisciti a una lega qui sotto per iniziare.'));
   } else {
+    if (activeHint) {
+      activeHint.textContent = `${active.length} ${active.length === 1 ? 'lega attiva' : 'leghe attive'}`;
+    }
+    if (createJoinDetails && state.leaguesLoaded && !state.creatingLeague && !state.joiningLeague && !state.pendingInviteCode) {
+      createJoinDetails.open = false;
+    }
     for (const league of active) {
       leagueList.append(createLeagueListButton(league, selectedId, false));
     }
@@ -2321,6 +2359,7 @@ function renderLeagueList(leagues, selectedId) {
 function showSavedLeagueFallback(league) {
   if (!league?.id) return;
   const archived = isLeagueArchived(league);
+  if (!archived) setSavedLeagueId(league.id);
   renderLeagueList(state.leagues, league.id);
   leagueDetail.hidden = false;
   if (leagueArchivedBanner) leagueArchivedBanner.hidden = !archived;
@@ -2337,7 +2376,7 @@ function showSavedLeagueFallback(league) {
 async function loadLeagues() {
   state.leaguesLoading = true;
   try {
-    return await loadLeaguesFlow({
+    const result = await loadLeaguesFlow({
       state,
       deps: {
         listUserLeagueIds: async () => {
@@ -2371,9 +2410,27 @@ async function loadLeagues() {
         openLeague: leagueId => openLeague(leagueId)
       }
     });
+    if (result?.status === 'loaded' && !state.selectedLeague) {
+      const active = (Array.isArray(result.leagues) ? result.leagues : []).filter(l => l && l.id && !isLeagueArchived(l));
+      let autoId = '';
+      if (active.length === 1) {
+        autoId = active[0].id;
+      } else if (active.length > 1) {
+        const savedId = getSavedLeagueId();
+        autoId = (savedId && active.some(l => l.id === savedId)) ? savedId : active[0].id;
+      }
+      if (autoId) {
+        setSavedLeagueId(autoId);
+        await openLeague(autoId);
+      } else {
+        updateFormationLeagueBanner();
+      }
+    }
+    return result;
   } finally {
     state.leaguesLoading = false;
     state.leaguesLoaded = true;
+    updateFormationLeagueBanner();
     renderParticipantDashboard();
   }
 }
@@ -2390,6 +2447,7 @@ async function openLeague(leagueId) {
   }
   const archived = isLeagueArchived(league);
   state.selectedLeague = league;
+  if (!archived) setSavedLeagueId(leagueId);
   state.selectedLeagueLogs = [];
   state.selectedLeagueLineups = [];
   renderLeagueList(state.leagues, leagueId);
@@ -2513,8 +2571,10 @@ function renderLeagueH2HCalendar(schedule) {
       leagueCalLeagueName.textContent = `${archived ? 'Lega archiviata: ' : 'Lega attiva: '}${state.selectedLeague.name || 'Lega privata'}`;
       leagueCalLeagueHint.textContent = `${state.selectedLeague.members?.length || 0} partecipanti · Andata e ritorno allineati alle giornate ufficiali Serie A 2026/27 (Giornata 1–26), con accoppiamenti stabili${archived ? ' · Lega in sola lettura' : ''}.`;
     } else {
-      leagueCalLeagueName.textContent = 'Nessuna lega selezionata';
-      leagueCalLeagueHint.textContent = 'Seleziona una lega privata in Classifiche per consultare il calendario andata e ritorno degli scontri diretti.';
+      leagueCalLeagueName.textContent = getActiveLeaguesList().length === 0
+        ? 'Crea o unisciti a una lega'
+        : 'Scegli una lega attiva';
+      leagueCalLeagueHint.textContent = 'Seleziona una lega privata nella sezione Leghe per consultare il calendario andata e ritorno degli scontri diretti.';
     }
   }
   if (!leagueCalGrid) return;
@@ -2695,6 +2755,10 @@ function setLineupMode(mode) {
   state.lineupMode = mode === 'list' ? 'list' : 'pitch';
   if (pitchVisualMode) pitchVisualMode.hidden = state.lineupMode !== 'pitch';
   if (pitchListMode) pitchListMode.hidden = state.lineupMode !== 'list';
+  const captainBar = $('lineupCaptainBar');
+  const captainSummary = $('pitchCaptainSummary');
+  if (captainBar) captainBar.hidden = state.lineupMode === 'pitch';
+  if (captainSummary) captainSummary.hidden = state.lineupMode !== 'pitch';
   if (lineupModePitchBtn) lineupModePitchBtn.setAttribute('aria-pressed', String(state.lineupMode === 'pitch'));
   if (lineupModeListBtn) lineupModeListBtn.setAttribute('aria-pressed', String(state.lineupMode === 'list'));
 }
@@ -2712,6 +2776,13 @@ function syncLineupFormControls() {
   }
   if (state.weekCaptain && !starters.includes(state.weekCaptain)) state.weekCaptain = null;
   fillCaptainSelect(weekCaptain, starters, state.weekCaptain);
+  const captainSummary = $('pitchCaptainSummary');
+  if (captainSummary) {
+    const capPlayer = state.weekCaptain ? state.playersById.get(state.weekCaptain) : null;
+    captainSummary.textContent = capPlayer
+      ? `Capitano: ${capPlayer.name} (×2 solo bonus)`
+      : 'Capitano: tocca ☆ C su un titolare';
+  }
   const editable = canEditPitchLineup();
   weekCaptain.disabled = !editable || starters.length !== RULES.starters;
   if ($('gameSubmitLineup')) {
@@ -3299,7 +3370,7 @@ async function loadSerieAOverview({forceRefresh = false} = {}) {
       totalRounds: SERIE_A_TOTAL_ROUNDS,
       currentRound: serieASnapshot?.currentRound || 13,
       standings: (serieASnapshot?.standings || []).map(row => ({...row})),
-      fetchedAt: serieASnapshot?.fetchedAt || new Date().toISOString(),
+      fetchedAt: serieASnapshot?.fetchedAt || null,
       sourceStatus: 'snapshot-fallback'
     };
   }
@@ -3324,7 +3395,7 @@ async function loadSerieARound(roundNumber, {forceRefresh = false} = {}) {
       sourceUrl: OFFICIAL_URLS.roundUrl(rNum),
       totalRounds: SERIE_A_TOTAL_ROUNDS,
       matches: fallbackMatches.map(m => ({...m})),
-      fetchedAt: serieASnapshot?.fetchedAt || new Date().toISOString(),
+      fetchedAt: serieASnapshot?.fetchedAt || null,
       sourceStatus: 'snapshot-fallback'
     };
   } finally {
@@ -3394,10 +3465,22 @@ function renderOfficialStandings() {
     officialStandingsSourceBadge.className = `serie-a-source-badge${hasAdminFinalOverride ? ' is-admin' : st === 'snapshot-fallback' || st === 'stale-cache' ? ' is-fallback' : ''}`;
   }
   if (officialStandingsTimestamp) {
-    const ts = formatIsoTimestamp(state.serieAOverview?.fetchedAt || serieASnapshot?.fetchedAt);
-    officialStandingsTimestamp.textContent = hasAdminFinalOverride
-      ? `Aggiornata con convalida ADMIN · fonte Divisione C5 (${ts})`
-      : `Ultimo aggiornamento: ${ts}`;
+    const st = state.serieAOverview?.sourceStatus || 'snapshot-fallback';
+    const rawTs = state.serieAOverview?.fetchedAt || serieASnapshot?.fetchedAt || null;
+    const ts = rawTs ? formatIsoTimestamp(rawTs) : '';
+    if (hasAdminFinalOverride) {
+      officialStandingsTimestamp.textContent = ts
+        ? `Convalida ADMIN · fonte Divisione C5 (${ts})`
+        : 'Convalida ADMIN · fonte Divisione C5';
+    } else if (st === 'snapshot-fallback') {
+      officialStandingsTimestamp.textContent = ts
+        ? `Snapshot locale del ${ts}`
+        : 'Snapshot locale · data non disponibile';
+    } else {
+      officialStandingsTimestamp.textContent = ts
+        ? `Aggiornata il ${ts}`
+        : 'Data aggiornamento non disponibile';
+    }
   }
 
   officialStandingsContainer.replaceChildren();
@@ -3593,10 +3676,22 @@ function renderMatchesSection() {
     serieASourceBadge.className = `serie-a-source-badge${hasAdminInRound ? ' is-admin' : st === 'snapshot-fallback' || st === 'stale-cache' ? ' is-fallback' : ''}`;
   }
   if (serieASourceTimestamp) {
-    const ts = formatIsoTimestamp(roundMeta?.fetchedAt || serieASnapshot?.fetchedAt);
-    serieASourceTimestamp.textContent = roundMeta?.sourceWarning
-      ? `Dati di sicurezza (${ts}) · ${roundMeta.sourceWarning}`
-      : `Ultimo aggiornamento: ${ts}`;
+    const st = roundMeta?.sourceStatus || 'snapshot-fallback';
+    const rawTs = roundMeta?.fetchedAt || serieASnapshot?.fetchedAt || null;
+    const ts = rawTs ? formatIsoTimestamp(rawTs) : '';
+    if (roundMeta?.sourceWarning) {
+      serieASourceTimestamp.textContent = ts
+        ? `Snapshot locale del ${ts} · ${roundMeta.sourceWarning}`
+        : `Snapshot locale · data non disponibile`;
+    } else if (st === 'snapshot-fallback') {
+      serieASourceTimestamp.textContent = ts
+        ? `Snapshot locale del ${ts}`
+        : 'Snapshot locale · data non disponibile';
+    } else {
+      serieASourceTimestamp.textContent = ts
+        ? `Aggiornato il ${ts}`
+        : 'Data aggiornamento non disponibile';
+    }
   }
 
   const legName = rNum <= SERIE_A_ANDATA_ROUNDS ? 'Andata' : 'Ritorno';
@@ -5121,6 +5216,15 @@ if (archivedLeagueList) {
     if (button) runAction(openLeague(button.dataset.openLeague));
   });
 }
+const formationLeagueSelectEl = $('formationLeagueSelect');
+if (formationLeagueSelectEl) {
+  formationLeagueSelectEl.addEventListener('change', event => {
+    const nextId = event.target?.value || '';
+    if (!nextId) return;
+    setSavedLeagueId(nextId);
+    runAction(openLeague(nextId));
+  });
+}
 $('copyLeagueInvite').addEventListener('click', async () => {
   if (!state.selectedLeague) return;
   try {
@@ -5627,9 +5731,13 @@ window.addEventListener('futsal-focus-intent', event => {
       rosterList.scrollIntoView({behavior: 'smooth', block: 'center'});
     }
   } else if (intent === 'create-league' && createLeagueNameInput) {
+    const details = $('leagueCreateJoinDetails');
+    if (details) details.open = true;
     createLeagueNameInput.scrollIntoView({behavior: 'smooth', block: 'center'});
     createLeagueNameInput.focus();
   } else if (intent === 'join-league' && joinLeagueCodeInput) {
+    const details = $('leagueCreateJoinDetails');
+    if (details) details.open = true;
     joinLeagueCodeInput.scrollIntoView({behavior: 'smooth', block: 'center'});
     joinLeagueCodeInput.focus();
   }

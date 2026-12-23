@@ -2348,6 +2348,145 @@
     }
     .catalog-note,.game-migration-note,.rules-caution{background:#f7f2e5!important;border-color:#e3d6b2!important;color:#4f4325!important}
     .catalog-note strong,.game-migration-note strong{color:#181a15!important}
+
+    /* === CLEAN FLAT HIERARCHY, SCROLLABLE SUBNAV & SINGLE CAPTAIN CONTROL === */
+    .area-subnav-inner{display:flex;align-items:center;gap:12px;overflow:hidden}
+    .area-subnav-tabs{
+      display:flex!important;flex-wrap:nowrap!important;gap:6px!important;
+      overflow-x:auto!important;overflow-y:hidden!important;
+      -webkit-overflow-scrolling:touch!important;touch-action:pan-x!important;
+      overscroll-behavior-x:contain!important;scrollbar-width:none;min-width:0;flex:1 1 auto;
+      padding:2px 0;
+    }
+    .area-subnav-tabs::-webkit-scrollbar{display:none}
+    .area-subnav-tab{white-space:nowrap!important;flex:none!important;min-height:38px!important;display:inline-flex!important;align-items:center!important}
+    .navlinks{gap:18px!important;flex-wrap:nowrap!important;white-space:nowrap}
+    .navlinks a{white-space:nowrap;font-weight:700}
+
+    /* Flatten nested cards / double borders */
+    .dash-shell{border:0!important;box-shadow:none!important;background:transparent!important}
+    .lineup-shell{
+      border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;
+      max-width:520px!important;
+    }
+    @media (min-width:960px){
+      .lineup-shell{
+        max-width:1080px!important;background:#fcfbf7!important;
+        border:1px solid #e2dac9!important;border-radius:20px!important;
+      }
+    }
+    .lineup-shell .pitch-bench{box-shadow:none!important}
+    .lineup-shell-body{background:transparent!important;padding:4px 0 12px!important}
+    .lineup-action-bar{
+      background:#f5f0e6!important;border-top:1px solid #e2dac9!important;
+      padding:10px 0 6px!important;position:static!important;
+    }
+    .lineup-feedback-row{background:transparent!important;padding:4px 0 6px!important}
+    .pitch-captain-summary{
+      margin:0;padding:8px 12px;border-radius:12px;
+      background:#fcfbf7;border:1px solid #e2dac9;
+      color:#181a15;font-size:12.5px;font-weight:750;text-align:center;
+    }
+    .pitch-captain-summary[hidden]{display:none!important}
+    .lineup-captain-bar[hidden]{display:none!important}
+    .lineup-shell .pitch-hint,.lineup-shell .pitch-tactical-note{display:none!important}
+    #formationLeagueBanner{
+      box-shadow:none!important;border-radius:14px!important;
+      background:#fcfbf7!important;border:1px solid #e2dac9!important;
+      padding:12px 14px!important;
+    }
+    #formationLeagueActionBtn[hidden]{display:none!important}
+
+    /* Leghe: active leagues first, create/join separated cleanly below */
+    .game-my-leagues{padding:0 18px 14px!important;border:0!important;background:transparent!important}
+    .league-create-join-details{
+      margin:0 18px 18px;border-top:1px solid #e2dac9;padding-top:12px;
+    }
+    .league-create-join-details summary{
+      list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;
+      padding:11px 14px;border-radius:999px;background:#143a24;color:#fcfbf7;
+      font-size:13.5px;font-weight:850;min-height:44px;
+    }
+    .league-create-join-details summary::-webkit-details-marker{display:none}
+    .league-create-join-details[open] summary{background:#ebe5d8;color:#181a15;border:1px solid #d7cebc}
+    .league-create-join-details .league-actions-grid{padding:14px 0 0!important}
+    .league-action-box{box-shadow:none!important;background:#f9f6ee!important;border:1px solid #e2dac9!important}
+    .game-leagues-card{padding-bottom:6px!important}
+    .game-league-button{box-shadow:none!important;border-radius:14px!important;padding:12px 14px!important}
+    .game-league-button.is-selected{
+      background:#143a24!important;border-color:#143a24!important;color:#fcfbf7!important;
+    }
+    .game-league-button.is-selected .game-league-btn-name,
+    .game-league-button.is-selected .game-league-btn-meta{color:#f5efd8!important}
+    .game-league-button.is-selected .game-league-selected-tag{background:#b58d2e!important;color:#fff!important}
+    /* Inline league dropdown in Formazione */
+    .formation-league-banner{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;flex-wrap:wrap!important}
+    .formation-league-select-wrap{display:flex;align-items:center;gap:8px;flex:1 1 200px;min-width:0}
+    .formation-league-select{
+      flex:1 1 auto;min-width:0;max-width:100%;min-height:36px;padding:6px 10px;
+      border-radius:10px;border:1px solid #d5cbb8;background:#ffffff;color:#181a15;
+      font-size:12px;font-weight:750;font-family:inherit;cursor:pointer;
+    }
+    .formation-league-select[hidden]{display:none!important}
+    .formation-league-select:focus-visible{outline:2px solid #b58d2e;outline-offset:1px}
+    .pitch-status-strip[hidden],.pitch-readonly-banner[hidden]{display:none!important}
+
+    /* Compact typography scale (smaller crisp fonts everywhere) */
+    html{font-size:13px!important}
+    body{font-size:12.5px!important;line-height:1.4!important}
+    h1{font-size:20px!important}
+    h2{font-size:17px!important}
+    h3{font-size:14.5px!important}
+    h4{font-size:13px!important}
+    h5{font-size:12px!important}
+    .brand-text strong{font-size:13.5px!important}
+    .brand-text small{font-size:9.5px!important}
+    .navlinks a,.navlinks button{font-size:11.5px!important;padding:6px 8px!important}
+    .area-subnav-tab{font-size:11.5px!important;padding:6px 11px!important;min-height:32px!important}
+    .mobile-nav a{font-size:12.5px!important;padding:8px 10px!important;min-height:38px!important}
+    .mobile-nav-label{font-size:9.5px!important}
+    .mobile-nav-head strong{font-size:13px!important}
+    .btn,.nav-cta,.game-form button{font-size:11.5px!important}
+    .dash-team-identity h2{font-size:16px!important}
+    .dash-team-identity p{font-size:11px!important}
+    .dash-row-kicker{font-size:9.5px!important}
+    .dash-row-main strong{font-size:13px!important}
+    .dash-row-sub{font-size:10.5px!important}
+    .dash-countdown-big{font-size:21px!important}
+    .dash-countdown-sub{font-size:10.5px!important}
+    .dash-primary-cta{font-size:12.5px!important;min-height:42px!important}
+    .dash-teams-card-head strong{font-size:12.5px!important}
+    .ficup-topbar-title{font-size:13.5px!important}
+    .lineup-gold-pill{font-size:10px!important;padding:4px 8px!important}
+    .lineup-team-mini strong{font-size:12px!important}
+    .lineup-team-mini span{font-size:10.5px!important}
+    .pitch-mode-toggle button{font-size:11px!important;padding:5px 9px!important}
+    .pitch-bench h5{font-size:11px!important}
+    .pitch-captain-summary{font-size:11px!important;padding:6px 10px!important}
+    .lineup-match-meta strong{font-size:11.5px!important}
+    .lineup-match-meta span,.lineup-countdown-pill{font-size:10.5px!important}
+    .lineup-save-btn{font-size:12px!important;min-height:38px!important}
+    .lineup-clear-btn,.lineup-icon-btn{font-size:11.5px!important;min-height:38px!important}
+    .pitch-player-name,.bench-player-name{font-size:9.5px!important}
+    .pitch-role-pill,.bench-player-meta{font-size:8.5px!important}
+    .game-card h3,.game-card h4,.section-head h2,.section-head h3{font-size:14px!important}
+    .game-small-inline,.league-active-hint,#leagueActiveHint,.game-form label{font-size:11px!important}
+    .game-form input,.game-form select,.game-form textarea{font-size:12px!important}
+    .game-league-btn-name{font-size:12.5px!important}
+    .game-league-btn-meta,.game-league-selected-tag,.league-archived-tag,.league-meta-chip,.game-role-badge{font-size:10px!important}
+    .league-create-join-details summary{font-size:12px!important;min-height:38px!important;padding:8px 12px!important}
+    .h2h-table th,.h2h-table td,.standings-table th,.standings-table td{font-size:11px!important}
+    .serie-a-match-card,.sa-match-card,.sa-standings-row{font-size:11.5px!important}
+    .app-bottom-tab span{font-size:9.5px!important}
+    @media (max-width:640px){
+      .game-my-leagues{padding:0 14px 12px!important}
+      .league-create-join-details{margin:0 14px 14px}
+      .app-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;padding-inline:4px!important}
+      .app-bottom-tab span{font-size:9px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    }
+    @media (max-width:350px){
+      .app-bottom-tab span{font-size:8.5px!important}
+    }
   </style>
   </head>
 <body>
@@ -2359,43 +2498,10 @@
       </a>
       <nav class="navlinks nav-dropdowns" aria-label="Navigazione principale">
         <a href="#view-home" data-app-tab="home">Dashboard</a>
-        <div class="nav-dropdown" data-nav-group="lega">
-          <button type="button" class="nav-group-trigger" data-nav-trigger="lega" aria-expanded="false" aria-controls="navDropdownLega">
-            Le mie leghe <span class="nav-group-caret" aria-hidden="true">▾</span>
-          </button>
-          <div class="nav-dropdown-panel" id="navDropdownLega" hidden>
-            <a href="#view-rosa" data-app-tab="rosa">Le mie squadre</a>
-            <a href="#view-classifiche" data-app-tab="classifiche">Le mie leghe</a>
-            <a href="#view-classifiche" data-intent="create-league">Crea una lega</a>
-            <a href="#view-classifiche" data-intent="join-league">Entra in una lega</a>
-            <div class="nav-dropdown-divider" role="separator"></div>
-            <a href="#view-formazione" data-app-tab="formazione">Formazione</a>
-            <a href="#view-lega-calendario" data-app-tab="lega-calendario">Calendario fantasy</a>
-          </div>
-        </div>
-        <div class="nav-dropdown" data-nav-group="campionato">
-          <button type="button" class="nav-group-trigger" data-nav-trigger="campionato" aria-expanded="false" aria-controls="navDropdownCampionato">
-            Serie A <span class="nav-group-caret" aria-hidden="true">▾</span>
-          </button>
-          <div class="nav-dropdown-panel" id="navDropdownCampionato" hidden>
-            <a href="#view-calendario" data-app-tab="calendario">Calendario Serie A</a>
-            <a href="#view-calendario" data-app-tab="calendario" data-matches-preset="final">Risultati</a>
-            <a href="#view-campionato-classifica" data-app-tab="campionato-classifica">Classifica ufficiale</a>
-          </div>
-        </div>
-        <div class="nav-dropdown" data-nav-group="fantasy">
-          <button type="button" class="nav-group-trigger" data-nav-trigger="fantasy" aria-expanded="false" aria-controls="navDropdownFantasy">
-            Fantasy <span class="nav-group-caret" aria-hidden="true">▾</span>
-          </button>
-          <div class="nav-dropdown-panel" id="navDropdownFantasy" hidden>
-            <a href="#view-mercato" data-app-tab="mercato">Mercato</a>
-            <a href="#view-punteggi" data-app-tab="punteggi">Punteggi</a>
-            <a href="#view-regole" data-app-tab="regole">Regolamento</a>
-            <a href="#view-come-si-gioca" data-app-tab="come-si-gioca">Come si gioca</a>
-            <div class="nav-dropdown-divider" role="separator"></div>
-            <a href="#view-catalogo" data-app-tab="catalogo">Catalogo giocatori</a>
-          </div>
-        </div>
+        <a href="#view-rosa" data-app-tab="rosa">La mia squadra</a>
+        <a href="#view-formazione" data-app-tab="formazione">Formazione</a>
+        <a href="#view-classifiche" data-app-tab="classifiche">Leghe</a>
+        <a href="#view-calendario" data-app-tab="calendario">Serie A</a>
         <span class="nav-secondary">
           <a href="#view-account" data-app-tab="account">Account</a>
           <a href="#view-admin" data-app-tab="admin" data-admin-nav>Admin</a>
@@ -2403,7 +2509,6 @@
       </nav>
       <div class="nav-actions">
         <button type="button" class="pwa-install-btn" id="pwaInstallBtn">Installa app</button>
-        <a class="nav-cta" href="#view-classifiche" data-app-tab="classifiche">Le mie leghe</a>
         <button type="button" class="nav-toggle" id="mobileNavToggle" aria-label="Apri menu di navigazione" aria-expanded="false" aria-controls="mobileNavMenu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
         </button>
@@ -2417,60 +2522,50 @@
       <button type="button" class="mobile-nav-close" id="mobileNavCloseBtn" aria-label="Chiudi menu">×</button>
     </div>
     <div class="mobile-nav-group mobile-nav-primary-group">
-      <span class="mobile-nav-label">Gioca</span>
+      <span class="mobile-nav-label">Principale</span>
       <a href="#view-home" data-app-tab="home">Dashboard</a>
-      <a href="#view-rosa" data-app-tab="rosa">Le mie squadre</a>
-      <a href="#view-classifiche" data-app-tab="classifiche">Le mie leghe</a>
+      <a href="#view-rosa" data-app-tab="rosa">La mia squadra</a>
       <a href="#view-formazione" data-app-tab="formazione">Formazione</a>
-      <a href="#view-lega-calendario" data-app-tab="lega-calendario">Calendario fantasy</a>
+      <a href="#view-classifiche" data-app-tab="classifiche">Leghe</a>
+      <a href="#view-calendario" data-app-tab="calendario">Serie A</a>
     </div>
     <div class="mobile-nav-group">
-      <span class="mobile-nav-label">Leghe</span>
-      <a href="#view-classifiche" data-intent="create-league">Crea una lega</a>
-      <a href="#view-classifiche" data-intent="join-league">Entra in una lega</a>
-    </div>
-    <div class="mobile-nav-group">
-      <span class="mobile-nav-label">Campionato reale</span>
-      <a href="#view-calendario" data-app-tab="calendario">Calendario</a>
-      <a href="#view-campionato-classifica" data-app-tab="campionato-classifica">Classifiche</a>
-    </div>
-    <div class="mobile-nav-group">
-      <span class="mobile-nav-label">Fantasy e guida</span>
+      <span class="mobile-nav-label">Strumenti</span>
       <a href="#view-mercato" data-app-tab="mercato">Mercato</a>
+      <a href="#view-lega-calendario" data-app-tab="lega-calendario">Calendario fantasy</a>
+      <a href="#view-campionato-classifica" data-app-tab="campionato-classifica">Classifica Serie A</a>
       <a href="#view-punteggi" data-app-tab="punteggi">Punteggi</a>
       <a href="#view-regole" data-app-tab="regole">Regolamento</a>
       <a href="#view-come-si-gioca" data-app-tab="come-si-gioca">Come si gioca</a>
       <a href="#view-catalogo" data-app-tab="catalogo">Catalogo giocatori</a>
     </div>
     <div class="mobile-nav-group">
-      <span class="mobile-nav-label">Account e app</span>
+      <span class="mobile-nav-label">Account</span>
       <a href="#view-account" data-app-tab="account">Account</a>
       <a href="#view-admin" data-app-tab="admin" data-admin-nav>Admin</a>
     </div>
   </nav>
   <div class="area-subnav" data-area-nav="lega" aria-label="Sottomenu La mia lega">
     <div class="wrap area-subnav-inner">
-      <span class="area-subnav-title">La mia lega</span>
       <div class="area-subnav-tabs">
-        <a class="area-subnav-tab" href="#view-classifiche" data-app-tab="classifiche">Le mie leghe</a>
-        <a class="area-subnav-tab" href="#view-rosa" data-app-tab="rosa">La mia rosa</a>
-        <a class="area-subnav-tab" href="#view-formazione" data-app-tab="formazione">La mia formazione</a>
+        <a class="area-subnav-tab" href="#view-rosa" data-app-tab="rosa">La mia squadra</a>
+        <a class="area-subnav-tab" href="#view-mercato" data-app-tab="mercato">Mercato</a>
+        <a class="area-subnav-tab" href="#view-formazione" data-app-tab="formazione">Formazione</a>
+        <a class="area-subnav-tab" href="#view-classifiche" data-app-tab="classifiche">Leghe</a>
         <a class="area-subnav-tab" href="#view-lega-calendario" data-app-tab="lega-calendario">Calendario fantasy</a>
       </div>
     </div>
   </div>
-  <div class="area-subnav" data-area-nav="campionato" aria-label="Sottomenu Campionato reale">
+  <div class="area-subnav" data-area-nav="campionato" aria-label="Sottomenu Serie A">
     <div class="wrap area-subnav-inner">
-      <span class="area-subnav-title">Campionato reale</span>
       <div class="area-subnav-tabs">
-        <a class="area-subnav-tab" href="#view-calendario" data-app-tab="calendario">Calendario &amp; Risultati Serie A</a>
+        <a class="area-subnav-tab" href="#view-calendario" data-app-tab="calendario">Calendario &amp; Risultati</a>
         <a class="area-subnav-tab" href="#view-campionato-classifica" data-app-tab="campionato-classifica">Classifica ufficiale</a>
       </div>
     </div>
   </div>
   <div class="area-subnav" data-area-nav="fantasy" aria-label="Sottomenu Fantasy">
     <div class="wrap area-subnav-inner">
-      <span class="area-subnav-title">Fantasy</span>
       <div class="area-subnav-tabs">
         <a class="area-subnav-tab" href="#view-mercato" data-app-tab="mercato">Mercato</a>
         <a class="area-subnav-tab" href="#view-punteggi" data-app-tab="punteggi">Punteggi</a>
@@ -2518,12 +2613,6 @@
                     </div>
                     <button type="button" class="dash-edit-btn" id="dashEditBtn" data-app-tab="rosa" aria-label="Modifica squadra e logo">✎</button>
                   </div>
-                  <div class="dash-team-chips">
-                    <span class="dash-state-pill is-warn" id="dashLineupStatus">Da inserire</span>
-                    <span class="dash-chip" id="dashRosterBadge">Rosa completa</span>
-                    <span class="dash-chip" id="dashSwapsBadge">3 cambi disponibili</span>
-                  </div>
-                  <span class="dash-row-sub" id="dashLineupSub"></span>
                 </div>
 
                 <button type="button" class="dash-row-card" id="dashOpponentBtn" data-app-tab="lega-calendario">
@@ -2549,7 +2638,7 @@
                   <span class="dash-chevron" aria-hidden="true">›</span>
                 </button>
 
-                <button type="button" class="dash-primary-cta" id="dashPrimaryCta" data-intent="lineup">Inserisci formazione</button>
+                <button type="button" class="dash-primary-cta" id="dashPrimaryCta" data-intent="lineup">Entra e schiera</button>
               </div>
 
               <div class="dash-col">
@@ -2778,11 +2867,12 @@
           <!-- 3. FORMAZIONE (campo verticale dedicato + modalita Elenchi) -->
           <div data-app-panel="formazione">
             <div class="formation-league-banner" id="formationLeagueBanner">
-              <div>
-                <strong id="formationLeagueName">Nessuna lega selezionata</strong>
-                <p id="formationLeagueHint">Scegli una lega in Classifiche per inviare la formazione di giornata.</p>
+              <div class="formation-league-select-wrap">
+                <strong id="formationLeagueName">Lega</strong>
+                <select id="formationLeagueSelect" class="formation-league-select" aria-label="Seleziona la lega attiva" hidden></select>
               </div>
-              <button class="btn btn-dark" type="button" data-app-tab="classifiche">Scegli lega</button>
+              <p id="formationLeagueHint" hidden></p>
+              <button class="btn btn-dark" type="button" id="formationLeagueActionBtn" data-app-tab="classifiche" hidden>Crea o unisciti</button>
             </div>
             <div class="formation-pitch-wrap">
               <div class="lineup-shell" id="lineupShell">
@@ -2862,7 +2952,8 @@
                           <h5>Panca (<span id="pitchBenchCount">0</span> / 5)</h5>
                           <div class="pitch-bench-list" id="pitchBenchList"></div>
                         </div>
-                        <div class="lineup-captain-bar">
+                        <p class="pitch-captain-summary" id="pitchCaptainSummary">Capitano: tocca ☆ C su un titolare</p>
+                        <div class="lineup-captain-bar" id="lineupCaptainBar" hidden>
                           <label for="gameWeekCaptain">Capitano (×2 solo bonus)</label>
                           <select id="gameWeekCaptain" required></select>
                         </div>
@@ -2871,14 +2962,14 @@
                           <span class="lineup-countdown-pill" id="lineupCountdownPill" role="timer" aria-live="off">-- : -- : --</span>
                           <span id="gameRoundStatus">Scadenza futsal: calcolo in corso…</span>
                         </div>
-                        <div class="pitch-status-strip" id="pitchStatusStrip" role="status" aria-live="polite">
+                        <div class="pitch-status-strip" id="pitchStatusStrip" role="status" aria-live="polite" hidden>
                           <div class="pitch-status-strip-row">
-                            <strong id="pitchSquadLabel">Squadra principale</strong>
-                            <span id="pitchCompletenessLabel">0 / 5 titolari</span>
+                            <strong id="pitchSquadLabel"></strong>
+                            <span id="pitchCompletenessLabel"></span>
                           </div>
-                          <span id="pitchMissingRolesLabel">Seleziona 1 portiere, 4 di movimento e il capitano.</span>
+                          <span id="pitchMissingRolesLabel"></span>
                         </div>
-                        <p id="pitchReadonlyBanner" class="pitch-readonly-banner" role="status">Caricamento stato formazione…</p>
+                        <p id="pitchReadonlyBanner" class="pitch-readonly-banner" role="status" hidden></p>
                         <p class="pitch-hint">Modulo 1–1–2–1 · slot grafici: tocca un giocatore in panchina e poi uno slot; ★ per il capitano.</p>
                         <p class="pitch-tactical-note">1 portiere + 4 di movimento in campo, 5 in panchina.</p>
                       </div>
@@ -2902,45 +2993,10 @@
           <div data-app-panel="classifiche">
             <div class="classifiche-stack">
               <article class="game-card game-leagues-card" id="gameLeaguesCard">
-                <div class="game-card-head"><div><h3>Leghe private</h3><p>Crea una nuova lega o accetta un codice invito. Sotto trovi tutte le tue leghe.</p></div></div>
-                <div id="invitePreviewBanner" class="invite-preview-banner" role="status" aria-live="polite" hidden></div>
-                <div class="league-actions-grid">
-                  <div class="league-action-box">
-                    <div class="league-action-head">
-                      <span class="league-step-badge" aria-hidden="true">1</span>
-                      <h4>Crea una lega</h4>
-                    </div>
-                    <form id="createLeagueForm" class="game-form">
-                      <label>Nome lega<input id="createLeagueNameInput" name="name" required maxlength="40" placeholder="Es. Amici del venerdì"></label>
-                      <div class="league-comp-pill">
-                        <strong>Competizione automatica</strong>
-                        <span>H2H · Scontri diretti · Andata e ritorno</span>
-                      </div>
-                      <button class="btn" type="submit">Crea lega privata</button>
-                    </form>
-                  </div>
-                  <div class="league-action-box">
-                    <div class="league-action-head">
-                      <span class="league-step-badge" aria-hidden="true">2</span>
-                      <h4>Unisciti a una lega</h4>
-                    </div>
-                    <form id="joinLeagueForm" class="game-form">
-                      <label>Codice d’invito o link completo<input name="code" id="joinLeagueCodeInput" required minlength="6" maxlength="200" autocomplete="off" placeholder="CODICE oppure link ?invite=..."></label>
-                      <button class="btn btn-dark" type="submit">Unisciti alla lega</button>
-                    </form>
-                    <div class="league-checklist-box">
-                      <strong>Prima di entrare</strong>
-                      <ul>
-                        <li>Controlla il codice ricevuto dall’organizzatore</li>
-                        <li>Usa la tua rosa ufficiale da 10 giocatori</li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
                 <div class="game-my-leagues">
                   <div class="game-my-leagues-head">
                     <h4>Le mie leghe attive</h4>
-                    <span>Tocca una lega per aprirla</span>
+                    <span id="leagueActiveHint">Caricamento…</span>
                   </div>
                   <div id="gameLeagueList" class="game-league-list"></div>
                   <details class="archived-leagues-details" id="archivedLeaguesDetails" hidden>
@@ -2951,6 +3007,39 @@
                     <div id="gameArchivedLeagueList" class="game-league-list"></div>
                   </details>
                 </div>
+                <div id="invitePreviewBanner" class="invite-preview-banner" role="status" aria-live="polite" hidden></div>
+                <details class="league-create-join-details" id="leagueCreateJoinDetails">
+                  <summary>
+                    <span>+ Crea lega o unisciti con codice</span>
+                    <span class="game-manage-chevron" aria-hidden="true">⌄</span>
+                  </summary>
+                  <div class="league-actions-grid">
+                    <div class="league-action-box">
+                      <div class="league-action-head">
+                        <span class="league-step-badge" aria-hidden="true">1</span>
+                        <h4>Crea una lega</h4>
+                      </div>
+                      <form id="createLeagueForm" class="game-form">
+                        <label>Nome lega<input id="createLeagueNameInput" name="name" required maxlength="40" placeholder="Es. Amici del venerdì"></label>
+                        <div class="league-comp-pill">
+                          <strong>Competizione automatica</strong>
+                          <span>H2H · Scontri diretti · Andata e ritorno</span>
+                        </div>
+                        <button class="btn" type="submit">Crea lega privata</button>
+                      </form>
+                    </div>
+                    <div class="league-action-box">
+                      <div class="league-action-head">
+                        <span class="league-step-badge" aria-hidden="true">2</span>
+                        <h4>Unisciti a una lega</h4>
+                      </div>
+                      <form id="joinLeagueForm" class="game-form">
+                        <label>Codice d’invito o link completo<input name="code" id="joinLeagueCodeInput" required minlength="6" maxlength="200" autocomplete="off" placeholder="CODICE oppure link ?invite=..."></label>
+                        <button class="btn btn-dark" type="submit">Unisciti alla lega</button>
+                      </form>
+                    </div>
+                  </div>
+                </details>
               </article>
               <section class="game-league-detail" id="gameLeagueDetail" aria-label="Dettaglio lega selezionata" hidden>
                 <div id="leagueArchivedBanner" class="league-archived-banner" role="status" hidden>
@@ -3553,17 +3642,13 @@
   </main>
   <footer class="footer app-view-footer" data-app-view="home"><div class="wrap footer-inner"><div class="footer-brand"><img src="ficup-logo.jpg" alt="">FICUP · FANTA FUTSAL</div><div class="sources"><a href="https://divisionecalcioa5.it/serie-a/" target="_blank" rel="noreferrer">Catalogo ufficiale</a><a href="https://divisionecalcioa5.it/partita/?match_id=26.5_IT.K.A.SA&season=2025-26&pid=28909&tcpg=1" target="_blank" rel="noreferrer">Marcatori 2025/26</a></div></div></footer>
   <nav class="app-bottom-nav" id="bottomAppNav" aria-label="Navigazione principale app">
+    <button type="button" class="app-bottom-tab" data-app-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Dashboard</span>
+    </button>
     <button type="button" class="app-bottom-tab" data-app-tab="rosa">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      <span>Rosa</span>
-    </button>
-    <button type="button" class="app-bottom-tab" data-app-tab="mercato">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
-      <span>Mercato</span>
-    </button>
-    <button type="button" class="app-bottom-tab" data-app-tab="calendario">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-      <span>Calendario</span>
+      <span>Squadra</span>
     </button>
     <button type="button" class="app-bottom-tab" data-app-tab="formazione">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="3"/></svg>
@@ -3572,6 +3657,10 @@
     <button type="button" class="app-bottom-tab" data-app-tab="classifiche">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
       <span>Leghe</span>
+    </button>
+    <button type="button" class="app-bottom-tab" data-app-tab="calendario">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Serie A</span>
     </button>
   </nav>
   <div id="matchDetailModal" class="match-detail-modal" role="dialog" aria-modal="true" aria-labelledby="matchDetailTitle" hidden>
