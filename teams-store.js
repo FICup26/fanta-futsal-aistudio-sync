@@ -72,6 +72,17 @@ export function sanitizeTeamName(raw) {
   return cleaned.slice(0, 40);
 }
 
+export function unwrapOfficialTeamName(raw, fallback = 'Squadra principale') {
+  const clean = sanitizeTeamName(raw);
+  if (!clean) return fallback;
+  const wrapped = clean.match(/^Squadra principale\s*\((.+)\)$/i);
+  if (wrapped && wrapped[1]) {
+    const inner = sanitizeTeamName(wrapped[1]);
+    if (inner) return inner;
+  }
+  return clean;
+}
+
 function makeLocalId() {
   const rand = Math.random().toString(36).slice(2, 8);
   return `team_${Date.now().toString(36)}_${rand}`;
@@ -83,8 +94,7 @@ export function storageKeyForUid(uid) {
 }
 
 export function createOfficialTeamDescriptor(displayName = '') {
-  const safeName = sanitizeTeamName(displayName);
-  const label = safeName ? `Squadra principale (${safeName})` : 'Squadra principale';
+  const label = unwrapOfficialTeamName(displayName, 'Squadra principale');
   return cloneTeamRecord({
     id: OFFICIAL_TEAM_ID,
     name: label.slice(0, 40),
@@ -126,8 +136,10 @@ export function createTeamsState({uid = null, displayName = '', storage = null, 
       loaded = null;
     }
   }
-  const officialLabel = sanitizeTeamName(loaded?.officialName || officialName || '')
-    || createOfficialTeamDescriptor(displayName).name;
+  const candidateOfficial = sanitizeTeamName(loaded?.officialName || officialName || '');
+  const officialLabel = candidateOfficial
+    ? unwrapOfficialTeamName(candidateOfficial, 'Squadra principale')
+    : createOfficialTeamDescriptor(displayName).name;
   const officialLogoDataUrl = sanitizeLogoDataUrl(loaded?.officialLogoDataUrl || '');
   const localTeams = Array.isArray(loaded?.localTeams)
     ? loaded.localTeams.filter(t => t && t.id && t.id !== OFFICIAL_TEAM_ID).map(cloneTeamRecord)
@@ -152,7 +164,7 @@ export function persistTeamsState(teamsState, storage = null) {
   try {
     const payload = {
       version: 1,
-      officialName: teamsState.officialName || 'Squadra principale',
+      officialName: unwrapOfficialTeamName(teamsState.officialName, 'Squadra principale'),
       officialLogoDataUrl: sanitizeLogoDataUrl(teamsState.officialLogoDataUrl || ''),
       activeTeamId: teamsState.activeTeamId || OFFICIAL_TEAM_ID,
       localTeams: (teamsState.localTeams || []).map(cloneTeamRecord)

@@ -2,7 +2,8 @@ import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, updateProfile, sendEmailVerification, reload
+  signOut, onAuthStateChanged, updateProfile, sendEmailVerification, reload,
+  sendPasswordResetEmail
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { initializeFirestore } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
@@ -14,16 +15,29 @@ const byId = id => document.getElementById(id);
 const targetElement = event => (event?.target instanceof Element ? event.target : event?.target?.parentElement || null);
 const authStatus = byId('authStatus');
 const authError = byId('authError');
+const resetFeedback = byId('resetFeedback');
 const authIntentBanner = byId('authIntentBanner');
 const authModeTabs = byId('authModeTabs');
 const loginForm = byId('loginForm');
 const registerForm = byId('registerForm');
+const resetPasswordForm = byId('resetPasswordForm');
+const forgotPasswordBtn = byId('forgotPasswordBtn');
+const backToLoginBtn = byId('backToLoginBtn');
 const logoutButton = byId('logoutButton');
 let activeAuthMode = 'login';
 
+const NEUTRAL_RESET_MESSAGE = 'Se l’indirizzo è associato a un account, riceverai un’email con le istruzioni per reimpostare la password.';
+
+function showResetFeedback(message) {
+  if (!resetFeedback) return;
+  resetFeedback.textContent = message || '';
+  resetFeedback.hidden = !message;
+}
+
 function setAuthMode(mode) {
-  activeAuthMode = mode === 'register' ? 'register' : 'login';
+  activeAuthMode = mode === 'register' ? 'register' : mode === 'reset' ? 'reset' : 'login';
   if (authModeTabs) {
+    authModeTabs.hidden = document.body.dataset.authenticated === 'true' || activeAuthMode === 'reset';
     authModeTabs.querySelectorAll('[data-auth-mode]').forEach(btn => {
       const selected = btn.dataset.authMode === activeAuthMode;
       btn.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -31,12 +45,16 @@ function setAuthMode(mode) {
   }
   const signedIn = document.body.dataset.authenticated === 'true';
   if (signedIn) {
-    loginForm.hidden = true;
-    registerForm.hidden = true;
+    if (loginForm) loginForm.hidden = true;
+    if (registerForm) registerForm.hidden = true;
+    if (resetPasswordForm) resetPasswordForm.hidden = true;
   } else {
-    loginForm.hidden = activeAuthMode !== 'login';
-    registerForm.hidden = activeAuthMode !== 'register';
+    if (loginForm) loginForm.hidden = activeAuthMode !== 'login';
+    if (registerForm) registerForm.hidden = activeAuthMode !== 'register';
+    if (resetPasswordForm) resetPasswordForm.hidden = activeAuthMode !== 'reset';
   }
+  showAuthError('');
+  if (activeAuthMode !== 'reset') showResetFeedback('');
 }
 
 if (authModeTabs) {
@@ -46,6 +64,34 @@ if (authModeTabs) {
     setAuthMode(btn.dataset.authMode);
   });
 }
+
+if (forgotPasswordBtn) {
+  forgotPasswordBtn.addEventListener('click', () => {
+    const typedEmail = loginForm?.elements?.email?.value?.trim() || '';
+    setAuthMode('reset');
+    if (resetPasswordForm?.elements?.email) {
+      if (typedEmail) resetPasswordForm.elements.email.value = typedEmail;
+      resetPasswordForm.elements.email.focus();
+    }
+  });
+}
+
+if (backToLoginBtn) {
+  backToLoginBtn.addEventListener('click', () => {
+    setAuthMode('login');
+    loginForm?.elements?.email?.focus();
+  });
+}
+
+document.addEventListener('click', event => {
+  const switchBtn = targetElement(event)?.closest('[data-auth-switch]');
+  if (!switchBtn) return;
+  event.preventDefault();
+  const nextMode = switchBtn.dataset.authSwitch === 'register' ? 'register' : 'login';
+  setAuthMode(nextMode);
+  if (nextMode === 'register') registerForm?.elements?.displayName?.focus();
+  else loginForm?.elements?.email?.focus();
+});
 
 function showAuthError(message) {
   authError.textContent = message;
@@ -96,9 +142,43 @@ function refreshAdminAuthState() {
   return authRefreshPromise;
 }
 
+if (resetPasswordForm) {
+  resetPasswordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    showAuthError('');
+    showResetFeedback('');
+    if (!auth) {
+      showAuthError('Servizio di autenticazione non disponibile.');
+      return;
+    }
+    const emailInput = resetPasswordForm.elements.email;
+    const email = String(emailInput?.value || '').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showAuthError('Inserisci un indirizzo email valido.');
+      return;
+    }
+    const submit = resetPasswordForm.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+    try {
+      await sendPasswordResetEmail(auth, email);
+      showResetFeedback(NEUTRAL_RESET_MESSAGE);
+    } catch (error) {
+      const code = error?.code || '';
+      if (code === 'auth/user-not-found') {
+        showResetFeedback(NEUTRAL_RESET_MESSAGE);
+      } else {
+        showAuthError(firebaseMessage(error));
+      }
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  });
+}
+
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
   showAuthError('');
+  showResetFeedback('');
   if (!auth) {
     showAuthError('Servizio di autenticazione non disponibile.');
     return;
@@ -108,6 +188,9 @@ loginForm.addEventListener('submit', async event => {
   try {
     await signInWithEmailAndPassword(auth, loginForm.elements.email.value.trim(), loginForm.elements.password.value);
     loginForm.reset();
+    if (!consumePendingIntent() && document.body.dataset.activeView === 'account') {
+      setActiveView('home');
+    }
   } catch (error) {
     showAuthError(firebaseMessage(error));
   } finally {
@@ -118,6 +201,7 @@ loginForm.addEventListener('submit', async event => {
 registerForm.addEventListener('submit', async event => {
   event.preventDefault();
   showAuthError('');
+  showResetFeedback('');
   if (!auth) {
     showAuthError('Servizio di autenticazione non disponibile.');
     return;
@@ -147,7 +231,9 @@ registerForm.addEventListener('submit', async event => {
     registerForm.reset();
     authStatus.textContent = `Account creato: ${name}`;
     document.body.dataset.authenticated = 'true';
-    consumePendingIntent();
+    if (!consumePendingIntent() && document.body.dataset.activeView === 'account') {
+      setActiveView('home');
+    }
   } catch (error) {
     showAuthError(firebaseMessage(error));
   } finally {
@@ -160,6 +246,7 @@ logoutButton.addEventListener('click', async () => {
   try {
     await signOut(auth);
     showAuthError('');
+    showResetFeedback('');
   } catch (error) {
     showAuthError(firebaseMessage(error));
   }
@@ -173,6 +260,7 @@ if (!configReady) {
   showAuthError('Firebase non è configurato: inserisci i parametri dell’app Web nel file firebase-config.js per attivare accesso e registrazione.');
   loginForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
   registerForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
+  if (resetPasswordForm) resetPasswordForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
   logoutButton.disabled = true;
 } else {
   try {
@@ -181,6 +269,7 @@ if (!configReady) {
     db = initializeFirestore(app, {experimentalForceLongPolling: true});
     onAuthStateChanged(auth, user => {
       showAuthError('');
+      showResetFeedback('');
       // Contratto mantenuto per game.js e catalog.js.
       window.dispatchEvent(new CustomEvent('futsal-auth-state', {detail: user ? {
         uid: user.uid,
@@ -197,14 +286,16 @@ if (!configReady) {
         if (authIntentBanner) { authIntentBanner.hidden = true; authIntentBanner.textContent = ''; }
         loginForm.hidden = true;
         registerForm.hidden = true;
+        if (resetPasswordForm) resetPasswordForm.hidden = true;
         logoutButton.hidden = false;
         void refreshAdminAuthState();
-        consumePendingIntent();
+        if (!consumePendingIntent() && document.body.dataset.activeView === 'account') {
+          setActiveView('home');
+        }
       } else {
         document.body.dataset.authenticated = 'false';
         authStatus.textContent = 'Non hai ancora effettuato l’accesso.';
-        if (authModeTabs) authModeTabs.hidden = false;
-        setAuthMode(activeAuthMode);
+        setAuthMode(activeAuthMode === 'reset' ? 'reset' : activeAuthMode);
         logoutButton.hidden = true;
       }
     }, error => showAuthError(firebaseMessage(error)));
@@ -213,6 +304,7 @@ if (!configReady) {
     showAuthError(firebaseMessage(error));
     loginForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
     registerForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
+    if (resetPasswordForm) resetPasswordForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
     logoutButton.disabled = true;
   }
 }
@@ -239,16 +331,38 @@ document.addEventListener('visibilitychange', () => {
 
 const mobileNavToggle = byId('mobileNavToggle');
 const mobileNavMenu = byId('mobileNavMenu');
+const mobileNavBackdrop = byId('mobileNavBackdrop');
+const mobileNavCloseBtn = byId('mobileNavCloseBtn');
+const topHeader = document.querySelector('header.topbar');
+const setScrollLock = locked => {
+  document.documentElement.classList.toggle('nav-scroll-locked', locked);
+  document.body.classList.toggle('nav-scroll-locked', locked);
+};
+const positionMobileNav = () => {
+  if (!mobileNavMenu) return;
+  const headerBottom = topHeader ? Math.round(topHeader.getBoundingClientRect().bottom) : 64;
+  const topPx = Math.max(58, Math.min(headerBottom + 6, Math.round(window.innerHeight * 0.35)));
+  mobileNavMenu.style.top = `${topPx}px`;
+  mobileNavMenu.style.maxHeight = `calc(100dvh - ${topPx + 14}px - env(safe-area-inset-bottom))`;
+};
 const closeMobileNav = (restoreFocus = false) => {
   if (!mobileNavMenu || !mobileNavToggle || mobileNavMenu.hidden) return;
   mobileNavMenu.hidden = true;
+  mobileNavMenu.style.top = '';
+  mobileNavMenu.style.maxHeight = '';
+  if (mobileNavBackdrop) mobileNavBackdrop.hidden = true;
+  setScrollLock(false);
   mobileNavToggle.setAttribute('aria-expanded', 'false');
   mobileNavToggle.setAttribute('aria-label', 'Apri menu di navigazione');
   if (restoreFocus) mobileNavToggle.focus();
 };
 if (mobileNavToggle && mobileNavMenu) {
   const openMobileNav = () => {
+    positionMobileNav();
     mobileNavMenu.hidden = false;
+    mobileNavMenu.scrollTop = 0;
+    if (mobileNavBackdrop) mobileNavBackdrop.hidden = false;
+    setScrollLock(true);
     mobileNavToggle.setAttribute('aria-expanded', 'true');
     mobileNavToggle.setAttribute('aria-label', 'Chiudi menu di navigazione');
   };
@@ -257,9 +371,24 @@ if (mobileNavToggle && mobileNavMenu) {
     if (mobileNavMenu.hidden) openMobileNav();
     else closeMobileNav(false);
   });
+  if (mobileNavCloseBtn) {
+    mobileNavCloseBtn.addEventListener('click', event => {
+      event.stopPropagation();
+      closeMobileNav(true);
+    });
+  }
   mobileNavMenu.addEventListener('click', event => {
     if (targetElement(event)?.closest('a,button')) closeMobileNav(false);
   });
+  if (mobileNavBackdrop) {
+    mobileNavBackdrop.addEventListener('click', event => {
+      event.stopPropagation();
+      closeMobileNav(false);
+    });
+    mobileNavBackdrop.addEventListener('touchmove', event => {
+      event.preventDefault();
+    }, {passive: false});
+  }
   document.addEventListener('click', event => {
     if (!mobileNavMenu.hidden && event?.target instanceof Node && !mobileNavMenu.contains(event.target) && !mobileNavToggle.contains(event.target)) {
       closeMobileNav(false);
@@ -270,6 +399,7 @@ if (mobileNavToggle && mobileNavMenu) {
   });
   window.addEventListener('resize', () => {
     if (window.innerWidth > 860) closeMobileNav(false);
+    else if (!mobileNavMenu.hidden) positionMobileNav();
   });
 }
 
@@ -403,6 +533,14 @@ function setActiveView(view, {updateHash = true, scrollTop = true} = {}) {
   closeMobileNav(false);
   closeDesktopDropdowns(false);
   if (scrollTop) window.scrollTo({top: 0, behavior: 'auto'});
+  if (activeArea && typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => {
+      const activeSubtab = document.querySelector(`.area-subnav[data-area-nav="${activeArea}"] .area-subnav-tab.is-active`);
+      if (activeSubtab && typeof activeSubtab.scrollIntoView === 'function') {
+        activeSubtab.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'});
+      }
+    });
+  }
   window.dispatchEvent(new CustomEvent('futsal-view-change', {detail: {view: next, area: activeArea}}));
 }
 
@@ -429,14 +567,15 @@ function consumePendingIntent() {
     intent = window.sessionStorage.getItem(PENDING_INTENT_KEY) || '';
     if (intent) window.sessionStorage.removeItem(PENDING_INTENT_KEY);
   } catch {
-    return;
+    return false;
   }
   const route = INTENT_ROUTES[intent];
-  if (!route) return;
+  if (!route) return false;
   setActiveView(route.view);
   window.setTimeout(() => {
     window.dispatchEvent(new CustomEvent('futsal-focus-intent', {detail: {intent}}));
   }, 60);
+  return true;
 }
 
 function handleActionIntent(intent) {
@@ -450,7 +589,7 @@ function handleActionIntent(intent) {
       authIntentBanner.hidden = false;
     }
     if (authStatus) {
-      authStatus.textContent = 'Scegli Accedi oppure Crea account per continuare.';
+      authStatus.textContent = 'Scegli Accedi oppure Registrati per continuare.';
     }
     setAuthMode(intent === 'create-team' ? 'register' : 'login');
     setActiveView('account');
@@ -465,6 +604,18 @@ function handleActionIntent(intent) {
 document.addEventListener('click', event => {
   const target = targetElement(event);
   if (!target) return;
+  const authGateBtn = target.closest('[data-auth-gate-mode]');
+  if (authGateBtn) {
+    event.preventDefault();
+    const mode = authGateBtn.dataset.authGateMode === 'register' ? 'register' : 'login';
+    if (authIntentBanner) {
+      authIntentBanner.hidden = true;
+      authIntentBanner.textContent = '';
+    }
+    setAuthMode(mode);
+    setActiveView('account');
+    return;
+  }
   const intentBtn = target.closest('[data-intent]');
   if (intentBtn) {
     event.preventDefault();
