@@ -1,6 +1,6 @@
 // Service worker minimale per installabilita PWA FICUP Fanta Futsal.
 // Non memorizza in cache pagine HTML, script, API, dati Firestore, Auth o informazioni private.
-const STATIC_ICON_CACHE = 'ficup-icons-v3';
+const STATIC_ICON_CACHE = 'ficup-icons-v4';
 const MANIFEST_PATH = '/manifest.webmanifest';
 const IMMUTABLE_ICONS = [
   '/pwa-192x192.png',

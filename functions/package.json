@@ -1,0 +1,20 @@
+{
+  "name": "fanta-futsal-functions",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "sync": "node sync-shared.mjs",
+    "check": "node sync-shared.mjs && node --check index.js && node --check firestore-persistence.js && node --check sync-shared.mjs",
+    "predeploy": "node sync-shared.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0",
+    "firebase-functions": "^6.3.2"
+  }
+}

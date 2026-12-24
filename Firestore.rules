@@ -11,13 +11,23 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    // Admin autorizzato: email fissa + email verificata.
-    // Poteri limitati a: gestire giornate, eventi ufficiali e punteggi, e leggere rose/leghe.
-    // VIETATO all'admin: modificare utenti, crediti, rose altrui, formazioni personali, preferiti catalogo o finalizzare scambi.
-    function isVerifiedAdmin() {
+    // Super Admin piattaforma: riconosciuto tramite custom claim `superAdmin: true` oppure allowlist UID.
+    // ZERO obbligo di email_verified e ZERO fallback basato sull'email.
+    function isSuperAdmin() {
       return isSignedIn()
-        && request.auth.token.email == 'u7280500384@gmail.com'
-        && request.auth.token.email_verified == true;
+        && (
+          request.auth.token.get('superAdmin', false) == true
+          || request.auth.uid in ['vH4pGHRyJeNdhhM3EYoR9OyJXU63']
+        );
+    }
+
+    // Compatibilità storica: accetta l'UID corrente oppure (se presente nel token) l'email corrente senza richiedere email_verified.
+    function isCurrentActorLabel(value) {
+      return value is string
+        && (
+          value == request.auth.uid
+          || (request.auth.token.get('email', '') != '' && value == request.auth.token.email)
+        );
     }
 
     function isOfficialTabellinoUrl(url) {
@@ -172,8 +182,8 @@ service cloud.firestore {
 
     // --- 3. Rose ufficiali Fanta Futsal (10 giocatori, nessun campo crediti modificabile, nessuna scrittura admin) ---
     match /fantasyRosters/{uid} {
-      allow get: if isOwner(uid) || isVerifiedAdmin() || hasPendingTradePair(uid, request.auth.uid);
-      allow list: if isVerifiedAdmin();
+      allow get: if isOwner(uid) || isSuperAdmin() || hasPendingTradePair(uid, request.auth.uid);
+      allow list: if isSuperAdmin();
 
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['playerIds', 'complete', 'updatedAt'])
@@ -207,8 +217,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /roundSnapshots/{roundId} {
-        allow get: if isOwner(uid) || isVerifiedAdmin() || hasPendingTradePair(uid, request.auth.uid);
-        allow list: if isOwner(uid) || isVerifiedAdmin();
+        allow get: if isOwner(uid) || isSuperAdmin() || hasPendingTradePair(uid, request.auth.uid);
+        allow list: if isOwner(uid) || isSuperAdmin();
 
         allow create, update: if isValidRoundId(roundId)
           && roundIsOpenBeforeKickoff()
@@ -232,8 +242,8 @@ service cloud.firestore {
 
     // --- 4. Contatore cambi per giornata (max 3 prima del kickoff, nessuna scrittura admin) ---
     match /fantasyTransfers/{uid}/rounds/{roundId} {
-      allow get: if isOwner(uid) || isVerifiedAdmin() || hasPendingTradePair(uid, request.auth.uid);
-      allow list: if isOwner(uid) || isVerifiedAdmin();
+      allow get: if isOwner(uid) || isSuperAdmin() || hasPendingTradePair(uid, request.auth.uid);
+      allow list: if isOwner(uid) || isSuperAdmin();
 
       allow create: if isValidRoundId(roundId)
         && roundIsOpenBeforeKickoff()
@@ -270,7 +280,7 @@ service cloud.firestore {
 
     // --- 5. Formazione personale (titolari 1+4 e capitano; sola lettura admin, nessuna scrittura admin) ---
     match /fantasyLineups/{uid} {
-      allow read: if isOwner(uid) || isVerifiedAdmin();
+      allow read: if isOwner(uid) || isSuperAdmin();
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['starterIds', 'captainId', 'updatedAt'])
         && request.resource.data.starterIds is list
@@ -291,16 +301,16 @@ service cloud.firestore {
     match /fantasyRounds/{roundId} {
       allow read: if isSignedIn();
 
-      allow create: if isVerifiedAdmin()
+      allow create: if isSuperAdmin()
         && (roundId == 'current' || isValidRoundId(roundId))
         && request.resource.data.status == 'open'
         && request.resource.data.scoringComplete == false
         && request.resource.data.kickoffAt is timestamp
         && request.time < request.resource.data.kickoffAt
-        && request.resource.data.adminEmail == request.auth.token.email
+        && isCurrentActorLabel(request.resource.data.adminEmail)
         && request.resource.data.updatedAt == request.time;
 
-      allow update: if isVerifiedAdmin()
+      allow update: if isSuperAdmin()
         && (
           // Chiusura giornata dopo il primo calcio d'inizio
           (
@@ -308,7 +318,7 @@ service cloud.firestore {
             && request.resource.data.status == 'closed'
             && request.resource.data.roundId == resource.data.roundId
             && request.resource.data.kickoffAt == resource.data.kickoffAt
-            && request.resource.data.closedBy == request.auth.token.email
+            && isCurrentActorLabel(request.resource.data.closedBy)
             && request.resource.data.closedAt == request.time
             && request.time >= resource.data.kickoffAt
           ) || (
@@ -327,7 +337,7 @@ service cloud.firestore {
             && request.resource.data.scoringComplete == false
             && request.resource.data.kickoffAt is timestamp
             && request.time < request.resource.data.kickoffAt
-            && request.resource.data.adminEmail == request.auth.token.email
+            && isCurrentActorLabel(request.resource.data.adminEmail)
             && request.resource.data.updatedAt == request.time
           ) || (
             // Sincronizzazione del primo calcio d'inizio ufficiale SOLO finché il kickoff precedente non è ancora passato
@@ -353,7 +363,7 @@ service cloud.firestore {
 
       match /events/{eventId} {
         allow read: if isSignedIn();
-        allow create: if isVerifiedAdmin()
+        allow create: if isSuperAdmin()
           && isValidRoundId(roundId)
           && (
             get(/databases/$(database)/documents/fantasyRounds/$(roundId)).data.status == 'open'
@@ -367,7 +377,7 @@ service cloud.firestore {
           && request.resource.data.type in ['goal', 'ownGoal', 'yellow', 'red']
           && request.resource.data.get('matchId', '') is string
           && isOfficialTabellinoUrl(request.resource.data.sourceUrl)
-          && request.resource.data.createdBy == request.auth.token.email
+          && isCurrentActorLabel(request.resource.data.createdBy)
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
@@ -375,7 +385,7 @@ service cloud.firestore {
       // Partite ufficiali inserite e convalidate manualmente dall'ADMIN globale (nessun feed automatico)
       match /matches/{matchId} {
         allow read: if isSignedIn();
-        allow create, update: if isVerifiedAdmin()
+        allow create, update: if isSuperAdmin()
           && isValidRoundId(roundId)
           && request.resource.data.keys().hasOnly([
             'roundId', 'homeTeamId', 'homeTeamName', 'awayTeamId', 'awayTeamName',
@@ -401,7 +411,7 @@ service cloud.firestore {
             || (request.resource.data.status in ['live', 'final'] && isOfficialTabellinoUrl(request.resource.data.sourceUrl))
           )
           && request.resource.data.manualEntry == true
-          && request.resource.data.validatedBy == request.auth.token.email
+          && isCurrentActorLabel(request.resource.data.validatedBy)
           && request.resource.data.validatedAt == request.time
           && request.resource.data.updatedAt == request.time;
         allow delete: if false;
@@ -409,7 +419,7 @@ service cloud.firestore {
         // Storico immutabile delle correzioni su partite/risultati già registrati
         match /corrections/{corrId} {
           allow read: if isSignedIn();
-          allow create: if isVerifiedAdmin()
+          allow create: if isSuperAdmin()
             && isValidRoundId(roundId)
             && request.resource.data.keys().hasOnly(['matchId', 'roundId', 'reason', 'before', 'after', 'sourceUrl', 'createdBy', 'createdAt'])
             && request.resource.data.matchId == matchId
@@ -418,7 +428,7 @@ service cloud.firestore {
             && request.resource.data.reason.size() >= 5
             && request.resource.data.reason.size() <= 500
             && isOfficialTabellinoUrl(request.resource.data.sourceUrl)
-            && request.resource.data.createdBy == request.auth.token.email
+            && isCurrentActorLabel(request.resource.data.createdBy)
             && request.resource.data.createdAt == request.time;
           allow update, delete: if false;
         }
@@ -427,7 +437,7 @@ service cloud.firestore {
 
     // --- 7. Leghe private, ruoli isolati per lega (owner/admin/member), formazioni e punteggi ---
     match /fantasyLeagues/{leagueId} {
-      allow read: if isLeagueMember(leagueId) || isVerifiedAdmin();
+      allow read: if isLeagueMember(leagueId) || isSuperAdmin();
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'inviteCode', 'createdAt'])
         && request.resource.data.ownerUid == request.auth.uid
@@ -476,8 +486,8 @@ service cloud.firestore {
       match /members/{memberUid} {
         // get consente anche all'utente autenticato di verificare se il proprio documento esiste durante joinLeague;
         // list resta rigorosamente riservato ai membri di questa sola lega o all'admin globale.
-        allow get: if isOwner(memberUid) || isLeagueMember(leagueId) || isVerifiedAdmin();
-        allow list: if isLeagueMember(leagueId) || isVerifiedAdmin();
+        allow get: if isOwner(memberUid) || isLeagueMember(leagueId) || isSuperAdmin();
+        allow list: if isLeagueMember(leagueId) || isSuperAdmin();
         allow create: if isOwner(memberUid)
           && request.resource.data.keys().hasOnly(['uid', 'displayName', 'inviteCode', 'role', 'joinedAt'])
           && request.resource.data.uid == memberUid
@@ -517,7 +527,7 @@ service cloud.firestore {
 
       // Registro permanente e immutabile delle azioni amministrative della singola lega
       match /adminLogs/{logId} {
-        allow read: if isLeagueAdmin(leagueId) || isVerifiedAdmin();
+        allow read: if isLeagueAdmin(leagueId) || isSuperAdmin();
         allow create: if isLeagueOwner(leagueId)
           && request.resource.data.keys().hasOnly(['action', 'actorUid', 'actorEmail', 'targetUid', 'reason', 'before', 'after', 'createdAt'])
           && request.resource.data.actorUid == request.auth.uid
@@ -539,7 +549,7 @@ service cloud.firestore {
       }
 
       match /lineups/{lineupId} {
-        allow read: if isVerifiedAdmin() || isLeagueAdmin(leagueId) || (isSignedIn() && (isOwner(resource.data.uid) || lineupId.matches('^[0-9]+_' + request.auth.uid + '$')));
+        allow read: if isSuperAdmin() || isLeagueAdmin(leagueId) || (isSignedIn() && (isOwner(resource.data.uid) || lineupId.matches('^[0-9]+_' + request.auth.uid + '$')));
         allow create, update: if isOwner(request.resource.data.uid)
           && isLeagueMember(leagueId)
           && isLeagueActive(leagueId)
@@ -557,23 +567,23 @@ service cloud.firestore {
       }
 
       match /scores/{scoreId} {
-        allow read: if isLeagueMember(leagueId) || isVerifiedAdmin();
-        allow create: if isVerifiedAdmin()
+        allow read: if isLeagueMember(leagueId) || isSuperAdmin();
+        allow create: if isSuperAdmin()
           && isValidRoundId(request.resource.data.roundId)
           && scoreId == request.resource.data.roundId + '_' + request.resource.data.uid
           && get(/databases/$(database)/documents/fantasyRounds/$(request.resource.data.roundId)).data.status == 'closed'
           && request.resource.data.keys().hasOnly(['uid', 'roundId', 'points', 'byPlayer', 'eventCount', 'calculatedBy', 'updatedAt'])
           && request.resource.data.points is int
           && request.resource.data.eventCount is int
-          && request.resource.data.calculatedBy == request.auth.token.email
+          && isCurrentActorLabel(request.resource.data.calculatedBy)
           && request.resource.data.updatedAt == request.time;
         allow update, delete: if false;
       }
 
       // Rettifiche storiche append-only (gestione punteggi ufficiale, non riscrive originali né rose)
       match /scoreAdjustments/{adjId} {
-        allow read: if isLeagueMember(leagueId) || isVerifiedAdmin();
-        allow create: if isVerifiedAdmin()
+        allow read: if isLeagueMember(leagueId) || isSuperAdmin();
+        allow create: if isSuperAdmin()
           && isValidRoundId(request.resource.data.roundId)
           && get(/databases/$(database)/documents/fantasyRounds/$(request.resource.data.roundId)).data.status == 'closed'
           && exists(/databases/$(database)/documents/fantasyLeagues/$(leagueId)/scores/$(request.resource.data.roundId + '_' + request.resource.data.uid))
@@ -586,14 +596,14 @@ service cloud.firestore {
           && request.resource.data.reason.size() >= 10
           && request.resource.data.reason.size() <= 500
           && isOfficialTabellinoUrl(request.resource.data.sourceUrl)
-          && request.resource.data.createdBy == request.auth.token.email
+          && isCurrentActorLabel(request.resource.data.createdBy)
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
 
       match /lineupCorrections/{corrId} {
-        allow read: if isLeagueMember(leagueId) || isVerifiedAdmin();
-        allow create: if isVerifiedAdmin()
+        allow read: if isLeagueMember(leagueId) || isSuperAdmin();
+        allow create: if isSuperAdmin()
           && isValidRoundId(request.resource.data.roundId)
           && get(/databases/$(database)/documents/fantasyRounds/$(request.resource.data.roundId)).data.status == 'closed'
           && exists(/databases/$(database)/documents/fantasyRosters/$(request.resource.data.uid)/roundSnapshots/$(request.resource.data.roundId))
@@ -607,7 +617,7 @@ service cloud.firestore {
           && request.resource.data.reason.size() >= 10
           && request.resource.data.reason.size() <= 500
           && isOfficialTabellinoUrl(request.resource.data.sourceUrl)
-          && request.resource.data.createdBy == request.auth.token.email
+          && isCurrentActorLabel(request.resource.data.createdBy)
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }

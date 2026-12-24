@@ -2,14 +2,33 @@ import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, updateProfile, sendEmailVerification, reload,
-  sendPasswordResetEmail
+  signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { initializeFirestore } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 let auth = null;
 let db = null;
 let authRefreshPromise = null;
+let bootSettled = false;
+let bootSignedInFallbackTimer = null;
+
+function finishAppBoot() {
+  if (bootSettled) return;
+  bootSettled = true;
+  if (bootSignedInFallbackTimer) {
+    window.clearTimeout(bootSignedInFallbackTimer);
+    bootSignedInFallbackTimer = null;
+  }
+  if (window.__ficupBootFailsafe) {
+    window.clearTimeout(window.__ficupBootFailsafe);
+    window.__ficupBootFailsafe = null;
+  }
+  document.documentElement.dataset.appBooting = 'false';
+}
+
+window.addEventListener('futsal-boot-ready', () => {
+  finishAppBoot();
+});
 
 const byId = id => document.getElementById(id);
 const targetElement = event => (event?.target instanceof Element ? event.target : event?.target?.parentElement || null);
@@ -120,17 +139,15 @@ function dispatchAuthState(user) {
     uid: user.uid,
     email: user.email || '',
     displayName: user.displayName || '',
-    emailVerified: user.emailVerified === true,
     db
-  } : {uid: null, email: '', displayName: '', emailVerified: false, db: null}}));
+  } : {uid: null, email: '', displayName: '', db: null}}));
 }
 
-function refreshAdminAuthState() {
+function refreshAuthToken() {
   const user = auth?.currentUser;
-  if (!user || user.email?.toLowerCase() !== 'u7280500384@gmail.com' || user.emailVerified || authRefreshPromise) return authRefreshPromise;
+  if (!user || authRefreshPromise) return authRefreshPromise;
   authRefreshPromise = (async () => {
     try {
-      await reload(user);
       await user.getIdToken(true);
       if (auth?.currentUser === user) dispatchAuthState(user);
     } catch (error) {
@@ -141,6 +158,7 @@ function refreshAdminAuthState() {
   })();
   return authRefreshPromise;
 }
+window.__ficupRefreshAdminAuth = () => refreshAuthToken();
 
 if (resetPasswordForm) {
   resetPasswordForm.addEventListener('submit', async event => {
@@ -225,7 +243,6 @@ registerForm.addEventListener('submit', async event => {
       uid: credential.user.uid,
       email: credential.user.email || '',
       displayName: credential.user.displayName || '',
-      emailVerified: credential.user.emailVerified === true,
       db
     }}));
     registerForm.reset();
@@ -244,6 +261,10 @@ registerForm.addEventListener('submit', async event => {
 logoutButton.addEventListener('click', async () => {
   if (!auth) return;
   try {
+    try { localStorage.removeItem('futsal_has_session'); } catch (_) {}
+    document.documentElement.removeAttribute('data-auth-known');
+    document.documentElement.dataset.authFailed = 'true';
+    document.body.dataset.authenticated = 'false';
     await signOut(auth);
     showAuthError('');
     showResetFeedback('');
@@ -256,17 +277,26 @@ const configReady = firebaseConfig.projectId === 'fanta-futsal-autonomo'
   && Object.values(firebaseConfig).every(value => typeof value === 'string' && value.trim() && !value.startsWith('INSERIRE_'));
 
 if (!configReady) {
+  document.body.removeAttribute('data-auth-resolving');
   authStatus.textContent = 'Configurazione Firebase da completare in firebase-config.js. Catalogo e interfaccia restano consultabili.';
   showAuthError('Firebase non è configurato: inserisci i parametri dell’app Web nel file firebase-config.js per attivare accesso e registrazione.');
   loginForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
   registerForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
   if (resetPasswordForm) resetPasswordForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
   logoutButton.disabled = true;
+  finishAppBoot();
 } else {
   try {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = initializeFirestore(app, {experimentalForceLongPolling: true});
+    window.__ficupGetIdToken = async () => {
+      try {
+        return auth?.currentUser ? await auth.currentUser.getIdToken() : null;
+      } catch {
+        return null;
+      }
+    };
     onAuthStateChanged(auth, user => {
       showAuthError('');
       showResetFeedback('');
@@ -275,12 +305,15 @@ if (!configReady) {
         uid: user.uid,
         email: user.email || '',
         displayName: user.displayName || '',
-        emailVerified: user.emailVerified === true,
         db
-      } : {uid: null, email: '', displayName: '', emailVerified: false, db: null}}));
+      } : {uid: null, email: '', displayName: '', db: null}}));
 
+      document.body.removeAttribute('data-auth-resolving');
       if (user) {
         document.body.dataset.authenticated = 'true';
+        document.documentElement.dataset.authKnown = 'true';
+        document.documentElement.removeAttribute('data-auth-failed');
+        try { localStorage.setItem('futsal_has_session', '1'); } catch (_) {}
         authStatus.textContent = `Accesso effettuato: ${user.displayName || user.email || user.uid}`;
         if (authModeTabs) authModeTabs.hidden = true;
         if (authIntentBanner) { authIntentBanner.hidden = true; authIntentBanner.textContent = ''; }
@@ -288,46 +321,37 @@ if (!configReady) {
         registerForm.hidden = true;
         if (resetPasswordForm) resetPasswordForm.hidden = true;
         logoutButton.hidden = false;
-        void refreshAdminAuthState();
-        if (!consumePendingIntent() && document.body.dataset.activeView === 'account') {
-          setActiveView('home');
+        if (!bootSettled && !bootSignedInFallbackTimer) {
+          bootSignedInFallbackTimer = window.setTimeout(() => finishAppBoot(), 2400);
         }
       } else {
         document.body.dataset.authenticated = 'false';
+        document.documentElement.removeAttribute('data-auth-known');
+        document.documentElement.dataset.authFailed = 'true';
+        try { localStorage.removeItem('futsal_has_session'); } catch (_) {}
         authStatus.textContent = 'Non hai ancora effettuato l’accesso.';
         setAuthMode(activeAuthMode === 'reset' ? 'reset' : activeAuthMode);
         logoutButton.hidden = true;
+        finishAppBoot();
       }
-    }, error => showAuthError(firebaseMessage(error)));
+    }, error => {
+      document.body.removeAttribute('data-auth-resolving');
+      showAuthError(firebaseMessage(error));
+      finishAppBoot();
+    });
   } catch (error) {
+    document.body.removeAttribute('data-auth-resolving');
     authStatus.textContent = 'Impossibile inizializzare Firebase.';
     showAuthError(firebaseMessage(error));
     loginForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
     registerForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
     if (resetPasswordForm) resetPasswordForm.querySelectorAll('input,button').forEach(control => control.disabled = true);
     logoutButton.disabled = true;
+    finishAppBoot();
   }
 }
 
-window.addEventListener('futsal-request-email-verification', async () => {
-  const user = auth?.currentUser;
-  if (!user || user.email?.toLowerCase() !== 'u7280500384@gmail.com') {
-    showAuthError('Accedi con l’account amministratore previsto per questo progetto.');
-    return;
-  }
-  try {
-    await sendEmailVerification(user);
-    authStatus.textContent = `Link di verifica inviato a ${user.email}. Aprilo e torna a questa scheda: aggiornerò lo stato automaticamente.`;
-    showAuthError('');
-  } catch (error) {
-    showAuthError(firebaseMessage(error));
-  }
-});
-
-window.addEventListener('focus', refreshAdminAuthState);
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') refreshAdminAuthState();
-});
+// Nessun obbligo di verifica email per accedere alle funzioni Admin di lega o Super Admin.
 
 const mobileNavToggle = byId('mobileNavToggle');
 const mobileNavMenu = byId('mobileNavMenu');
@@ -445,13 +469,14 @@ document.addEventListener('keydown', event => {
 // --- Navigazione app a schermate distinte e 3 aree (La mia lega, Campionato reale, Fantasy) ---
 const APP_VIEWS = new Set([
   'home', 'come-si-gioca', 'rosa', 'mercato', 'calendario', 'campionato-classifica',
-  'formazione', 'lega-calendario', 'classifiche', 'punteggi',
+  'classifica', 'formazione', 'lega-calendario', 'classifiche', 'punteggi',
   'catalogo', 'account', 'regole', 'admin'
 ]);
 
 const VIEW_TO_AREA = {
   rosa: 'lega',
   formazione: 'lega',
+  classifica: 'lega',
   'lega-calendario': 'lega',
   classifiche: 'lega',
   calendario: 'campionato',
@@ -476,6 +501,8 @@ const HASH_TO_VIEW = {
   '#partite': 'calendario',
   '#view-campionato-classifica': 'campionato-classifica',
   '#campionato-classifica': 'campionato-classifica',
+  '#view-classifica': 'classifica',
+  '#classifica': 'classifica',
   '#view-formazione': 'formazione',
   '#view-lega-calendario': 'lega-calendario',
   '#view-classifiche': 'classifiche',
@@ -501,14 +528,22 @@ function resolveInitialView() {
   return 'home';
 }
 
+function resolvePrimaryNavKey(view) {
+  if (view === 'lega-calendario' || view === 'calendario') return 'calendario';
+  if (view === 'classifica' || view === 'campionato-classifica') return 'classifica';
+  return view;
+}
+
 function setActiveView(view, {updateHash = true, scrollTop = true} = {}) {
   const next = APP_VIEWS.has(view) ? view : 'home';
   const activeArea = VIEW_TO_AREA[next] || '';
+  const primaryKey = resolvePrimaryNavKey(next);
   document.body.dataset.activeView = next;
   document.body.dataset.activeArea = activeArea;
 
   document.querySelectorAll('[data-app-tab]').forEach(el => {
-    const active = el.dataset.appTab === next;
+    const isPrimaryShell = el.classList.contains('app-bottom-tab') || el.closest('.nav-dropdowns') !== null;
+    const active = el.dataset.appTab === next || (isPrimaryShell && el.dataset.appTab === primaryKey);
     el.classList.toggle('is-active', active);
     if (active) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
@@ -637,7 +672,13 @@ document.addEventListener('click', event => {
   if (trigger) {
     event.preventDefault();
     const preset = trigger.dataset.matchesPreset;
-    setActiveView(trigger.dataset.appTab);
+    let targetTab = trigger.dataset.appTab;
+    if (targetTab === 'calendario' && (trigger.classList.contains('app-bottom-tab') || trigger.classList.contains('area-subnav-tab'))) {
+      if (document.body.dataset.hasSelectedLeague === 'true' || window.__ficupHasLeague === true) {
+        targetTab = 'lega-calendario';
+      }
+    }
+    setActiveView(targetTab);
     if (preset) {
       window.dispatchEvent(new CustomEvent('futsal-matches-preset', {detail: {preset}}));
     }

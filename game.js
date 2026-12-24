@@ -15,11 +15,12 @@ import {
 } from './serie-a-parser.js';
 import { firebaseConfig } from './firebase-config.js';
 import {
-  Timestamp, addDoc, collection, doc, getDoc, getDocs, query, runTransaction,
+  Timestamp, addDoc, collection, doc, getDoc, getDocs, onSnapshot, query, runTransaction,
   serverTimestamp, setDoc, where, writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import {
-  RULES, buildOfficialRoundsMetadata, computeStandings, generateLeagueH2HSchedule, isGoalkeeper,
+  RULES, buildOfficialRoundsMetadata, computeStandings, generateCustomBergerSchedule,
+  generateLeagueH2HSchedule, isGoalkeeper,
   officialGoalsFor, playerPrice, rosterSummary, scoreLineup, validateLineup,
   validateOfficialTabellinoUrl, validateRoster, validateTrade
 } from './game-rules.js';
@@ -46,7 +47,7 @@ import {
 
 const CATALOG_COLLECTION = 'catalog_futsal_2026_27_snapshots';
 const CATALOG_DOCUMENT = 'serie-a-2026-27';
-const ADMIN_EMAIL = 'u7280500384@gmail.com';
+// Ruolo Super Admin determinato esclusivamente lato server via /api/me/access (custom claim o SUPER_ADMIN_UIDS).
 const $ = id => document.getElementById(id);
 const targetElement = event => (event?.target instanceof Element ? event.target : event?.target?.parentElement || null);
 const el = (tag, className, text) => {
@@ -58,7 +59,7 @@ const el = (tag, className, text) => {
 const normalize = text => String(text || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const state = {
-  uid: null, email: '', displayName: '', emailVerified: false, db: null, isAdmin: false,
+  uid: null, email: '', displayName: '', db: null, isAdmin: false, isSuperAdmin: false, serverAdminLeagueIds: new Set(), serverAccessLoaded: false,
   players: [], playersById: new Map(), teams: [],
   roster: [], rosterComplete: false, draftRoster: [], confirmClearDraft: false,
   lineup: {starterIds: [], captainId: null},
@@ -68,6 +69,8 @@ const state = {
   selectedLeague: null, selectedLeagueLogs: [], selectedLeagueLineups: [],
   selectedLeagueScores: [], selectedLeagueAdjustments: [], selectedLeagueSchedule: null,
   selectedLeagueLineupSaved: null, activeLeagueTab: 'classifica',
+  leagueMembersUnsub: null, leagueMembersListenerId: null,
+  customCalSelectedUids: new Set(), customCalSearchTerm: '', customCalStartRound: 1,
   confirmRotateInvite: false, confirmRemoveMemberUid: null,
   confirmArchiveLeague: false, confirmRestoreLeague: false,
   confirmSyncKickoff: false, pendingSyncKickoffData: null,
@@ -77,12 +80,14 @@ const state = {
   activeRound: null, transferCount: 0, trades: [],
   adminCorrectionRoster: [], adminMembersByLeague: new Map(),
   teamsState: null, officialTeamSnapshot: null, teamFormMode: '', activeAppView: 'home',
+  classificaMode: 'generale', classificaRoundId: '',
+  leagueCalSelectedRoundByLeague: new Map(),
+  automationStatus: null, adminOverview: null, adminCcBusy: false, activeRoundUnsub: null,
   loading: false, catalogLoaded: false
 };
 
 const gameStatus = $('gameAccountStatus');
 const gameLoginLink = $('gameLoginLink');
-const verifyEmailButton = $('verifyEmailButton');
 const userPanel = $('gameUserPanel');
 const rosterStateBadge = $('gameRosterStateBadge');
 const budgetLabel = $('gameBudget');
@@ -125,8 +130,16 @@ const invitePreviewBanner = $('invitePreviewBanner');
 const joinLeagueCodeInput = $('joinLeagueCodeInput');
 const leagueTradeArchivedNote = $('leagueTradeArchivedNote');
 const leagueManage = $('gameLeagueManage');
+const openLeagueAdminBtn = $('openLeagueAdminBtn');
+const leagueManageTitle = $('leagueManageTitle');
+const leagueManageSubtitle = $('leagueManageSubtitle');
 const leagueMyRoleBadge = $('gameLeagueMyRoleBadge');
 const leagueOwnerControls = $('gameLeagueOwnerControls');
+const leagueOwnerOnlyControls = $('leagueOwnerOnlyControls');
+const leagueOwnerControlsTitle = $('leagueOwnerControlsTitle');
+const leagueCalcRoundId = $('leagueCalcRoundId');
+const leagueCalculateScoresBtn = $('leagueCalculateScoresBtn');
+const leagueScoreCalcFeedback = $('leagueScoreCalcFeedback');
 const leagueActionReason = $('leagueActionReason');
 const renameLeagueForm = $('renameLeagueForm');
 const renameLeagueInput = $('renameLeagueInput');
@@ -174,6 +187,8 @@ const leagueCalLeagueName = $('leagueCalendarLeagueName');
 const leagueCalLeagueHint = $('leagueCalendarLeagueHint');
 const leagueCalPhaseFilter = $('leagueCalendarPhaseFilter');
 const leagueCalRoundFilter = $('leagueCalendarRoundFilter');
+const leagueCalPrevRoundBtn = $('leagueCalendarPrevRoundBtn');
+const leagueCalNextRoundBtn = $('leagueCalendarNextRoundBtn');
 const leagueCalStatus = $('leagueCalendarStatus');
 const leagueCalGrid = $('leagueCalendarGrid');
 const matchesRoundSelect = $('matchesRoundSelect');
@@ -303,8 +318,35 @@ const teamLogoFeedback = $('teamLogoFeedback');
 const dashTeamLogo = $('dashTeamLogo');
 const dashTeamName = $('dashTeamName');
 const dashOpponentBadge = $('dashOpponentBadge');
+const dashOpponentMatchPill = $('dashOpponentMatchPill');
+const dashOpponentStats = $('dashOpponentStats');
+const dashOpponentRank = $('dashOpponentRank');
+const dashOpponentPts = $('dashOpponentPts');
+const dashOpponentDelta = $('dashOpponentDelta');
 const dashLastMatch = $('dashLastMatch');
 const dashLastMatchSub = $('dashLastMatchSub');
+const refreshLeagueParticipantsBtn = $('refreshLeagueParticipantsBtn');
+const leagueTabCreateCalBtn = $('leagueTabCreateCalBtn');
+const leagueCalendarModeBadge = $('leagueCalendarModeBadge');
+const leagueCalendarOwnerActions = $('leagueCalendarOwnerActions');
+const openCustomCalendarBtn = $('openCustomCalendarBtn');
+const resetCustomCalendarBtn = $('resetCustomCalendarBtn');
+const customCalendarModal = $('customCalendarModal');
+const customCalCloseBtn = $('customCalCloseBtn');
+const customCalCancelBtn = $('customCalCancelBtn');
+const customCalSelectionCount = $('customCalSelectionCount');
+const customCalSelectAllBtn = $('customCalSelectAllBtn');
+const customCalClearBtn = $('customCalClearBtn');
+const customCalSearchInput = $('customCalSearchInput');
+const customCalMemberList = $('customCalMemberList');
+const customCalSelectedBadges = $('customCalSelectedBadges');
+const customCalStartRoundSelect = $('customCalStartRoundSelect');
+const customCalSummaryBox = $('customCalSummaryBox');
+const customCalOverwriteWarning = $('customCalOverwriteWarning');
+const customCalOverwriteText = $('customCalOverwriteText');
+const customCalConfirmCheck = $('customCalConfirmCheck');
+const customCalError = $('customCalError');
+const customCalConfirmBtn = $('customCalConfirmBtn');
 const lineupTeamLogo = $('lineupTeamLogo');
 const lineupTeamName = $('lineupTeamName');
 const lineupLeagueMeta = $('lineupLeagueMeta');
@@ -314,6 +356,18 @@ const lineupOpponentLabel = $('lineupOpponentLabel');
 const lineupResetBtn = $('lineupResetBtn');
 const lineupClearBtn = $('lineupClearBtn');
 const lineupRetryBtn = $('lineupRetryBtn');
+const dashMyRank = $('dashMyRank');
+const dashMyPoints = $('dashMyPoints');
+const dashMyTrend = $('dashMyTrend');
+const dashLastMatchOutcome = $('dashLastMatchOutcome');
+const classificaLeagueSelect = $('classificaLeagueSelect');
+const classificaModeTabs = $('classificaModeTabs');
+const classificaRoundWrap = $('classificaRoundWrap');
+const classificaRoundSelect = $('classificaRoundSelect');
+const classificaListBox = $('classificaListBox');
+const classificaH2HBox = $('classificaH2HBox');
+const classificaSerieABox = $('classificaSerieABox');
+const classificaStatusNote = $('classificaStatusNote');
 let dashCountdownTimer = null;
 let renderLimit = 30;
 
@@ -324,6 +378,7 @@ function safeLocalStorage() {
     return null;
   }
 }
+const safeStorage = safeLocalStorage;
 function activeLocalTeam() {
   return state.teamsState ? getActiveLocalTeam(state.teamsState) : null;
 }
@@ -344,6 +399,135 @@ function teamInitials(name) {
   if (!words.length) return 'FF';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return `${words[0][0] || ''}${words[1][0] || ''}`.toUpperCase();
+}
+let trendSvgSeq = 0;
+function createTrend3DSvg(direction) {
+  // Stile 3D lucido: cerchio bianco con anello colorato e freccia centrale (riferimento shared_image_c654eeea.jpg)
+  const ns = 'http://www.w3.org/2000/svg';
+  const uid = `tr_${++trendSvgSeq}`;
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 32 32');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', `trend-arrow-3d is-${direction}`);
+
+  const defs = document.createElementNS(ns, 'defs');
+  const ringGrad = document.createElementNS(ns, 'linearGradient');
+  ringGrad.setAttribute('id', `${uid}_ring`);
+  ringGrad.setAttribute('x1', '0%');
+  ringGrad.setAttribute('y1', '0%');
+  ringGrad.setAttribute('x2', '100%');
+  ringGrad.setAttribute('y2', '100%');
+
+  const arrowGrad = document.createElementNS(ns, 'linearGradient');
+  arrowGrad.setAttribute('id', `${uid}_arr`);
+  arrowGrad.setAttribute('x1', '0%');
+  arrowGrad.setAttribute('y1', '0%');
+  arrowGrad.setAttribute('x2', '100%');
+  arrowGrad.setAttribute('y2', '100%');
+
+  const faceGrad = document.createElementNS(ns, 'linearGradient');
+  faceGrad.setAttribute('id', `${uid}_face`);
+  faceGrad.setAttribute('x1', '0%');
+  faceGrad.setAttribute('y1', '0%');
+  faceGrad.setAttribute('x2', '0%');
+  faceGrad.setAttribute('y2', '100%');
+  const faceStop1 = document.createElementNS(ns, 'stop');
+  faceStop1.setAttribute('offset', '0%');
+  faceStop1.setAttribute('stop-color', '#ffffff');
+  const faceStop2 = document.createElementNS(ns, 'stop');
+  faceStop2.setAttribute('offset', '100%');
+  faceStop2.setAttribute('stop-color', '#f1f5f9');
+  faceGrad.append(faceStop1, faceStop2);
+
+  const stops = direction === 'up'
+    ? [['0%', '#7ee04a'], ['55%', '#4ec12b'], ['100%', '#2d8e1a']]
+    : direction === 'down'
+    ? [['0%', '#ff5a4e'], ['55%', '#e8231f'], ['100%', '#b31217']]
+    : [['0%', '#cbd5e1'], ['100%', '#64748b']];
+
+  for (const [offset, color] of stops) {
+    const s1 = document.createElementNS(ns, 'stop');
+    s1.setAttribute('offset', offset);
+    s1.setAttribute('stop-color', color);
+    ringGrad.append(s1);
+    const s2 = document.createElementNS(ns, 'stop');
+    s2.setAttribute('offset', offset);
+    s2.setAttribute('stop-color', color);
+    arrowGrad.append(s2);
+  }
+  defs.append(ringGrad, arrowGrad, faceGrad);
+  svg.append(defs);
+
+  // Soft elliptical drop shadow beneath button
+  const shadow = document.createElementNS(ns, 'ellipse');
+  shadow.setAttribute('cx', '16');
+  shadow.setAttribute('cy', '29.2');
+  shadow.setAttribute('rx', '9.5');
+  shadow.setAttribute('ry', '1.8');
+  shadow.setAttribute('fill', 'rgba(11,21,40,0.18)');
+  svg.append(shadow);
+
+  // Outer glossy colored ring
+  const outer = document.createElementNS(ns, 'circle');
+  outer.setAttribute('cx', '16');
+  outer.setAttribute('cy', '14.5');
+  outer.setAttribute('r', '12.5');
+  outer.setAttribute('fill', `url(#${uid}_ring)`);
+  svg.append(outer);
+
+  // Glossy white inner face
+  const inner = document.createElementNS(ns, 'circle');
+  inner.setAttribute('cx', '16');
+  inner.setAttribute('cy', '14.5');
+  inner.setAttribute('r', '9.2');
+  inner.setAttribute('fill', `url(#${uid}_face)`);
+  svg.append(inner);
+
+  // Directional glyph
+  if (direction === 'up') {
+    const arrow = document.createElementNS(ns, 'path');
+    arrow.setAttribute('d', 'M16 7.8 L22.2 14.5 H18.7 V21 H13.3 V14.5 H9.8 Z');
+    arrow.setAttribute('fill', `url(#${uid}_arr)`);
+    arrow.setAttribute('stroke', `url(#${uid}_arr)`);
+    arrow.setAttribute('stroke-width', '0.6');
+    arrow.setAttribute('stroke-linejoin', 'round');
+    svg.append(arrow);
+  } else if (direction === 'down') {
+    const arrow = document.createElementNS(ns, 'path');
+    arrow.setAttribute('d', 'M16 21.2 L9.8 14.5 H13.3 V8 H18.7 V14.5 H22.2 Z');
+    arrow.setAttribute('fill', `url(#${uid}_arr)`);
+    arrow.setAttribute('stroke', `url(#${uid}_arr)`);
+    arrow.setAttribute('stroke-width', '0.6');
+    arrow.setAttribute('stroke-linejoin', 'round');
+    svg.append(arrow);
+  } else {
+    const bar = document.createElementNS(ns, 'rect');
+    bar.setAttribute('x', '10.8');
+    bar.setAttribute('y', '12.7');
+    bar.setAttribute('width', '10.4');
+    bar.setAttribute('height', '3.6');
+    bar.setAttribute('rx', '1.8');
+    bar.setAttribute('fill', `url(#${uid}_arr)`);
+    svg.append(bar);
+  }
+  return svg;
+}
+function createTrendPill(delta) {
+  if (delta == null || !Number.isFinite(Number(delta))) {
+    return el('span', 'trend-pill is-empty', '—');
+  }
+  const n = Number(delta);
+  const dir = n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+  const label = n > 0 ? `+${n}` : n < 0 ? String(n) : '=';
+  const pill = el('span', `trend-pill is-${dir}`);
+  pill.append(createTrend3DSvg(dir), el('span', '', label));
+  return pill;
+}
+function triggerSwapAnim(node) {
+  if (!node) return;
+  node.classList.remove('round-swap-anim');
+  void node.offsetWidth;
+  node.classList.add('round-swap-anim');
 }
 function renderTeamLogoInto(node, logoUrl, name) {
   if (!node) return;
@@ -519,7 +703,7 @@ function renderMyTeamsBar() {
 }
 function syncLineupHeader() {
   const loggedIn = Boolean(state.uid);
-  const logoUrl = loggedIn ? activeTeamLogoUrl() : 'ficup-logo.jpg';
+  const logoUrl = loggedIn ? activeTeamLogoUrl() : '/ficup-logo.jpg';
   const teamLabel = loggedIn ? activeTeamName() : 'La mia squadra';
   renderTeamLogoInto(lineupTeamLogo, logoUrl, teamLabel);
   if (lineupTeamName) lineupTeamName.textContent = teamLabel;
@@ -1072,16 +1256,19 @@ function renderEventPlayerOptions() {
     eventPlayer.add(new Option(playerLabel(player), player.id));
   }
 }
-async function loadActiveRound() {
-  state.activeRound = null;
-  state.transferCount = 0;
-  const snap = await getDoc(doc(state.db, 'fantasyRounds', 'current'));
-  if (!snap.exists()) {
-    roundStatus.textContent = 'Nessuna giornata fantasy aperta. L’amministratore verificato deve indicare il primo calcio d’inizio (Europe/Rome).';
+function applyActiveRoundData(data) {
+  state.activeRound = data || null;
+  if (!state.activeRound) {
+    state.transferCount = 0;
+    const nextTarget = resolveCountdownTarget();
+    roundStatus.textContent = nextTarget
+      ? `${nextTarget.label} · ${nextTarget.sub}.`
+      : 'Prossimo incontro in aggiornamento dal calendario ufficiale Serie A.';
     updateRoundForms();
+    syncLineupMainStatus();
+    renderParticipantDashboard();
     return;
   }
-  state.activeRound = snap.data();
   const kickoff = roundKickoff();
   const kickoffLabel = kickoff ? formatRomeDateTimeLabel(kickoff) : 'non indicato';
   if (state.activeRound.status === 'open' && kickoff && kickoff.getTime() <= Date.now()) {
@@ -1089,17 +1276,182 @@ async function loadActiveRound() {
   } else {
     roundStatus.textContent = `Giornata ${currentRoundId()} · ${state.activeRound.status === 'open' ? 'aperta' : 'chiusa'} · primo calcio d’inizio ${kickoffLabel}.`;
   }
+  updateRoundForms();
+  syncLineupMainStatus();
+  renderParticipantDashboard();
+}
+function detachActiveRoundListener() {
+  if (typeof state.activeRoundUnsub === 'function') {
+    state.activeRoundUnsub();
+  }
+  state.activeRoundUnsub = null;
+}
+function attachActiveRoundListener() {
+  if (!state.db || !state.uid) return;
+  detachActiveRoundListener();
+  const ref = doc(state.db, 'fantasyRounds', 'current');
+  state.activeRoundUnsub = onSnapshot(ref, snap => {
+    const prevId = currentRoundId();
+    const prevStatus = state.activeRound?.status || null;
+    applyActiveRoundData(snap.exists() ? snap.data() : null);
+    if (state.rosterComplete && currentRoundId() && (currentRoundId() !== prevId || prevStatus !== state.activeRound?.status)) {
+      getDoc(doc(state.db, 'fantasyTransfers', state.uid, 'rounds', currentRoundId()))
+        .then(transferDoc => {
+          state.transferCount = transferDoc.exists() ? Number(transferDoc.data().count || 0) : 0;
+          updateRoundForms();
+        })
+        .catch(() => {});
+    }
+  }, () => {
+    // Fallback silenzioso in caso di interruzione temporanea del canale real-time
+  });
+}
+async function loadActiveRound() {
+  state.activeRound = null;
+  state.transferCount = 0;
+  const snap = await getDoc(doc(state.db, 'fantasyRounds', 'current'));
+  applyActiveRoundData(snap.exists() ? snap.data() : null);
   if (state.rosterComplete && currentRoundId()) {
     const transferDoc = await getDoc(doc(state.db, 'fantasyTransfers', state.uid, 'rounds', currentRoundId()));
     state.transferCount = transferDoc.exists() ? Number(transferDoc.data().count || 0) : 0;
   }
+  attachActiveRoundListener();
   updateRoundForms();
 }
+function evaluateLineupSaveState(nowMs = Date.now()) {
+  const valid = validateLineup(state.weekStarters, state.weekCaptain, state.roster, state.playersById);
+  const rId = currentRoundId();
+  const kickoff = roundKickoff();
+  const kickoffMs = kickoff ? kickoff.getTime() : null;
+  const isLocal = isLocalTeamActive();
+  const hasLeague = Boolean(state.selectedLeague);
+  const lineupSaved = Boolean(
+    state.selectedLeagueLineupSaved
+    && (isLocal || (hasLeague && rId))
+  );
+
+  if (!state.uid) {
+    return {
+      tone: 'gray',
+      label: 'ACCEDI PER INVIARE LA FORMAZIONE',
+      reason: 'Effettua l’accesso dal menu Account per salvare e inviare la formazione.',
+      canEdit: false,
+      canSave: false,
+      lineupSaved: false,
+      valid
+    };
+  }
+  if (isLocal) {
+    if (!state.rosterComplete) {
+      return {
+        tone: 'gold',
+        label: 'COMPLETA PRIMA LA ROSA LOCALE (10/10)',
+        reason: `Bozza locale "${activeTeamName()}": salva 10 giocatori nella rosa prima di schierare i titolari.`,
+        canEdit: false,
+        canSave: false,
+        lineupSaved: false,
+        valid
+      };
+    }
+    return {
+      tone: 'lime',
+      label: valid.ok ? 'INVIO BOZZA LOCALE DISPONIBILE' : 'BOZZA LOCALE MODIFICABILE',
+      reason: valid.ok ? 'Bozza salvata solo nel browser (non collegata a una lega).' : (valid.message || 'Seleziona 1 portiere, 4 giocatori di movimento e il capitano.'),
+      canEdit: true,
+      canSave: valid.ok,
+      lineupSaved,
+      valid
+    };
+  }
+  if (!state.rosterComplete) {
+    return {
+      tone: 'gold',
+      label: 'COMPLETA PRIMA LA ROSA (10 GIOCATORI)',
+      reason: 'Vai in La mia rosa e salva 10 giocatori per sbloccare campo e pulsante Salva.',
+      canEdit: false,
+      canSave: false,
+      lineupSaved: false,
+      valid
+    };
+  }
+  if (hasLeague && isLeagueArchived(state.selectedLeague)) {
+    return {
+      tone: 'gray',
+      label: 'LEGA ARCHIVIATA: SOLA LETTURA',
+      reason: 'Questa lega è archiviata: non è possibile modificare o inviare la formazione.',
+      canEdit: false,
+      canSave: false,
+      lineupSaved,
+      valid
+    };
+  }
+  if (!hasLeague) {
+    return {
+      tone: 'lime',
+      label: 'INVIO FORMAZIONE DISPONIBILE',
+      reason: valid.ok
+        ? 'Puoi salvare la formazione personale; poi scegli o crea una lega per schierarla nella giornata.'
+        : (valid.message || 'Seleziona 1 portiere, 4 giocatori di movimento e il capitano per abilitare Salva.'),
+      canEdit: true,
+      canSave: valid.ok,
+      lineupSaved: false,
+      valid
+    };
+  }
+  // Lega attiva selezionata: fa fede ESCLUSIVAMENTE lo stato reale su Firestore (fantasyRounds/current)
+  if (!rId || !state.activeRound) {
+    const isPreview = state.automationStatus?.mode === 'preview-local';
+    const nextNum = state.automationStatus?.nextOfficialRound || resolveCountdownTarget()?.roundNumber || null;
+    return {
+      tone: 'gold',
+      label: 'PROSSIMA GIORNATA IN ATTESA DI APERTURA',
+      reason: isPreview
+        ? `Su Firebase non risulta ancora una giornata aperta${nextNum ? ` (la G${nextNum} vista dal server locale è solo in anteprima)` : ''}. L’invio si sbloccherà appena la giornata sarà aperta su Firebase.`
+        : 'Su Firebase non risulta ancora una giornata aperta. L’invio si sbloccherà automaticamente all’apertura.',
+      canEdit: false,
+      canSave: false,
+      lineupSaved: false,
+      valid
+    };
+  }
+  if (state.activeRound.status !== 'open') {
+    return {
+      tone: 'gray',
+      label: 'GIORNATA CHIUSA',
+      reason: `La giornata ${rId} è chiusa: in attesa dell’apertura della prossima giornata su Firebase.`,
+      canEdit: false,
+      canSave: false,
+      lineupSaved,
+      valid
+    };
+  }
+  if (kickoffMs == null || kickoffMs <= nowMs) {
+    return {
+      tone: 'red',
+      label: 'TERMINE INVIO SCADUTO',
+      reason: kickoffMs != null
+        ? `Il termine della giornata ${rId} è scaduto (${formatRomeDateTimeLabel(kickoffMs)}).`
+        : `Scadenza della giornata ${rId} non disponibile.`,
+      canEdit: false,
+      canSave: false,
+      lineupSaved,
+      valid
+    };
+  }
+  return {
+    tone: 'lime',
+    label: 'INVIO FORMAZIONE DISPONIBILE',
+    reason: valid.ok
+      ? `Termine invio G${rId}: ${formatRomeDateTimeLabel(kickoffMs)}. Premi «Salva formazione» per confermare.`
+      : (valid.message || 'Seleziona 1 portiere, 4 giocatori di movimento e il capitano per abilitare Salva.'),
+    canEdit: true,
+    canSave: valid.ok,
+    lineupSaved,
+    valid
+  };
+}
 function canEditPitchLineup() {
-  if (isLocalTeamActive()) return Boolean(state.rosterComplete);
-  if (!state.rosterComplete) return false;
-  if (!state.selectedLeague) return true;
-  return Boolean(!isLeagueArchived(state.selectedLeague) && marketOpen());
+  return evaluateLineupSaveState().canEdit;
 }
 function updatePitchReadonlyBanner() {
   if (!pitchReadonlyBanner) return;
@@ -1130,11 +1482,20 @@ function updatePitchReadonlyBanner() {
     pitchReadonlyBanner.hidden = false;
     pitchReadonlyBanner.textContent = 'Lega archiviata: sola lettura.';
   } else if (!currentRoundId()) {
-    pitchReadonlyBanner.hidden = true;
-    pitchReadonlyBanner.textContent = '';
+    const nextTarget = resolveCountdownTarget();
+    pitchReadonlyBanner.hidden = false;
+    pitchReadonlyBanner.textContent = state.isAdmin
+      ? `Apertura automatica attiva${nextTarget?.roundNumber ? ` per G${nextTarget.roundNumber}` : ''}: puoi verificarla o forzarla dal Centro Controllo Admin.`
+      : 'La prossima giornata fantasy verrà aperta automaticamente secondo il calendario ufficiale Serie A.';
   } else if (!marketOpen()) {
     pitchReadonlyBanner.hidden = false;
-    pitchReadonlyBanner.textContent = `Giornata ${currentRoundId()} chiusa: sola lettura.`;
+    const isClosed = state.activeRound?.status !== 'open';
+    const rId = currentRoundId();
+    pitchReadonlyBanner.textContent = isClosed
+      ? (state.isAdmin
+          ? `Giornata ${rId} chiusa: controlla lo stato o apri la prossima dal Centro Controllo Admin.`
+          : `Giornata ${rId} chiusa: in attesa dell’apertura automatica della prossima giornata.`)
+      : `Giornata ${rId}: orario di chiusura superato (${formatRomeDateTimeLabel(roundKickoff())}).`;
   } else if (saved) {
     const kickoff = roundKickoff();
     const label = kickoff ? ` entro ${formatRomeDateTimeLabel(kickoff)}` : '';
@@ -1144,9 +1505,11 @@ function updatePitchReadonlyBanner() {
     pitchReadonlyBanner.hidden = true;
     pitchReadonlyBanner.textContent = '';
   }
+  syncLineupMainStatus();
 }
 function updateRoundForms() {
-  const editable = canEditPitchLineup();
+  const saveState = evaluateLineupSaveState();
+  const editable = saveState.canEdit;
   const canRecordEvents = Boolean(
     state.isAdmin
     && currentRoundId()
@@ -1155,10 +1518,11 @@ function updateRoundForms() {
   );
   if (lineupForm) lineupForm.hidden = false;
   eventForm.hidden = !canRecordEvents;
-  const valid = validateLineup(state.weekStarters, state.weekCaptain, state.roster, state.playersById);
   const submitBtn = $('gameSubmitLineup');
   if (submitBtn) {
-    submitBtn.disabled = !editable || !valid.ok;
+    submitBtn.disabled = !saveState.canSave;
+    submitBtn.title = saveState.canSave ? '' : (saveState.reason || saveState.label);
+    submitBtn.setAttribute('aria-describedby', 'lineupSaveReason');
     submitBtn.textContent = isLocalTeamActive() ? 'Salva bozza locale' : 'Salva formazione';
   }
   if (lineupResetBtn) lineupResetBtn.disabled = !editable;
@@ -1166,6 +1530,7 @@ function updateRoundForms() {
   syncLineupHeader();
   updatePitchReadonlyBanner();
   updatePitchStatusStrip();
+  syncLineupMainStatus();
   renderSwapControls();
   renderTradeList();
   renderAdminOfficialRoundCard();
@@ -1378,8 +1743,8 @@ function myLeagueRole(league) {
   return memberRole(me, league);
 }
 function roleLabelText(role) {
-  if (role === 'owner') return 'Admin lega';
-  if (role === 'admin') return 'Co-admin';
+  if (role === 'owner') return 'Proprietario lega';
+  if (role === 'admin') return 'Admin di lega';
   return 'Partecipante';
 }
 function adminActionLabel(action) {
@@ -1430,64 +1795,101 @@ function renderLeagueMemberLineups(league) {
     leagueMemberLineups.append(box);
   }
 }
+function canUserAdministerLeague(league) {
+  if (!league || !state.uid) return false;
+  const role = myLeagueRole(league);
+  if (role === 'owner' || role === 'admin' || state.isSuperAdmin) return true;
+  return state.serverAdminLeagueIds instanceof Set && state.serverAdminLeagueIds.has(String(league.id));
+}
 function renderLeagueManage() {
-  if (!leagueManage) return;
   const league = state.selectedLeague;
+  const role = myLeagueRole(league);
+  const isOwner = role === 'owner';
+  const canManageAdmins = isOwner || state.isSuperAdmin;
+  const canView = canUserAdministerLeague(league);
+  const archived = isLeagueArchived(league);
+
+  if (openLeagueAdminBtn) {
+    openLeagueAdminBtn.hidden = !league || !canView;
+    if (league && canView) {
+      openLeagueAdminBtn.textContent = `AMMINISTRA LEGA · ${league.name}`;
+    }
+  }
+  if (!leagueManage) return;
   if (!league) {
     leagueManage.hidden = true;
     return;
   }
-  const role = myLeagueRole(league);
-  const isOwner = role === 'owner';
-  const isLeagueAdmin = isOwner || role === 'admin';
-  const canView = isLeagueAdmin || state.isAdmin;
-  const archived = isLeagueArchived(league);
   leagueManage.hidden = !canView;
   if (!canView) return;
 
+  if (leagueManageTitle) {
+    leagueManageTitle.textContent = `Amministrazione lega: ${league.name || 'Lega privata'}`;
+  }
+  if (leagueManageSubtitle) {
+    leagueManageSubtitle.textContent = isOwner
+      ? 'Proprietario di questa lega · gestione partecipanti, ruoli admin, calendario e punteggi'
+      : role === 'admin'
+        ? 'Admin di questa lega · gestione formazioni, calendario, classifica e calcolo punteggi'
+        : 'Super Admin · gestione isolata della lega selezionata';
+  }
   if (leagueMyRoleBadge) {
-    const label = isOwner ? 'Admin della lega (Owner)' : role === 'admin' ? 'Co-admin lega' : 'Admin globale';
+    const label = isOwner ? 'Proprietario lega' : role === 'admin' ? 'Admin di lega' : 'Super Admin';
     leagueMyRoleBadge.textContent = label;
     leagueMyRoleBadge.dataset.role = isOwner ? 'owner' : role === 'admin' ? 'admin' : 'global';
   }
+  if (leagueCalcRoundId && !leagueCalcRoundId.value) {
+    leagueCalcRoundId.value = currentRoundId() || '';
+  }
+  if (leagueCalculateScoresBtn) {
+    leagueCalculateScoresBtn.disabled = state.loading || state.archivingLeague || archived;
+    leagueCalculateScoresBtn.title = archived ? 'Lega archiviata in sola lettura: impossibile calcolare i punteggi.' : '';
+  }
 
-  if (leagueOwnerControls) leagueOwnerControls.hidden = !isOwner;
-  if (isOwner) {
+  if (leagueOwnerControls) leagueOwnerControls.hidden = !canManageAdmins;
+  if (leagueOwnerOnlyControls) leagueOwnerOnlyControls.hidden = !isOwner;
+  if (leagueOwnerControlsTitle) {
+    leagueOwnerControlsTitle.textContent = isOwner
+      ? 'Impostazioni proprietario e nomina Admin di lega'
+      : 'Gestione nome lega e ruoli Admin (Super Admin)';
+  }
+  if (canManageAdmins) {
     const busy = state.loading || state.archivingLeague;
     if (renameLeagueInput) {
       renameLeagueInput.value = league.name || '';
       renameLeagueInput.disabled = archived || busy;
     }
     if (renameLeagueSubmitBtn) renameLeagueSubmitBtn.disabled = archived || busy;
-    if (rotateLeagueInviteBtn) rotateLeagueInviteBtn.disabled = archived || busy;
-    if (rotateInviteConfirm) rotateInviteConfirm.hidden = archived || !state.confirmRotateInvite;
+    if (isOwner) {
+      if (rotateLeagueInviteBtn) rotateLeagueInviteBtn.disabled = archived || busy;
+      if (rotateInviteConfirm) rotateInviteConfirm.hidden = archived || !state.confirmRotateInvite;
 
-    if (leagueArchiveSummary) {
-      leagueArchiveSummary.textContent = archived
-        ? 'Questa lega è archiviata in sola lettura. Puoi ripristinarla in qualsiasi momento senza perdere alcun dato.'
-        : 'Archivia questa lega in modo reversibile senza perdere partecipanti, punteggi o storico.';
+      if (leagueArchiveSummary) {
+        leagueArchiveSummary.textContent = archived
+          ? 'Questa lega è archiviata in sola lettura. Puoi ripristinarla in qualsiasi momento senza perdere alcun dato.'
+          : 'Archivia questa lega in modo reversibile senza perdere partecipanti, punteggi o storico.';
+      }
+      if (archiveLeagueBtn) {
+        archiveLeagueBtn.hidden = archived;
+        archiveLeagueBtn.disabled = busy;
+      }
+      if (restoreLeagueBtn) {
+        restoreLeagueBtn.hidden = !archived;
+        restoreLeagueBtn.disabled = busy;
+      }
+      if (archiveLeagueWarningText) {
+        const warning = buildArchiveWarning({
+          league,
+          hasLineups: (state.selectedLeagueLineups || []).length > 0,
+          hasScores: (state.selectedLeagueScores || []).length > 0
+        });
+        archiveLeagueWarningText.textContent = warning.message;
+      }
+      if (archiveLeagueConfirm) archiveLeagueConfirm.hidden = archived || !state.confirmArchiveLeague;
+      if (restoreLeagueConfirm) restoreLeagueConfirm.hidden = !archived || !state.confirmRestoreLeague;
+      if (archiveLeagueConfirmYes) archiveLeagueConfirmYes.disabled = busy;
+      if (restoreLeagueConfirmYes) restoreLeagueConfirmYes.disabled = busy;
     }
-    if (archiveLeagueBtn) {
-      archiveLeagueBtn.hidden = archived;
-      archiveLeagueBtn.disabled = busy;
-    }
-    if (restoreLeagueBtn) {
-      restoreLeagueBtn.hidden = !archived;
-      restoreLeagueBtn.disabled = busy;
-    }
-    if (archiveLeagueWarningText) {
-      const warning = buildArchiveWarning({
-        league,
-        hasLineups: (state.selectedLeagueLineups || []).length > 0,
-        hasScores: (state.selectedLeagueScores || []).length > 0
-      });
-      archiveLeagueWarningText.textContent = warning.message;
-    }
-    if (archiveLeagueConfirm) archiveLeagueConfirm.hidden = archived || !state.confirmArchiveLeague;
-    if (restoreLeagueConfirm) restoreLeagueConfirm.hidden = !archived || !state.confirmRestoreLeague;
-    if (archiveLeagueConfirmYes) archiveLeagueConfirmYes.disabled = busy;
-    if (restoreLeagueConfirmYes) restoreLeagueConfirmYes.disabled = busy;
-
     renderLeagueMembersAdmin(league);
   }
   renderLeagueMemberLineups(league);
@@ -1521,7 +1923,7 @@ function renderLeagueMembersAdmin(league) {
       const roleBtn = el(
         'button',
         'btn btn-ghost',
-        role === 'admin' ? 'Rimuovi co-admin' : 'Promuovi a co-admin'
+        role === 'admin' ? 'Revoca Admin lega' : 'Nomina Admin lega'
       );
       roleBtn.type = 'button';
       roleBtn.disabled = archived || state.loading || state.archivingLeague;
@@ -1607,7 +2009,7 @@ function lastLeagueStorageKey() {
 }
 function getSavedLeagueId() {
   const key = lastLeagueStorageKey();
-  const storage = safeStorage();
+  const storage = safeLocalStorage();
   if (!key || !storage) return '';
   try {
     return String(storage.getItem(key) || '').trim();
@@ -1617,7 +2019,7 @@ function getSavedLeagueId() {
 }
 function setSavedLeagueId(leagueId) {
   const key = lastLeagueStorageKey();
-  const storage = safeStorage();
+  const storage = safeLocalStorage();
   if (!key || !storage) return;
   try {
     if (leagueId) storage.setItem(key, String(leagueId));
@@ -1625,6 +2027,281 @@ function setSavedLeagueId(leagueId) {
   } catch {
     // Non critico se localStorage non è disponibile.
   }
+}
+function customCalendarStorageKey(leagueId) {
+  return leagueId ? `ficup_custom_league_schedule_v1_${leagueId}` : '';
+}
+function loadCustomCalendarConfig(leagueId) {
+  const key = customCalendarStorageKey(leagueId);
+  const storage = safeLocalStorage();
+  if (!key || !storage) return null;
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.selectedUids) || parsed.selectedUids.length < 2) return null;
+    return {
+      leagueId: String(leagueId),
+      selectedUids: [...new Set(parsed.selectedUids.map(String))],
+      startRound: Number.isInteger(Number(parsed.startRound)) && Number(parsed.startRound) >= 1 ? Number(parsed.startRound) : 1,
+      createdAt: parsed.createdAt || null
+    };
+  } catch {
+    return null;
+  }
+}
+function saveCustomCalendarConfig(leagueId, config) {
+  const key = customCalendarStorageKey(leagueId);
+  const storage = safeLocalStorage();
+  if (!key || !storage) throw new Error('Archiviazione locale non disponibile su questo browser.');
+  storage.setItem(key, JSON.stringify({
+    leagueId: String(leagueId),
+    selectedUids: [...new Set((config?.selectedUids || []).map(String))],
+    startRound: Number(config?.startRound || 1),
+    createdAt: Date.now()
+  }));
+}
+function clearCustomCalendarConfig(leagueId) {
+  const key = customCalendarStorageKey(leagueId);
+  const storage = safeLocalStorage();
+  if (!key || !storage) return;
+  try {
+    storage.removeItem(key);
+  } catch {
+    // Non critico.
+  }
+}
+function buildActiveLeagueSchedule(league, members, scores, adjustments) {
+  const officialRounds = getMergedOfficialRoundsMetadata();
+  const customCfg = loadCustomCalendarConfig(league?.id);
+  if (customCfg && Array.isArray(members) && members.length >= 2) {
+    const memberByUid = new Map(members.map(m => [String(m.uid), m]));
+    const selectedMembers = customCfg.selectedUids.map(uid => memberByUid.get(uid)).filter(Boolean);
+    if (selectedMembers.length >= 2) {
+      return generateCustomBergerSchedule({
+        league,
+        selectedMembers,
+        rounds: state.roundsList,
+        scores,
+        adjustments,
+        officialRounds,
+        startRound: customCfg.startRound
+      });
+    }
+  }
+  return generateLeagueH2HSchedule({
+    league,
+    members: members || [],
+    rounds: state.roundsList,
+    scores,
+    adjustments,
+    officialRounds
+  });
+}
+function canManageLeagueCalendar(league) {
+  if (!league || isLeagueArchived(league)) return false;
+  const role = myLeagueRole(league);
+  return role === 'owner' || role === 'admin' || state.isAdmin;
+}
+function renderCustomCalendarActionButtons() {
+  const league = state.selectedLeague;
+  const canCreate = canManageLeagueCalendar(league);
+  const customCfg = league ? loadCustomCalendarConfig(league.id) : null;
+  if (leagueCalendarOwnerActions) {
+    leagueCalendarOwnerActions.hidden = !canCreate;
+  }
+  if (leagueTabCreateCalBtn) {
+    leagueTabCreateCalBtn.hidden = !canCreate;
+  }
+  if (resetCustomCalendarBtn) {
+    resetCustomCalendarBtn.hidden = !canCreate || !customCfg;
+  }
+  if (leagueCalendarModeBadge) {
+    leagueCalendarModeBadge.textContent = customCfg
+      ? `Calendario personalizzato (${customCfg.selectedUids.length} squadre)`
+      : 'Stabile per tutta la stagione';
+    leagueCalendarModeBadge.className = customCfg ? 'custom-cal-source-pill' : 'h2h-notice-pill';
+  }
+}
+function setCustomCalError(msg) {
+  if (!customCalError) return;
+  customCalError.textContent = msg || '';
+  customCalError.hidden = !msg;
+}
+function populateCustomCalStartRounds(defaultRound) {
+  if (!customCalStartRoundSelect) return;
+  customCalStartRoundSelect.replaceChildren();
+  const baseDefault = Math.max(1, Math.min(SERIE_A_TOTAL_ROUNDS, Number(defaultRound || 1)));
+  for (let r = 1; r <= SERIE_A_TOTAL_ROUNDS; r++) {
+    const leg = r <= SERIE_A_ANDATA_ROUNDS ? 'Andata' : 'Ritorno';
+    const opt = new Option(`Giornata ${r} (${leg} Serie A)`, String(r));
+    if (r === baseDefault) opt.selected = true;
+    customCalStartRoundSelect.add(opt);
+  }
+  customCalStartRoundSelect.value = String(baseDefault);
+}
+function renderCustomCalendarModalBody() {
+  const league = state.selectedLeague;
+  const members = [...(league?.members || [])].sort((a, b) =>
+    String(a.displayName || a.uid).localeCompare(String(b.displayName || b.uid), 'it')
+  );
+  const selectedList = members.filter(m => state.customCalSelectedUids.has(String(m.uid)));
+  const count = selectedList.length;
+
+  if (customCalSelectionCount) {
+    customCalSelectionCount.textContent = `${count} ${count === 1 ? 'squadra selezionata' : 'squadre selezionate'} su ${members.length}`;
+  }
+  if (customCalMemberList) {
+    customCalMemberList.replaceChildren();
+    const q = normalize(state.customCalSearchTerm);
+    const filtered = q
+      ? members.filter(m => normalize(m.displayName || m.uid).includes(q))
+      : members;
+    if (!filtered.length) {
+      customCalMemberList.append(el('p', 'game-small-inline', 'Nessun partecipante corrisponde alla ricerca.'));
+    } else {
+      for (const member of filtered) {
+        const uid = String(member.uid);
+        const checked = state.customCalSelectedUids.has(uid);
+        const row = el('label', `cc-member-option${checked ? ' is-checked' : ''}`);
+        const left = el('span', 'cc-member-option-left');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = checked;
+        cb.dataset.customCalMember = uid;
+        left.append(cb, el('span', '', member.displayName || uid));
+        const role = memberRole(member, league);
+        const roleBadge = el('span', 'game-role-badge', roleLabelText(role));
+        roleBadge.dataset.role = role;
+        row.append(left, roleBadge);
+        customCalMemberList.append(row);
+      }
+    }
+  }
+  if (customCalSelectedBadges) {
+    customCalSelectedBadges.replaceChildren();
+    for (const member of selectedList) {
+      const badge = el('span', 'cc-selected-badge');
+      badge.append(el('span', '', member.displayName || member.uid));
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', `Rimuovi ${member.displayName || member.uid}`);
+      rm.dataset.removeCustomCalBadge = String(member.uid);
+      badge.append(rm);
+      customCalSelectedBadges.append(badge);
+    }
+  }
+  const hasExisting = Boolean(loadCustomCalendarConfig(league?.id) || (state.selectedLeagueSchedule?.rounds?.length || 0) > 0);
+  if (customCalOverwriteWarning) {
+    customCalOverwriteWarning.hidden = !hasExisting || count < 2;
+    if (customCalOverwriteText) {
+      customCalOverwriteText.textContent = loadCustomCalendarConfig(league?.id)
+        ? 'Esiste già un calendario personalizzato salvato per questa lega: confermando verrà sostituito.'
+        : 'Esiste già un calendario attivo per questa lega: confermando lo sostituirai con quello nuovo.';
+    }
+  }
+  if (customCalSummaryBox) {
+    customCalSummaryBox.replaceChildren();
+    if (count < 2) {
+      customCalSummaryBox.append(
+        el('strong', '', 'Selezione incompleta'),
+        el('span', '', 'Seleziona almeno 2 squadre iscritte per generare il calendario A/R.')
+      );
+    } else {
+      const perLeg = count % 2 === 0 ? count - 1 : count;
+      const totalRounds = perLeg * 2;
+      const startR = Number(state.customCalStartRound || 1);
+      const endR = startR + totalRounds - 1;
+      const byeNote = count % 2 === 1 ? 'Sì (numero dispari · 1 riposo a turno)' : 'No (numero pari)';
+      customCalSummaryBox.append(
+        el('strong', '', `Riepilogo Berger A/R · ${count} squadre`),
+        el('span', '', `Giornate totali: ${totalRounds} (${perLeg} Andata + ${perLeg} Ritorno, da G${startR} a G${endR})`),
+        el('span', '', `Riposi automatici (BYE): ${byeNote}`)
+      );
+    }
+  }
+  if (customCalConfirmBtn) {
+    customCalConfirmBtn.disabled = count < 2;
+  }
+}
+function openCustomCalendarModal() {
+  const league = state.selectedLeague;
+  if (!customCalendarModal || !league) return;
+  if (!canManageLeagueCalendar(league)) {
+    return flash('Solo gli amministratori della lega possono creare o rigenerare il calendario.', true);
+  }
+  const members = league.members || [];
+  if (members.length < 2) {
+    return flash('Servono almeno 2 partecipanti confermati nella lega per creare il calendario.', true);
+  }
+  const existing = loadCustomCalendarConfig(league.id);
+  const validMemberUids = new Set(members.map(m => String(m.uid)));
+  const initialUids = existing
+    ? existing.selectedUids.filter(uid => validMemberUids.has(uid))
+    : members.map(m => String(m.uid));
+  state.customCalSelectedUids = new Set(initialUids.length >= 2 ? initialUids : members.map(m => String(m.uid)));
+  state.customCalSearchTerm = '';
+  state.customCalStartRound = existing?.startRound || state.selectedLeagueSchedule?.startRound || Number(currentRoundId() || 1) || 1;
+  if (customCalSearchInput) customCalSearchInput.value = '';
+  if (customCalConfirmCheck) customCalConfirmCheck.checked = false;
+  setCustomCalError('');
+  populateCustomCalStartRounds(state.customCalStartRound);
+  renderCustomCalendarModalBody();
+  customCalendarModal.hidden = false;
+  customCalSearchInput?.focus();
+}
+function closeCustomCalendarModal() {
+  if (!customCalendarModal || customCalendarModal.hidden) return;
+  customCalendarModal.hidden = true;
+  setCustomCalError('');
+}
+function confirmCreateCustomCalendar() {
+  const league = state.selectedLeague;
+  if (!league || !canManageLeagueCalendar(league)) return;
+  const members = league.members || [];
+  const memberByUid = new Map(members.map(m => [String(m.uid), m]));
+  const selectedUids = [...state.customCalSelectedUids].filter(uid => memberByUid.has(uid));
+  if (selectedUids.length < 2) {
+    setCustomCalError('Seleziona almeno 2 squadre iscritte per generare il calendario.');
+    return;
+  }
+  const hasExisting = Boolean(loadCustomCalendarConfig(league.id) || (state.selectedLeagueSchedule?.rounds?.length || 0) > 0);
+  if (hasExisting && customCalConfirmCheck && !customCalConfirmCheck.checked) {
+    setCustomCalError('Spunta la casella di conferma per sostituire il calendario attuale della lega.');
+    customCalConfirmCheck.focus();
+    return;
+  }
+  const startRound = Number(customCalStartRoundSelect?.value || state.customCalStartRound || 1);
+  saveCustomCalendarConfig(league.id, {selectedUids, startRound});
+  state.selectedLeagueSchedule = buildActiveLeagueSchedule(
+    league,
+    league.members,
+    state.selectedLeagueScores,
+    state.selectedLeagueAdjustments
+  );
+  renderH2HViews();
+  renderLeagueCompetitionTab(league, state.selectedLeagueSchedule);
+  renderLeagueCalendarTabSummary(state.selectedLeagueSchedule);
+  renderParticipantDashboard();
+  closeCustomCalendarModal();
+  flash(`Nuovo calendario A/R generato per ${selectedUids.length} squadre.`);
+}
+function resetCustomCalendarToAuto() {
+  const league = state.selectedLeague;
+  if (!league || !canManageLeagueCalendar(league)) return;
+  clearCustomCalendarConfig(league.id);
+  state.selectedLeagueSchedule = buildActiveLeagueSchedule(
+    league,
+    league.members,
+    state.selectedLeagueScores,
+    state.selectedLeagueAdjustments
+  );
+  renderH2HViews();
+  renderLeagueCompetitionTab(league, state.selectedLeagueSchedule);
+  renderLeagueCalendarTabSummary(state.selectedLeagueSchedule);
+  renderParticipantDashboard();
+  flash('Ripristinato il calendario H2H automatico della lega.');
 }
 function getActiveLeaguesList() {
   return (Array.isArray(state.leagues) ? state.leagues : []).filter(l => l && l.id && !isLeagueArchived(l));
@@ -1876,6 +2553,7 @@ function findMyUpcomingH2HMatch(schedule) {
         isBye: false,
         isHome,
         status: round.status,
+        opponentUid: isHome ? match.awayUid : match.homeUid,
         opponentName: isHome ? match.awayName : match.homeName,
         myPoints: isHome ? match.homePoints : match.awayPoints,
         oppPoints: isHome ? match.awayPoints : match.homePoints
@@ -1883,6 +2561,82 @@ function findMyUpcomingH2HMatch(schedule) {
     }
   }
   return null;
+}
+function computeMemberRankTrend(league, members, scores, adjustments, schedule, targetUid) {
+  if (!targetUid || !schedule?.standings?.length) return null;
+  const idx = schedule.standings.findIndex(item => item.uid === targetUid);
+  if (idx === -1) return null;
+  const row = schedule.standings[idx];
+  const scoredRounds = (schedule.rounds || []).filter(r => r && r.status === 'scored');
+  let delta = null;
+  if (scoredRounds.length >= 2) {
+    const prevMaxRound = Number(scoredRounds[scoredRounds.length - 2].roundNumber);
+    const prevRounds = (state.roundsList || []).filter(r => Number(r?.id ?? r?.roundId) <= prevMaxRound);
+    const prevScores = (scores || []).filter(s => Number(s?.roundId) <= prevMaxRound);
+    const prevAdjustments = (adjustments || []).filter(a => Number(a?.roundId) <= prevMaxRound);
+    const customCfg = loadCustomCalendarConfig(league?.id);
+    const officialRounds = getMergedOfficialRoundsMetadata();
+    let prevSchedule = null;
+    if (customCfg && Array.isArray(members) && members.length >= 2) {
+      const memberByUid = new Map(members.map(m => [String(m.uid), m]));
+      const selectedMembers = customCfg.selectedUids.map(uid => memberByUid.get(uid)).filter(Boolean);
+      if (selectedMembers.length >= 2) {
+        prevSchedule = generateCustomBergerSchedule({
+          league,
+          selectedMembers,
+          rounds: prevRounds,
+          scores: prevScores,
+          adjustments: prevAdjustments,
+          officialRounds,
+          startRound: customCfg.startRound
+        });
+      }
+    }
+    if (!prevSchedule) {
+      prevSchedule = generateLeagueH2HSchedule({
+        league,
+        members: members || [],
+        rounds: prevRounds,
+        scores: prevScores,
+        adjustments: prevAdjustments,
+        officialRounds
+      });
+    }
+    const prevIdx = (prevSchedule?.standings || []).findIndex(item => item.uid === targetUid);
+    if (prevIdx !== -1) {
+      delta = (prevIdx + 1) - (idx + 1);
+    }
+  }
+  const played = Number(row.played || 0);
+  const fantasyFor = Number(row.fantasyFor || 0);
+  const fantasyAgainst = Number(row.fantasyAgainst || 0);
+  const wins = Number(row.wins || 0);
+  const draws = Number(row.draws || 0);
+  const losses = Number(row.losses || 0);
+  const recentForm = [];
+  for (const r of scoredRounds) {
+    if (r.byeUid === targetUid) continue;
+    const match = (r.matches || []).find(m => m.homeUid === targetUid || m.awayUid === targetUid);
+    if (!match) continue;
+    const isHome = match.homeUid === targetUid;
+    const myPts = isHome ? match.homePoints : match.awayPoints;
+    const oppPts = isHome ? match.awayPoints : match.homePoints;
+    if (myPts == null || oppPts == null) continue;
+    recentForm.push(myPts > oppPts ? 'V' : myPts < oppPts ? 'S' : 'P');
+  }
+  return {
+    rank: idx + 1,
+    h2hPoints: Number(row.h2hPoints || 0),
+    fantasyFor,
+    fantasyAgainst,
+    avgFantasy: played > 0 ? Number((fantasyFor / played).toFixed(1)) : null,
+    wins,
+    draws,
+    losses,
+    played,
+    recentForm: recentForm.slice(-5),
+    delta
+  };
 }
 function resolveNextRealSerieAMatch() {
   const nowMs = Date.now();
@@ -1932,7 +2686,17 @@ function resolveCountdownTarget() {
       roundNumber: rId ? Number(rId) : null,
       ms: kickoff.getTime(),
       label: rId ? `Giornata ${rId} · Aperta` : 'Giornata aperta',
-      sub: `Scadenza futsal: ${formatRomeDateTimeLabel(kickoff)} (Europe/Rome)`
+      sub: `Scadenza futsal: ${formatRomeDateTimeLabel(kickoff)}`
+    };
+  }
+  const autoKickoffMs = parseKickoffTimestampMs(state.automationStatus?.nextKickoffUtcIso);
+  if (state.automationStatus?.nextOfficialRound && autoKickoffMs != null && autoKickoffMs > Date.now() - 2 * 60 * 60 * 1000) {
+    return {
+      source: 'auto-round-preview',
+      roundNumber: Number(state.automationStatus.nextOfficialRound),
+      ms: autoKickoffMs,
+      label: `Giornata ${state.automationStatus.nextOfficialRound} · Prossima ufficiale`,
+      sub: `Scadenza prevista (Europe/Rome): ${formatRomeDateTimeLabel(autoKickoffMs)}`
     };
   }
   const nextReal = resolveNextRealSerieAMatch();
@@ -1942,7 +2706,7 @@ function resolveCountdownTarget() {
       roundNumber: nextReal.roundNumber,
       ms: nextReal.ms,
       label: `Giornata ${nextReal.roundNumber} · ${nextReal.match.homeTeamName} – ${nextReal.match.awayTeamName}`,
-      sub: `Prossima gara Serie A · ${formatRomeDateTimeLabel(nextReal.ms)} (Europe/Rome)`
+      sub: `Prossima gara Serie A · ${formatRomeDateTimeLabel(nextReal.ms)}`
     };
   }
   return null;
@@ -2000,16 +2764,26 @@ function updateDashboardCountdown() {
 
   renderStylishCountdown(dashCountdown, target, diff);
   if (lineupCountdownPill) lineupCountdownPill.textContent = compactText;
-  if (dashNextFantasyRound && target && target.source === 'serie-a-calendar' && !currentRoundId()) {
+  const admCd = $('admKpiCountdown');
+  if (admCd) {
+    const admDeadlineMs = parseKickoffTimestampMs(
+      state.adminOverview?.currentRound?.kickoffAt || state.adminOverview?.precompiledRound?.firstKickoffUtcIso
+    );
+    admCd.textContent = admDeadlineMs != null
+      ? (admDeadlineMs > Date.now() ? formatCountdownCompact(admDeadlineMs - Date.now()) : 'Scaduto')
+      : compactText;
+  }
+  if (dashNextFantasyRound && target && target.source !== 'admin-round' && !currentRoundId()) {
     dashNextFantasyRound.textContent = target.label;
   }
-  if (dashDeadline && target && target.source === 'serie-a-calendar' && !(currentRoundId() && roundKickoff())) {
+  if (dashDeadline && target && target.source !== 'admin-round' && !(currentRoundId() && roundKickoff())) {
     dashDeadline.textContent = target.sub;
   }
   const roundStatusEl = $('gameRoundStatus');
   if (roundStatusEl && target && !(currentRoundId() && roundKickoff())) {
     roundStatusEl.textContent = target.sub;
   }
+  syncLineupMainStatus();
 }
 function ensureDashboardTimer() {
   if (dashCountdownTimer) {
@@ -2026,7 +2800,7 @@ function renderParticipantDashboard() {
   if (!state.uid) {
     dashGreeting.textContent = '';
     if (dashTeamName) dashTeamName.textContent = 'La mia squadra';
-    renderTeamLogoInto(dashTeamLogo, 'ficup-logo.jpg', 'La mia squadra');
+    renderTeamLogoInto(dashTeamLogo, '/ficup-logo.jpg', 'La mia squadra');
     if (dashSubtitle) dashSubtitle.textContent = '';
     if (dashRosterBadge) {
       dashRosterBadge.classList.remove('is-ok', 'is-warn');
@@ -2039,6 +2813,21 @@ function renderParticipantDashboard() {
       dashLineupStatus.classList.add('is-warn');
     }
     if (dashOpponentBadge) dashOpponentBadge.hidden = true;
+    if (dashOpponentMatchPill) dashOpponentMatchPill.hidden = true;
+    if (dashOpponentStats) dashOpponentStats.hidden = true;
+    const dashOppAnalysisReset = $('dashOpponentAnalysis');
+    if (dashOppAnalysisReset) {
+      dashOppAnalysisReset.hidden = true;
+      dashOppAnalysisReset.replaceChildren();
+    }
+    if (dashMyRank) dashMyRank.textContent = '—';
+    if (dashMyPoints) dashMyPoints.textContent = '—';
+    if (dashMyTrend) dashMyTrend.replaceChildren(document.createTextNode('—'));
+    if (dashLastMatchOutcome) {
+      dashLastMatchOutcome.hidden = true;
+      dashLastMatchOutcome.className = 'outcome-badge is-empty';
+      dashLastMatchOutcome.textContent = '—';
+    }
     if (dashOpponent) dashOpponent.textContent = 'Da calendario ufficiale';
     if (dashOpponentSub) dashOpponentSub.textContent = '';
     if (dashLastMatch) dashLastMatch.textContent = 'Dati ufficiali';
@@ -2046,11 +2835,11 @@ function renderParticipantDashboard() {
     if (dashMiniTeamsLogos) {
       dashMiniTeamsLogos.replaceChildren();
       const m1 = el('span', 'team-logo-badge is-sm is-active-mini');
-      renderTeamLogoInto(m1, 'ficup-logo.jpg', 'La mia squadra');
+      renderTeamLogoInto(m1, '/ficup-logo.jpg', 'La mia squadra');
       dashMiniTeamsLogos.append(m1);
     }
     if (dashPrimaryCta) {
-      dashPrimaryCta.textContent = 'Entra e schiera';
+      dashPrimaryCta.textContent = 'Entra in formazione';
       dashPrimaryCta.dataset.appTab = 'formazione';
       dashPrimaryCta.dataset.intent = 'lineup';
     }
@@ -2076,7 +2865,7 @@ function renderParticipantDashboard() {
 
   dashGreeting.textContent = `Ciao, ${name}`;
   if (dashTeamName) dashTeamName.textContent = teamLabel;
-  renderTeamLogoInto(dashTeamLogo, activeTeamLogoUrl() || 'ficup-logo.jpg', teamLabel);
+  renderTeamLogoInto(dashTeamLogo, activeTeamLogoUrl() || '/ficup-logo.jpg', teamLabel);
   if (dashSubtitle) {
     if (isLocalTeamActive()) {
       dashSubtitle.textContent = 'Bozza salvata solo nel browser · nessuna lega collegata';
@@ -2113,7 +2902,7 @@ function renderParticipantDashboard() {
   }
   if (dashDeadline) {
     if (rId && kickoff) {
-      dashDeadline.textContent = `Scadenza futsal: ${formatRomeDateTimeLabel(kickoff)} (Europe/Rome)`;
+      dashDeadline.textContent = `Scadenza futsal: ${formatRomeDateTimeLabel(kickoff)}`;
     } else if (countdownTarget?.source === 'serie-a-calendar') {
       dashDeadline.textContent = countdownTarget.sub;
     } else {
@@ -2151,7 +2940,7 @@ function renderParticipantDashboard() {
     for (const team of teams) {
       const mini = el('span', `team-logo-badge is-sm${team.id === state.teamsState.activeTeamId ? ' is-active-mini' : ''}`);
       mini.title = team.name;
-      renderTeamLogoInto(mini, team.logoDataUrl || 'ficup-logo.jpg', team.name);
+      renderTeamLogoInto(mini, team.logoDataUrl || '/ficup-logo.jpg', team.name);
       dashMiniTeamsLogos.append(mini);
     }
   }
@@ -2183,8 +2972,12 @@ function renderParticipantDashboard() {
       if (dashLineupSub) dashLineupSub.textContent = 'La lega selezionata è archiviata in sola lettura.';
       dashLineupStatus.classList.add('is-closed');
     } else if (!rId) {
-      dashLineupStatus.textContent = 'Chiusa';
-      if (dashLineupSub) dashLineupSub.textContent = 'Nessuna giornata futsal aperta al momento.';
+      dashLineupStatus.textContent = countdownTarget ? `G${countdownTarget.roundNumber}` : 'In attesa';
+      if (dashLineupSub) {
+        dashLineupSub.textContent = countdownTarget
+          ? countdownTarget.sub
+          : 'Data prossimo incontro in aggiornamento dal calendario ufficiale Serie A.';
+      }
       dashLineupStatus.classList.add('is-closed');
     } else if (state.selectedLeagueLineupSaved) {
       dashLineupStatus.textContent = 'Salvata';
@@ -2201,8 +2994,52 @@ function renderParticipantDashboard() {
     }
   }
 
+  const myLeagueStandings = selected
+    ? computeStandings(selected.members || [], state.selectedLeagueScores || [], state.selectedLeagueAdjustments || [], currentRoundId())
+    : [];
+  const myGeneralIdx = myLeagueStandings.findIndex(item => item.uid === state.uid);
+  const myGeneralRow = myGeneralIdx !== -1 ? myLeagueStandings[myGeneralIdx] : null;
+  const myTrend = selected
+    ? computeMemberRankTrend(
+      selected,
+      selected.members,
+      state.selectedLeagueScores,
+      state.selectedLeagueAdjustments,
+      state.selectedLeagueSchedule,
+      state.uid
+    )
+    : null;
+  if (dashMyRank) {
+    dashMyRank.textContent = myTrend
+      ? `${myTrend.rank}°`
+      : myGeneralIdx !== -1
+        ? `${myGeneralIdx + 1}°`
+        : '—';
+  }
+  if (dashMyPoints) {
+    dashMyPoints.textContent = myGeneralRow
+      ? `${myGeneralRow.totalPoints} pt`
+      : myTrend
+        ? `${myTrend.fantasyFor} pt`
+        : '—';
+  }
+  if (dashMyTrend) {
+    dashMyTrend.replaceChildren(createTrendPill(myTrend?.delta ?? null));
+  }
+
   const matchup = findMyUpcomingH2HMatch(state.selectedLeagueSchedule);
+  const dashOppAnalysis = $('dashOpponentAnalysis');
   if (dashOpponent && dashOpponentSub) {
+    if (dashOpponentMatchPill) dashOpponentMatchPill.hidden = true;
+    if (dashOpponentStats) dashOpponentStats.hidden = true;
+    if (dashOpponentRank) dashOpponentRank.hidden = true;
+    if (dashOpponentPts) dashOpponentPts.hidden = true;
+    if (dashOpponentDelta) dashOpponentDelta.hidden = true;
+    if (dashOppAnalysis) {
+      dashOppAnalysis.hidden = true;
+      dashOppAnalysis.replaceChildren();
+    }
+
     if (leaguesPending && !selected) {
       if (dashOpponentBadge) dashOpponentBadge.hidden = true;
       dashOpponent.textContent = 'Caricamento leghe…';
@@ -2228,15 +3065,76 @@ function renderParticipantDashboard() {
         dashOpponentBadge.hidden = false;
         dashOpponentBadge.textContent = 'BYE';
       }
-      dashOpponent.textContent = 'Riposo';
-      dashOpponentSub.textContent = `Giornata ${matchup.roundId} · turno automatico (0 pt H2H).`;
+      if (dashOpponentMatchPill) {
+        dashOpponentMatchPill.hidden = false;
+        dashOpponentMatchPill.textContent = `G${matchup.roundId} · Riposo`;
+      }
+      dashOpponent.textContent = 'Turno di riposo';
+      dashOpponentSub.textContent = `Giornata ${matchup.roundId} · riposo automatico (0 pt H2H)`;
     } else if (matchup?.opponentName) {
       if (dashOpponentBadge) {
         dashOpponentBadge.hidden = false;
         dashOpponentBadge.textContent = teamInitials(matchup.opponentName);
       }
+      if (dashOpponentMatchPill) {
+        dashOpponentMatchPill.hidden = false;
+        dashOpponentMatchPill.textContent = `Giornata ${matchup.roundId} · ${matchup.isHome ? 'Casa' : 'Trasferta'}`;
+      }
       dashOpponent.textContent = matchup.opponentName;
-      dashOpponentSub.textContent = `Giornata ${matchup.roundId} · ${matchup.isHome ? 'Casa' : 'Trasferta'}`;
+      const trend = computeMemberRankTrend(
+        selected,
+        selected.members,
+        state.selectedLeagueScores,
+        state.selectedLeagueAdjustments,
+        state.selectedLeagueSchedule,
+        matchup.opponentUid
+      );
+      if (trend && dashOppAnalysis) {
+        dashOppAnalysis.hidden = false;
+        const head = el('div', 'dash-opp-analysis-head');
+        head.append(el('span', 'dash-opp-analysis-title', 'Analisi avversario'));
+        const dir = trend.delta == null ? 'flat' : trend.delta > 0 ? 'up' : trend.delta < 0 ? 'down' : 'flat';
+        const trendWrap = el('span', 'opp-trend-badge');
+        const trendLabel = trend.delta == null
+          ? 'Andamento N/D'
+          : trend.delta > 0
+            ? `+${trend.delta} pos.`
+            : trend.delta < 0
+              ? `${trend.delta} pos.`
+              : 'Stabile';
+        trendWrap.append(createTrend3DSvg(dir), el('span', '', trendLabel));
+        head.append(trendWrap);
+
+        const kpiGrid = el('div', 'opp-kpi-grid');
+        const kpis = [
+          ['Pos.', `${trend.rank}°`],
+          ['Pt H2H', String(trend.h2hPoints)],
+          ['PF', String(trend.fantasyFor)],
+          ['Media', trend.avgFantasy != null ? String(trend.avgFantasy) : '—']
+        ];
+        for (const [lbl, val] of kpis) {
+          const box = el('div', 'opp-kpi');
+          box.append(el('span', 'opp-kpi-lbl', lbl), el('strong', 'opp-kpi-val', val));
+          kpiGrid.append(box);
+        }
+
+        const formRow = el('div', 'opp-form-row');
+        if (trend.played > 0) {
+          formRow.append(el('span', '', `Bilancio: ${trend.wins}V · ${trend.draws}N · ${trend.losses}S`));
+          if (trend.recentForm.length) {
+            const strip = el('span', 'opp-form-strip');
+            for (const code of trend.recentForm) {
+              const cls = code === 'V' ? 'is-v' : code === 'S' ? 'is-s' : 'is-p';
+              strip.append(el('span', `opp-form-dot ${cls}`, code));
+            }
+            formRow.append(strip);
+          }
+        } else {
+          formRow.append(el('span', '', 'Prima sfida · statistiche attive dopo la 1ª giornata convalidata'));
+        }
+        dashOppAnalysis.append(head, kpiGrid, formRow);
+      }
+      dashOpponentSub.textContent = selected.name ? `Lega ${selected.name} · tocca per aprire il calendario` : 'Tocca per aprire il calendario H2H';
     } else {
       if (dashOpponentBadge) {
         dashOpponentBadge.hidden = true;
@@ -2248,6 +3146,31 @@ function renderParticipantDashboard() {
   }
 
   const lastPlayed = findLastPlayedH2HMatch(state.selectedLeagueSchedule);
+  if (dashLastMatchOutcome) {
+    if (!selected || !lastPlayed) {
+      dashLastMatchOutcome.hidden = true;
+      dashLastMatchOutcome.className = 'outcome-badge is-empty';
+      dashLastMatchOutcome.textContent = '—';
+    } else if (lastPlayed.isBye) {
+      dashLastMatchOutcome.hidden = false;
+      dashLastMatchOutcome.className = 'outcome-badge is-empty';
+      dashLastMatchOutcome.textContent = 'Riposo';
+    } else if (lastPlayed.myPoints != null && lastPlayed.oppPoints != null) {
+      dashLastMatchOutcome.hidden = false;
+      if (lastPlayed.myPoints > lastPlayed.oppPoints) {
+        dashLastMatchOutcome.className = 'outcome-badge is-win';
+        dashLastMatchOutcome.textContent = 'Vittoria';
+      } else if (lastPlayed.myPoints < lastPlayed.oppPoints) {
+        dashLastMatchOutcome.className = 'outcome-badge is-loss';
+        dashLastMatchOutcome.textContent = 'Sconfitta';
+      } else {
+        dashLastMatchOutcome.className = 'outcome-badge is-draw';
+        dashLastMatchOutcome.textContent = 'Pareggio';
+      }
+    } else {
+      dashLastMatchOutcome.hidden = true;
+    }
+  }
   if (dashLastMatch && dashLastMatchSub) {
     if (!selected) {
       dashLastMatch.textContent = 'Nessuna gara';
@@ -2268,7 +3191,7 @@ function renderParticipantDashboard() {
   if (dashNextRealMatch && dashNextRealMatchSub) {
     if (nextReal) {
       dashNextRealMatch.textContent = `${nextReal.match.homeTeamName} – ${nextReal.match.awayTeamName}`;
-      dashNextRealMatchSub.textContent = `Giornata ${nextReal.roundNumber} · ${formatRomeDateTimeLabel(nextReal.ms)} (Europe/Rome)`;
+      dashNextRealMatchSub.textContent = `Giornata ${nextReal.roundNumber} · ${formatRomeDateTimeLabel(nextReal.ms)}`;
     } else {
       dashNextRealMatch.textContent = 'Dato non disponibile';
       dashNextRealMatchSub.textContent = 'Serie A Kinto (Calcio a 5)';
@@ -2285,9 +3208,48 @@ function renderParticipantDashboard() {
   }
 
   if (dashPrimaryCta) {
-    dashPrimaryCta.textContent = state.selectedLeagueLineupSaved ? 'Modifica formazione' : 'Entra e schiera';
+    dashPrimaryCta.textContent = state.selectedLeagueLineupSaved ? 'Modifica formazione' : 'Entra in formazione';
     dashPrimaryCta.dataset.appTab = 'formazione';
   }
+
+  // Sincronizza stato lega attiva per facilitare accesso al calendario H2H dal tab principale
+  if (selected) {
+    document.body.dataset.hasSelectedLeague = 'true';
+    window.__ficupHasLeague = true;
+  } else {
+    delete document.body.dataset.hasSelectedLeague;
+    window.__ficupHasLeague = false;
+  }
+
+  // Gestione visibilità e stato del blocco rapido Calcolo Giornata per il Super Admin
+  const dashAdminQuickCard = $('dashAdminQuickCard');
+  if (dashAdminQuickCard) {
+    if (state.isSuperAdmin === true) {
+      dashAdminQuickCard.hidden = false;
+      const rId = currentRoundId();
+      const isOpen = state.activeRound?.status === 'open';
+      const badge = $('dashAdminRoundBadge');
+      if (badge) {
+        badge.textContent = rId ? `G${rId} · ${isOpen ? 'Aperta' : 'Da convalidare'}` : 'Super Admin';
+      }
+      const desc = $('dashAdminQuickDesc');
+      if (desc) {
+        desc.textContent = !rId
+          ? 'Apri la prossima giornata o vai allo Step 6 per calcolare i punteggi ufficiali delle leghe.'
+          : isOpen
+            ? `Giornata ${rId} in corso: controlla i tabellini delle gare ufficiali Serie A prima di chiudere.`
+            : `Giornata ${rId}: convalida gli eventi e premi «Calcola i punteggi» per chiudere la giornata e aggiornare le classifiche.`;
+      }
+      const btn = $('dashGoToCalculateBtn');
+      if (btn) {
+        btn.textContent = 'Centro Controllo Generale ›';
+        btn.dataset.action = 'calculate';
+      }
+    } else {
+      dashAdminQuickCard.hidden = true;
+    }
+  }
+
   syncLineupHeader();
 }
 function createLeagueListButton(league, selectedId, archived = false) {
@@ -2392,6 +3354,7 @@ async function loadLeagues() {
           leagueDetail.hidden = !selectedId;
         },
         onSelectionCleared: () => {
+          detachLeagueMembersListener();
           state.selectedLeagueLogs = [];
           state.selectedLeagueLineups = [];
           state.selectedLeagueScores = [];
@@ -2403,9 +3366,11 @@ async function loadLeagues() {
           state.confirmArchiveLeague = false;
           state.confirmRestoreLeague = false;
           if (leagueArchivedBanner) leagueArchivedBanner.hidden = true;
+          renderCustomCalendarActionButtons();
           updateFormationLeagueBanner();
           renderH2HViews();
           renderParticipantDashboard();
+          renderClassificaHub();
         },
         openLeague: leagueId => openLeague(leagueId)
       }
@@ -2432,7 +3397,65 @@ async function loadLeagues() {
     state.leaguesLoaded = true;
     updateFormationLeagueBanner();
     renderParticipantDashboard();
+    renderClassificaHub();
   }
+}
+function detachLeagueMembersListener() {
+  if (typeof state.leagueMembersUnsub === 'function') {
+    try {
+      state.leagueMembersUnsub();
+    } catch {
+      // Ignora errori cleanup listener.
+    }
+  }
+  state.leagueMembersUnsub = null;
+  state.leagueMembersListenerId = null;
+}
+function subscribeLeagueMembers(leagueId) {
+  if (!state.db || !leagueId) return;
+  if (state.leagueMembersListenerId === leagueId && typeof state.leagueMembersUnsub === 'function') {
+    return;
+  }
+  detachLeagueMembersListener();
+  state.leagueMembersListenerId = leagueId;
+  state.leagueMembersUnsub = onSnapshot(
+    collection(state.db, 'fantasyLeagues', leagueId, 'members'),
+    snapshot => {
+      if (!state.selectedLeague || state.selectedLeague.id !== leagueId) return;
+      const byUid = new Map();
+      for (const item of snapshot.docs) {
+        const uid = String(item.id || '');
+        if (!uid || byUid.has(uid)) continue;
+        byUid.set(uid, {uid, ...item.data()});
+      }
+      const nextMembers = [...byUid.values()];
+      const prevMembers = state.selectedLeague.members || [];
+      const prevSig = prevMembers.map(m => `${m.uid}:${m.role || ''}:${m.displayName || ''}`).sort().join('|');
+      const nextSig = nextMembers.map(m => `${m.uid}:${m.role || ''}:${m.displayName || ''}`).sort().join('|');
+      if (prevSig === nextSig) return;
+      state.selectedLeague.members = nextMembers;
+      const listIdx = state.leagues.findIndex(l => l.id === leagueId);
+      if (listIdx !== -1) state.leagues[listIdx].members = nextMembers;
+      state.selectedLeagueSchedule = buildActiveLeagueSchedule(
+        state.selectedLeague,
+        nextMembers,
+        state.selectedLeagueScores,
+        state.selectedLeagueAdjustments
+      );
+      updateLeagueSummaryMeta(state.selectedLeague);
+      renderStandings(nextMembers, state.selectedLeagueScores, state.selectedLeagueAdjustments);
+      renderH2HViews();
+      renderLeagueParticipantsTab(state.selectedLeague);
+      renderLeagueCompetitionTab(state.selectedLeague, state.selectedLeagueSchedule);
+      renderLeagueCalendarTabSummary(state.selectedLeagueSchedule);
+      renderLeagueManage();
+      renderParticipantDashboard();
+      renderClassificaHub();
+    },
+    () => {
+      // Mantiene i dati gia caricati se il listener real-time incontra un errore di rete.
+    }
+  );
 }
 async function openLeague(leagueId) {
   const league = state.leagues.find(item => item.id === leagueId);
@@ -2456,6 +3479,7 @@ async function openLeague(leagueId) {
   leagueTitle.textContent = league.name;
   updateLeagueSummaryMeta(league);
   updateFormationLeagueBanner();
+  renderCustomCalendarActionButtons();
   leagueInvite.textContent = archived
     ? 'Lega archiviata: nuovi ingressi e rotazioni codice sono sospesi finché resta archiviata.'
     : 'Condividi il codice o il link su WhatsApp solo con gli amici che vuoi invitare.';
@@ -2466,7 +3490,13 @@ async function openLeague(leagueId) {
     getDocs(collection(state.db, 'fantasyLeagues', leagueId, 'lineupCorrections')),
     getDocs(collection(state.db, 'fantasyLeagues', leagueId, 'scoreAdjustments'))
   ]);
-  state.selectedLeague.members = membersSnap.docs.map(item => ({uid: item.id, ...item.data()}));
+  const memberByUid = new Map();
+  for (const item of membersSnap.docs) {
+    const uid = String(item.id || '');
+    if (!uid || memberByUid.has(uid)) continue;
+    memberByUid.set(uid, {uid, ...item.data()});
+  }
+  state.selectedLeague.members = [...memberByUid.values()];
   updateLeagueSummaryMeta(state.selectedLeague);
   const role = myLeagueRole(state.selectedLeague);
   if (role === 'owner' || role === 'admin' || state.isAdmin) {
@@ -2485,14 +3515,12 @@ async function openLeague(leagueId) {
   const adjustments = adjustmentsSnap.docs.map(item => ({id: item.id, ...item.data()}));
   state.selectedLeagueScores = scores;
   state.selectedLeagueAdjustments = adjustments;
-  state.selectedLeagueSchedule = generateLeagueH2HSchedule({
-    league: state.selectedLeague,
-    members: state.selectedLeague.members,
-    rounds: state.roundsList,
+  state.selectedLeagueSchedule = buildActiveLeagueSchedule(
+    state.selectedLeague,
+    state.selectedLeague.members,
     scores,
-    adjustments,
-    officialRounds: getMergedOfficialRoundsMetadata()
-  });
+    adjustments
+  );
   renderStandings(state.selectedLeague.members, scores, adjustments);
   renderH2HViews();
   renderLeagueParticipantsTab(state.selectedLeague);
@@ -2501,10 +3529,12 @@ async function openLeague(leagueId) {
   setActiveLeagueTab(state.activeLeagueTab);
   renderCorrectionAudit(lineupCorrectionsSnap.docs, adjustmentsSnap.docs);
   renderLeagueManage();
+  subscribeLeagueMembers(leagueId);
   await loadLeagueLineup(leagueId);
   await loadTrades();
   updateRoundForms();
   renderParticipantDashboard();
+  renderClassificaHub();
 }
 function h2hRoundStatusLabel(status) {
   switch (status) {
@@ -2582,21 +3612,43 @@ function renderLeagueH2HCalendar(schedule) {
 
   if (!state.selectedLeague) {
     if (leagueCalRoundFilter) leagueCalRoundFilter.replaceChildren(new Option('Tutte le giornate', 'all'));
-    if (leagueCalStatus) leagueCalStatus.textContent = 'Seleziona una lega privata nella sezione Classifiche.';
+    if (leagueCalPrevRoundBtn) leagueCalPrevRoundBtn.disabled = true;
+    if (leagueCalNextRoundBtn) leagueCalNextRoundBtn.disabled = true;
+    if (leagueCalStatus) leagueCalStatus.textContent = 'Seleziona una lega privata nella sezione Leghe.';
     return;
   }
   const rounds = schedule?.rounds || [];
+  const phaseFilter = leagueCalPhaseFilter?.value || 'all';
+  const phaseRounds = rounds.filter(r => phaseFilter === 'all' || r.leg === phaseFilter);
+  const leagueKey = String(state.selectedLeague.id || '');
+  let selectedRound = state.leagueCalSelectedRoundByLeague.get(leagueKey);
+  const hasStoredRound = selectedRound === 'all' || phaseRounds.some(r => String(r.roundId) === String(selectedRound));
+  if (!hasStoredRound) {
+    const defaultRound = phaseRounds.find(r => r.status !== 'scored') || phaseRounds[phaseRounds.length - 1] || null;
+    selectedRound = defaultRound ? String(defaultRound.roundId) : 'all';
+    if (leagueKey) state.leagueCalSelectedRoundByLeague.set(leagueKey, selectedRound);
+  }
   if (leagueCalRoundFilter) {
-    const prevRound = leagueCalRoundFilter.value || 'all';
     leagueCalRoundFilter.replaceChildren(new Option('Tutte le giornate', 'all'));
-    for (const r of rounds) {
-      leagueCalRoundFilter.add(new Option(`Giornata ${r.roundId} · Serie A (${r.officialLeg || r.leg}) · H2H ${r.leg}`, r.roundId));
+    for (const r of phaseRounds) {
+      leagueCalRoundFilter.add(new Option(`G${r.roundId} · H2H ${r.leg} (${r.officialLeg || r.leg})`, String(r.roundId)));
     }
-    if ([...leagueCalRoundFilter.options].some(opt => opt.value === prevRound)) {
-      leagueCalRoundFilter.value = prevRound;
-    }
+    leagueCalRoundFilter.value = [...leagueCalRoundFilter.options].some(opt => opt.value === selectedRound)
+      ? selectedRound
+      : 'all';
+  }
+  const roundIdx = selectedRound === 'all'
+    ? -1
+    : phaseRounds.findIndex(r => String(r.roundId) === String(selectedRound));
+  if (leagueCalPrevRoundBtn) {
+    leagueCalPrevRoundBtn.disabled = !phaseRounds.length || selectedRound === 'all' || roundIdx <= 0;
+  }
+  if (leagueCalNextRoundBtn) {
+    leagueCalNextRoundBtn.disabled = !phaseRounds.length || (selectedRound !== 'all' && (roundIdx === -1 || roundIdx >= phaseRounds.length - 1));
   }
   if ((schedule?.totalMembers || 0) < 2 || !rounds.length) {
+    if (leagueCalPrevRoundBtn) leagueCalPrevRoundBtn.disabled = true;
+    if (leagueCalNextRoundBtn) leagueCalNextRoundBtn.disabled = true;
     if (leagueCalStatus) {
       leagueCalStatus.textContent = schedule?.truncatedAtOfficialEnd
         ? 'Nessuna giornata residua disponibile nel calendario ufficiale Serie A (Giornata 1–26).'
@@ -2608,19 +3660,17 @@ function renderLeagueH2HCalendar(schedule) {
     return;
   }
 
-  const phaseFilter = leagueCalPhaseFilter?.value || 'all';
-  const roundFilter = leagueCalRoundFilter?.value || 'all';
-  const visibleRounds = rounds.filter(r => {
-    if (phaseFilter !== 'all' && r.leg !== phaseFilter) return false;
-    if (roundFilter !== 'all' && r.roundId !== roundFilter) return false;
-    return true;
-  });
+  const roundFilter = leagueCalRoundFilter?.value || selectedRound || 'all';
+  const visibleRounds = phaseRounds.filter(r => roundFilter === 'all' || String(r.roundId) === String(roundFilter));
 
   if (leagueCalStatus) {
-    const cycleInfo = schedule.cycleLength ? `Ciclo completo A/R: ${schedule.cycleLength} giornate` : '';
-    const cohortInfo = schedule.cohortsChanged ? ' · Nuovi ingressi attivi dalle giornate successive senza alterare il passato' : '';
-    const capInfo = schedule.truncatedAtOfficialEnd ? ` · ${schedule.unscheduledCycleRounds} giornate oltre Giornata 26 Serie A non programmate` : '';
-    leagueCalStatus.textContent = `${visibleRounds.length} / ${rounds.length} giornate mostrate${cycleInfo ? ` · ${cycleInfo}` : ''}${cohortInfo}${capInfo}.`;
+    const cycleInfo = schedule.cycleLength ? `Ciclo A/R: ${schedule.cycleLength} giornate` : '';
+    const activeLabel = visibleRounds.length === 1
+      ? `Giornata ${visibleRounds[0].roundId} (${visibleRounds[0].leg}) · ${visibleRounds[0].matches.length} sfide`
+      : `${visibleRounds.length} / ${rounds.length} giornate mostrate`;
+    const cohortInfo = schedule.cohortsChanged ? ' · Nuovi ingressi attivi dalle giornate successive' : '';
+    const capInfo = schedule.truncatedAtOfficialEnd ? ` · ${schedule.unscheduledCycleRounds} giornate oltre G26 non programmate` : '';
+    leagueCalStatus.textContent = `${activeLabel}${cycleInfo ? ` · ${cycleInfo}` : ''}${cohortInfo}${capInfo}.`;
   }
 
   if (!visibleRounds.length) {
@@ -2629,68 +3679,119 @@ function renderLeagueH2HCalendar(schedule) {
   }
 
   for (const round of visibleRounds) {
-    const card = el('article', 'h2h-round-card');
-    const head = el('div', 'h2h-round-head');
-    const titleWrap = el('div');
-    const officialLabel = round.officialRoundNumber
-      ? `Giornata ${round.roundId} · Serie A (${round.officialLeg || (round.officialRoundNumber <= SERIE_A_ANDATA_ROUNDS ? 'Andata' : 'Ritorno')})`
-      : `Giornata ${round.roundId}`;
-    titleWrap.append(el('h4', '', officialLabel));
+    const group = el('section', 'h2h-round-group');
+    const groupHead = el('div', 'h2h-round-group-head');
+    const leftMeta = el('div', 'h2h-round-group-meta');
+    const officialLeg = round.officialLeg || (round.officialRoundNumber && round.officialRoundNumber <= SERIE_A_ANDATA_ROUNDS ? 'Andata' : 'Ritorno');
+    const skewedRoundTag = el('span', 'ed-skew-tag is-gold');
+    skewedRoundTag.append(el('span', '', `Giornata ${round.roundId}`));
+    leftMeta.append(skewedRoundTag);
     const subParts = [];
+    if (round.officialRoundNumber) subParts.push(`Serie A (${officialLeg})`);
     if (round.cycleNumber > 1) subParts.push(`${round.cycleNumber}° Ciclo H2H`);
-    subParts.push(`${round.cohortSize} partecipanti`);
+    subParts.push(`${round.cohortSize} squadre`);
     const kickoffRome = round.kickoffAt ? formatRomeDateTimeLabel(round.kickoffAt) : (round.officialKickoffRomeLabel || '');
-    if (kickoffRome) subParts.push(`Kickoff ${kickoffRome}`);
-    if (round.officialMatchTitle) subParts.push(`1ª gara: ${round.officialMatchTitle}`);
-    titleWrap.append(el('p', 'h2h-round-sub', subParts.join(' · ')));
+    const cleanKickoff = kickoffRome ? kickoffRome.replace(/\s*\(Europe\/Rome\)/i, '') : '';
+    if (cleanKickoff) subParts.push(`Kickoff ${cleanKickoff}`);
+    leftMeta.append(el('span', 'h2h-round-group-sub', subParts.join(' · ')));
 
-    const badges = el('div', 'h2h-round-badges');
-    badges.append(el('span', `h2h-leg-badge${round.leg === 'Ritorno' ? ' is-ritorno' : ''}`, `H2H ${round.leg}`));
-    const statusCls = round.status === 'scored' ? ' is-scored' : round.status === 'pending_score' ? ' is-pending' : '';
-    badges.append(el('span', `h2h-status-badge${statusCls}`, h2hRoundStatusLabel(round.status)));
-    head.append(titleWrap, badges);
-    card.append(head);
+    const rightBadges = el('div', '');
+    rightBadges.style.display = 'flex';
+    rightBadges.style.gap = '6px';
+    rightBadges.style.flexWrap = 'wrap';
+    rightBadges.style.alignItems = 'center';
+    rightBadges.append(el('span', `match-leg-pill${round.leg === 'Ritorno' ? ' is-ritorno' : ''}`, `H2H ${round.leg}`));
+    const statusCls = round.status === 'scored' ? ' is-final' : round.status === 'pending_score' ? ' is-postponed' : '';
+    rightBadges.append(el('span', `match-status${statusCls}`, h2hRoundStatusLabel(round.status)));
+    groupHead.append(leftMeta, rightBadges);
+    group.append(groupHead);
 
     if (round.isNewJoinEpoch) {
-      card.append(el('div', 'h2h-epoch-note', `Nuovo ciclo A/R avviato dalla Giornata ${round.roundId} per includere i nuovi iscritti senza modificare le giornate precedenti.`));
+      group.append(el('div', 'h2h-epoch-note', `Nuovo ciclo A/R avviato dalla Giornata ${round.roundId} per includere i nuovi iscritti senza modificare le giornate precedenti.`));
     }
 
-    const list = el('div', 'h2h-match-list');
+    const cardsGrid = el('div', 'matches-grid');
     for (const match of round.matches) {
       const involvesMe = match.homeUid === state.uid || match.awayUid === state.uid;
-      const row = el('div', `h2h-match-row${involvesMe ? ' is-me' : ''}`);
-      const homeSide = el('div', `h2h-team-side is-home${match.winner === 'home' ? ' is-winner' : ''}`);
-      homeSide.append(
-        el('strong', '', match.homeName),
-        el('small', '', match.homeH2H != null ? `Casa · +${match.homeH2H} pt H2H` : 'Casa')
-      );
+      const card = el('article', `match-card${involvesMe ? ' is-me' : ''}`);
+      const top = el('div', 'match-card-top');
+      const topLeft = cleanKickoff || `G${round.roundId} · Lega H2H`;
+      const topBadges = el('div', '');
+      topBadges.style.display = 'flex';
+      topBadges.style.gap = '6px';
+      topBadges.style.flexWrap = 'wrap';
+      topBadges.style.alignItems = 'center';
+      topBadges.append(el('span', `match-leg-pill${round.leg === 'Ritorno' ? ' is-ritorno' : ''}`, `G${round.roundId} · ${round.leg}`));
+      topBadges.append(el('span', `match-status${statusCls}`, h2hRoundStatusLabel(round.status)));
+      top.append(el('span', '', topLeft), topBadges);
+      card.append(top);
+
+      const board = el('div', 'match-scoreboard');
+      const home = el('div', `match-team${match.winner === 'home' ? ' is-winner' : ''}`);
+      const homeCrest = el('div', 'match-team-crest');
+      if (match.homeUid === state.uid && activeTeamLogoUrl()) {
+        renderTeamLogoInto(homeCrest, activeTeamLogoUrl(), match.homeName);
+      } else {
+        homeCrest.textContent = teamInitials(match.homeName);
+      }
+      home.append(homeCrest, el('strong', '', match.homeName));
 
       const scored = match.homePoints != null && match.awayPoints != null;
-      const scoreBox = el('div', `h2h-score-box${scored ? ' is-scored' : ''}`, scored ? `${match.homePoints} – ${match.awayPoints}` : 'vs');
+      const scoreBox = el('div', 'match-score', scored ? `${match.homePoints} - ${match.awayPoints}` : 'vs');
 
-      const awaySide = el('div', `h2h-team-side is-away${match.winner === 'away' ? ' is-winner' : ''}`);
-      awaySide.append(
-        el('strong', '', match.awayName),
-        el('small', '', match.awayH2H != null ? `Trasferta · +${match.awayH2H} pt H2H` : 'Trasferta')
+      const away = el('div', `match-team${match.winner === 'away' ? ' is-winner' : ''}`);
+      const awayCrest = el('div', 'match-team-crest');
+      if (match.awayUid === state.uid && activeTeamLogoUrl()) {
+        renderTeamLogoInto(awayCrest, activeTeamLogoUrl(), match.awayName);
+      } else {
+        awayCrest.textContent = teamInitials(match.awayName);
+      }
+      away.append(awayCrest, el('strong', '', match.awayName));
+      board.append(home, scoreBox, away);
+      card.append(board);
+
+      const meta = el('div', 'match-meta-row');
+      meta.append(
+        el('span', '', match.homeH2H != null ? `Casa: +${match.homeH2H} pt H2H` : 'Casa'),
+        el('span', '', match.awayH2H != null ? `Trasferta: +${match.awayH2H} pt H2H` : 'Trasferta')
       );
-      row.append(homeSide, scoreBox, awaySide);
-      list.append(row);
+      if (round.officialMatchTitle) meta.append(el('span', '', round.officialMatchTitle));
+      card.append(meta);
+
+      const footer = el('div', 'match-card-footer');
+      footer.append(el('span', 'game-small-inline', scored ? 'Calcolo ufficiale confermato' : 'Scontro diretto H2H'));
+      if (involvesMe && scored) {
+        const myWinner = (match.homeUid === state.uid && match.winner === 'home') || (match.awayUid === state.uid && match.winner === 'away');
+        const isDraw = match.winner === 'draw';
+        const outcomeCls = myWinner ? 'is-win' : isDraw ? 'is-draw' : 'is-loss';
+        const outcomeTxt = myWinner ? 'Vittoria' : isDraw ? 'Pareggio' : 'Sconfitta';
+        footer.append(el('span', `outcome-badge ${outcomeCls}`, outcomeTxt));
+      } else if (involvesMe) {
+        footer.append(el('span', 'outcome-badge is-draw', 'La tua sfida'));
+      }
+      card.append(footer);
+      cardsGrid.append(card);
     }
-    card.append(list);
 
     if (round.byeName) {
-      const byeRow = el('div', 'h2h-bye-row');
-      byeRow.append(
+      const byeCard = el('article', 'match-card is-bye');
+      const top = el('div', 'match-card-top');
+      top.append(el('span', '', `Giornata ${round.roundId}`), el('span', 'match-status', 'Turno di riposo'));
+      const meta = el('div', 'match-meta-row');
+      meta.append(
         el('strong', '', `Riposo automatico: ${round.byeName}`),
-        el('span', '', round.status === 'scored' ? 'Turno di riposo (0 pt H2H)' : 'Numero dispari · riposa')
+        el('span', '', round.status === 'scored' ? '0 pt H2H' : 'Numero dispari di squadre')
       );
-      card.append(byeRow);
+      byeCard.append(top, meta);
+      cardsGrid.append(byeCard);
     }
-    leagueCalGrid.append(card);
+    group.append(cardsGrid);
+    leagueCalGrid.append(group);
   }
 }
 function renderH2HViews() {
   const schedule = state.selectedLeagueSchedule;
+  renderCustomCalendarActionButtons();
   renderH2HStandings(schedule);
   renderLeagueH2HCalendar(schedule);
 }
@@ -2714,6 +3815,281 @@ function renderStandings(members, scores, adjustments = []) {
     );
     standingsBox.append(row);
   });
+}
+function resolveScoredRoundIds(schedule, roundsList, scores) {
+  const nums = new Set();
+  for (const r of schedule?.rounds || []) {
+    if (r && r.status === 'scored' && r.roundNumber != null) nums.add(Number(r.roundNumber));
+  }
+  for (const r of roundsList || []) {
+    if (r && r.scoringComplete === true && (r.id ?? r.roundId) != null) nums.add(Number(r.id ?? r.roundId));
+  }
+  for (const s of scores || []) {
+    if (s && s.roundId != null) nums.add(Number(s.roundId));
+  }
+  return [...nums].filter(n => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
+}
+function buildClassificaRowCard({rank, uid, name, subText, scoreValue, scoreUnit, delta}) {
+  const rankCls = rank === 1 ? ' is-rank-1' : rank === 2 ? ' is-rank-2' : rank === 3 ? ' is-rank-3' : '';
+  const meCls = uid && uid === state.uid ? ' is-me' : '';
+  const card = el('article', `classifica-row${rankCls}${meCls}`);
+  const badge = el('div', 'classifica-rank-badge', String(rank));
+  const avatar = el('div', 'classifica-avatar');
+  if (uid && uid === state.uid && activeTeamLogoUrl()) {
+    renderTeamLogoInto(avatar, activeTeamLogoUrl(), name);
+  } else {
+    avatar.textContent = teamInitials(name);
+  }
+  const info = el('div', 'classifica-info');
+  info.append(el('strong', '', name || uid || 'Squadra'), el('span', '', subText || ''));
+  const trendWrap = el('div', 'classifica-trend');
+  trendWrap.append(createTrendPill(delta));
+  const scoreBox = el('div', 'classifica-score-big');
+  scoreBox.append(document.createTextNode(String(scoreValue)), el('small', '', scoreUnit || 'pt'));
+  card.append(badge, avatar, info, trendWrap, scoreBox);
+  return card;
+}
+function renderClassificaHub() {
+  if (!classificaListBox || !classificaH2HBox || !classificaSerieABox) return;
+  const activeLeagues = getActiveLeaguesList();
+  const allLeagues = activeLeagues.length ? activeLeagues : (Array.isArray(state.leagues) ? state.leagues : []);
+  if (classificaLeagueSelect) {
+    classificaLeagueSelect.replaceChildren();
+    if (allLeagues.length > 0) {
+      for (const l of allLeagues) {
+        const opt = new Option(
+          isLeagueArchived(l) ? `${l.name || 'Lega'} (Archiviata)` : (l.name || 'Lega privata'),
+          l.id
+        );
+        if (state.selectedLeague?.id === l.id) opt.selected = true;
+        classificaLeagueSelect.add(opt);
+      }
+      classificaLeagueSelect.hidden = false;
+      if (state.selectedLeague?.id) classificaLeagueSelect.value = state.selectedLeague.id;
+    } else {
+      classificaLeagueSelect.hidden = true;
+    }
+  }
+
+  const allowedModes = new Set(['generale', 'h2h', 'giornata', 'serie-a']);
+  const mode = allowedModes.has(state.classificaMode) ? state.classificaMode : 'generale';
+  state.classificaMode = mode;
+
+  if (classificaModeTabs) {
+    classificaModeTabs.querySelectorAll('[data-classifica-mode]').forEach(btn => {
+      const active = btn.dataset.classificaMode === mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+
+  if (classificaRoundWrap) classificaRoundWrap.hidden = mode !== 'giornata';
+  classificaListBox.hidden = mode !== 'generale' && mode !== 'giornata';
+  classificaH2HBox.hidden = mode !== 'h2h';
+  classificaSerieABox.hidden = mode !== 'serie-a';
+  if (mode !== 'serie-a') {
+    classificaSerieABox.replaceChildren();
+  }
+
+  if (mode === 'serie-a') {
+    const rows = resolveOfficialStandingsRows();
+    classificaSerieABox.replaceChildren(buildOfficialStandingsElement(rows));
+    if (classificaStatusNote) {
+      classificaStatusNote.textContent = 'Classifica ufficiale Serie A Kinto 2026/27 (Divisione Calcio a 5, con priorità alle convalide ADMIN).';
+    }
+    return;
+  }
+
+  const selected = state.selectedLeague;
+  const scores = state.selectedLeagueScores || [];
+  const adjustments = state.selectedLeagueAdjustments || [];
+  const schedule = state.selectedLeagueSchedule;
+  const scoredRoundIds = resolveScoredRoundIds(schedule, state.roundsList, scores);
+
+  if (mode === 'generale') {
+    classificaListBox.replaceChildren();
+    if (!state.uid) {
+      classificaListBox.append(el('div', 'classifica-empty', 'Accedi al tuo account per consultare la classifica generale delle tue leghe, oppure seleziona Serie A sopra.'));
+      if (classificaStatusNote) classificaStatusNote.textContent = 'La classifica Serie A reale è consultabile liberamente anche senza accesso.';
+      return;
+    }
+    if (!selected) {
+      classificaListBox.append(el('div', 'classifica-empty', 'Nessuna lega selezionata: crea o unisciti a una lega nella scheda Leghe.'));
+      if (classificaStatusNote) classificaStatusNote.textContent = 'Le classifiche della lega compaiono appena sei iscritto almeno a una lega.';
+      return;
+    }
+    const members = selected.members || [];
+    const table = computeStandings(members, scores, adjustments, currentRoundId());
+    if (!table.length) {
+      classificaListBox.append(el('div', 'classifica-empty', 'Nessun partecipante caricato nella lega selezionata.'));
+      return;
+    }
+    const prevRankMap = new Map();
+    if (scoredRoundIds.length >= 2) {
+      const prevMax = scoredRoundIds[scoredRoundIds.length - 2];
+      const prevTable = computeStandings(
+        members,
+        scores.filter(s => Number(s?.roundId) <= prevMax),
+        adjustments.filter(a => Number(a?.roundId) <= prevMax),
+        String(prevMax)
+      );
+      prevTable.forEach((m, idx) => prevRankMap.set(m.uid, idx + 1));
+    }
+    table.forEach((member, idx) => {
+      const rank = idx + 1;
+      const prevRank = prevRankMap.get(member.uid);
+      const delta = prevRank != null ? prevRank - rank : null;
+      const subText = scoredRoundIds.length
+        ? `${scoredRoundIds.length} ${scoredRoundIds.length === 1 ? 'giornata convalidata' : 'giornate convalidate'}`
+        : 'In attesa del primo calcolo ufficiale';
+      classificaListBox.append(buildClassificaRowCard({
+        rank,
+        uid: member.uid,
+        name: member.displayName || member.uid,
+        subText,
+        scoreValue: member.totalPoints,
+        scoreUnit: 'pt',
+        delta
+      }));
+    });
+    if (classificaStatusNote) {
+      classificaStatusNote.textContent = `${selected.name || 'Lega privata'} · Classifica generale fantasy (punteggi cumulativi e rettifiche convalidate).`;
+    }
+    return;
+  }
+
+  if (mode === 'h2h') {
+    classificaH2HBox.replaceChildren();
+    if (!state.uid) {
+      classificaH2HBox.append(el('div', 'classifica-empty', 'Accedi per consultare la classifica scontri diretti (H2H) della tua lega.'));
+      if (classificaStatusNote) classificaStatusNote.textContent = 'Scontri diretti H2H: 3 punti vittoria, 1 pareggio, 0 sconfitta.';
+      return;
+    }
+    if (!selected || (schedule?.totalMembers || 0) < 2 || !(schedule?.standings?.length)) {
+      classificaH2HBox.append(el('div', 'classifica-empty', 'Servono almeno 2 partecipanti nella lega selezionata per calcolare la classifica H2H.'));
+      if (classificaStatusNote) classificaStatusNote.textContent = 'Invita almeno un partecipante in Leghe per attivare gli scontri diretti A/R.';
+      return;
+    }
+    const prevRankMap = new Map();
+    const h2hScoredRounds = (schedule.rounds || []).filter(r => r && r.status === 'scored');
+    if (h2hScoredRounds.length >= 2) {
+      const prevMaxRound = Number(h2hScoredRounds[h2hScoredRounds.length - 2].roundNumber);
+      const members = selected.members || [];
+      const prevRounds = (state.roundsList || []).filter(r => Number(r?.id ?? r?.roundId) <= prevMaxRound);
+      const prevScores = scores.filter(s => Number(s?.roundId) <= prevMaxRound);
+      const prevAdjustments = adjustments.filter(a => Number(a?.roundId) <= prevMaxRound);
+      const customCfg = loadCustomCalendarConfig(selected.id);
+      const officialRounds = getMergedOfficialRoundsMetadata();
+      let prevSchedule = null;
+      if (customCfg && members.length >= 2) {
+        const memberByUid = new Map(members.map(m => [String(m.uid), m]));
+        const selectedMembers = customCfg.selectedUids.map(uid => memberByUid.get(uid)).filter(Boolean);
+        if (selectedMembers.length >= 2) {
+          prevSchedule = generateCustomBergerSchedule({
+            league: selected,
+            selectedMembers,
+            rounds: prevRounds,
+            scores: prevScores,
+            adjustments: prevAdjustments,
+            officialRounds,
+            startRound: customCfg.startRound
+          });
+        }
+      }
+      if (!prevSchedule) {
+        prevSchedule = generateLeagueH2HSchedule({
+          league: selected,
+          members,
+          rounds: prevRounds,
+          scores: prevScores,
+          adjustments: prevAdjustments,
+          officialRounds
+        });
+      }
+      (prevSchedule?.standings || []).forEach((m, idx) => prevRankMap.set(m.uid, idx + 1));
+    }
+    schedule.standings.forEach((row, idx) => {
+      const rank = idx + 1;
+      const prevRank = prevRankMap.get(row.uid);
+      const delta = prevRank != null ? prevRank - rank : null;
+      const subText = `${row.played}G · ${row.wins}V ${row.draws}P ${row.losses}S · PF ${row.fantasyFor} · PS ${row.fantasyAgainst}`;
+      classificaH2HBox.append(buildClassificaRowCard({
+        rank,
+        uid: row.uid,
+        name: row.displayName || row.uid,
+        subText,
+        scoreValue: row.h2hPoints,
+        scoreUnit: 'PT',
+        delta
+      }));
+    });
+    if (classificaStatusNote) {
+      classificaStatusNote.textContent = `${selected.name || 'Lega privata'} · Classifica H2H (3 vittoria · 1 pareggio · 0 sconfitta).`;
+    }
+    return;
+  }
+
+  // mode === 'giornata'
+  classificaListBox.replaceChildren();
+  if (classificaRoundSelect) {
+    classificaRoundSelect.replaceChildren();
+    if (!scoredRoundIds.length) {
+      classificaRoundSelect.add(new Option('Nessuna giornata convalidata', ''));
+      classificaRoundSelect.disabled = true;
+    } else {
+      classificaRoundSelect.disabled = false;
+      for (let i = scoredRoundIds.length - 1; i >= 0; i--) {
+        const rn = scoredRoundIds[i];
+        classificaRoundSelect.add(new Option(`Giornata ${rn}`, String(rn)));
+      }
+      const chosenValid = scoredRoundIds.some(n => String(n) === String(state.classificaRoundId));
+      const targetId = chosenValid ? String(state.classificaRoundId) : String(scoredRoundIds[scoredRoundIds.length - 1]);
+      state.classificaRoundId = targetId;
+      classificaRoundSelect.value = targetId;
+    }
+  }
+  if (!state.uid || !selected) {
+    classificaListBox.append(el('div', 'classifica-empty', 'Accedi e seleziona una lega per consultare i punteggi parziali di ogni giornata.'));
+    if (classificaStatusNote) classificaStatusNote.textContent = 'Punteggi per giornata basati esclusivamente sulle giornate convalidate.';
+    return;
+  }
+  if (!scoredRoundIds.length) {
+    classificaListBox.append(el('div', 'classifica-empty', 'Nessuna giornata convalidata ancora disponibile per questa lega.'));
+    if (classificaStatusNote) classificaStatusNote.textContent = 'Appena la prima giornata sarà calcolata dall’ADMIN compariranno qui tutti i punteggi.';
+    return;
+  }
+  const rId = String(state.classificaRoundId || scoredRoundIds[scoredRoundIds.length - 1]);
+  const roundPtsByUid = new Map();
+  for (const s of scores) {
+    if (s && String(s.roundId) === rId && s.uid) {
+      roundPtsByUid.set(s.uid, (roundPtsByUid.get(s.uid) || 0) + Number(s.points || 0));
+    }
+  }
+  for (const a of adjustments) {
+    if (a && String(a.roundId) === rId && a.uid) {
+      roundPtsByUid.set(a.uid, (roundPtsByUid.get(a.uid) || 0) + Number(a.delta || 0));
+    }
+  }
+  const roundRows = (selected.members || []).map(member => ({
+    uid: member.uid,
+    displayName: member.displayName || member.uid,
+    points: roundPtsByUid.has(member.uid) ? roundPtsByUid.get(member.uid) : 0,
+    hasEntry: roundPtsByUid.has(member.uid)
+  })).sort((a, b) => (b.points - a.points) || String(a.displayName).localeCompare(String(b.displayName), 'it'));
+  roundRows.forEach((row, idx) => {
+    classificaListBox.append(buildClassificaRowCard({
+      rank: idx + 1,
+      uid: row.uid,
+      name: row.displayName,
+      subText: `Giornata ${rId}${row.hasEntry ? ' · Convalidata' : ' · Nessuna formazione conteggiata'}`,
+      scoreValue: row.points,
+      scoreUnit: 'pt',
+      delta: null
+    }));
+  });
+  if (classificaStatusNote) {
+    classificaStatusNote.textContent = `${selected.name || 'Lega privata'} · Punteggi ufficiali della Giornata ${rId}.`;
+  }
 }
 function auditTime(value) {
   return formatRomeDateTimeLabel(value) || 'data non disponibile';
@@ -2783,13 +4159,15 @@ function syncLineupFormControls() {
       ? `Capitano: ${capPlayer.name} (×2 solo bonus)`
       : 'Capitano: tocca ☆ C su un titolare';
   }
-  const editable = canEditPitchLineup();
+  const saveState = evaluateLineupSaveState();
+  const editable = saveState.canEdit;
   weekCaptain.disabled = !editable || starters.length !== RULES.starters;
   if ($('gameSubmitLineup')) {
-    const valid = validateLineup(starters, state.weekCaptain, state.roster, state.playersById);
-    $('gameSubmitLineup').disabled = !editable || !valid.ok;
+    $('gameSubmitLineup').disabled = !saveState.canSave;
+    $('gameSubmitLineup').title = saveState.canSave ? '' : (saveState.reason || saveState.label);
   }
   updatePitchReadonlyBanner();
+  syncLineupMainStatus();
 }
 function toggleStarterId(playerId) {
   if (!canEditPitchLineup()) return;
@@ -3025,7 +4403,32 @@ function buildPitchSlotElement(slotRole, label, playerId, movSlotIndex = null) {
   }
   return slot;
 }
+function resolveWeeklyPitchSurface(nowMs = Date.now()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Rome',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date(nowMs));
+    const year = Number(parts.find(p => p.type === 'year')?.value || 2026);
+    const month = Number(parts.find(p => p.type === 'month')?.value || 1);
+    const day = Number(parts.find(p => p.type === 'day')?.value || 1);
+    const dayUtcMs = Date.UTC(year, month - 1, day);
+    const refMondayMs = Date.UTC(2026, 0, 5);
+    const weekIndex = Math.floor((dayUtcMs - refMondayMs) / 604800000);
+    return Math.abs(weekIndex) % 2 === 1 ? 'parquet' : 'navy';
+  } catch {
+    const weekIndex = Math.floor(nowMs / 604800000);
+    return Math.abs(weekIndex) % 2 === 1 ? 'parquet' : 'navy';
+  }
+}
 function renderPitchLineup() {
+  if (futsalPitch) {
+    const surface = resolveWeeklyPitchSurface();
+    futsalPitch.classList.toggle('is-parquet', surface === 'parquet');
+    futsalPitch.dataset.pitchSurface = surface;
+  }
   const uniqueRoster = [...new Set(state.roster.map(String))].filter(id => state.playersById.has(id));
   const rosterSet = new Set(uniqueRoster);
   const uniqueStarters = [...new Set(state.weekStarters.map(String))].filter(id => rosterSet.has(id));
@@ -3104,15 +4507,20 @@ function renderPitchLineup() {
 async function loadLeagueLineup(leagueId) {
   const roundId = currentRoundId();
   if (!roundId) {
+    const nextTarget = resolveCountdownTarget();
     state.selectedLeagueLineupSaved = null;
-    $('gameRoundStatus').textContent = 'Nessuna giornata futsal aperta (campo consultabile in sola lettura).';
+    $('gameRoundStatus').textContent = nextTarget
+      ? nextTarget.sub
+      : 'Prossimo incontro in aggiornamento dal calendario ufficiale Serie A.';
     state.weekStarters = state.lineup.starterIds.filter(pid => state.roster.includes(pid));
     state.weekCaptain = state.lineup.captainId;
     state.selectedBenchId = null;
     if (lineupForm) lineupForm.hidden = false;
-    lineupFeedback.textContent = state.rosterComplete
-      ? 'Nessuna giornata aperta: campo consultabile in sola lettura.'
-      : 'Completa e salva prima la rosa da 10 giocatori.';
+    lineupFeedback.textContent = !state.rosterComplete
+      ? 'Completa e salva prima la rosa da 10 giocatori.'
+      : nextTarget
+        ? `${nextTarget.label} · ${nextTarget.sub}.`
+        : 'Prossimo incontro in aggiornamento dal calendario ufficiale Serie A.';
     renderPitchLineup();
     renderParticipantDashboard();
     return;
@@ -3435,8 +4843,7 @@ async function loadAllAdminMatchesForStandings() {
   }
   renderOfficialStandings();
 }
-function renderOfficialStandings() {
-  if (!officialStandingsContainer) return;
+function resolveOfficialStandingsRows() {
   const teams = catalogTeamsForLookup();
   const allMerged = [];
   let hasAdminFinalOverride = false;
@@ -3447,48 +4854,15 @@ function renderOfficialStandings() {
       if (m.isAdminOverride && m.status === 'final') hasAdminFinalOverride = true;
     }
   }
-
-  let rows = [];
-  if (hasAdminFinalOverride) {
-    rows = computeOfficialStandingsFromMatches(allMerged, teams);
-  } else if (state.serieAOverview?.standings?.length) {
-    rows = state.serieAOverview.standings;
-  } else if (serieASnapshot?.standings?.length) {
-    rows = serieASnapshot.standings;
-  } else {
-    rows = computeOfficialStandingsFromMatches(allMerged, teams);
+  if (hasAdminFinalOverride) return computeOfficialStandingsFromMatches(allMerged, teams);
+  if (state.serieAOverview?.standings?.length) return state.serieAOverview.standings;
+  if (serieASnapshot?.standings?.length) return serieASnapshot.standings;
+  return computeOfficialStandingsFromMatches(allMerged, teams);
+}
+function buildOfficialStandingsElement(rows) {
+  if (!Array.isArray(rows) || !rows.length) {
+    return el('p', 'game-small-inline', 'Classifica ufficiale non disponibile.');
   }
-
-  if (officialStandingsSourceBadge) {
-    const st = state.serieAOverview?.sourceStatus || 'snapshot-fallback';
-    officialStandingsSourceBadge.textContent = formatSourceStatusLabel(st, hasAdminFinalOverride);
-    officialStandingsSourceBadge.className = `serie-a-source-badge${hasAdminFinalOverride ? ' is-admin' : st === 'snapshot-fallback' || st === 'stale-cache' ? ' is-fallback' : ''}`;
-  }
-  if (officialStandingsTimestamp) {
-    const st = state.serieAOverview?.sourceStatus || 'snapshot-fallback';
-    const rawTs = state.serieAOverview?.fetchedAt || serieASnapshot?.fetchedAt || null;
-    const ts = rawTs ? formatIsoTimestamp(rawTs) : '';
-    if (hasAdminFinalOverride) {
-      officialStandingsTimestamp.textContent = ts
-        ? `Convalida ADMIN · fonte Divisione C5 (${ts})`
-        : 'Convalida ADMIN · fonte Divisione C5';
-    } else if (st === 'snapshot-fallback') {
-      officialStandingsTimestamp.textContent = ts
-        ? `Snapshot locale del ${ts}`
-        : 'Snapshot locale · data non disponibile';
-    } else {
-      officialStandingsTimestamp.textContent = ts
-        ? `Aggiornata il ${ts}`
-        : 'Data aggiornamento non disponibile';
-    }
-  }
-
-  officialStandingsContainer.replaceChildren();
-  if (!rows.length) {
-    officialStandingsContainer.append(el('p', 'game-small-inline', 'Classifica ufficiale non disponibile.'));
-    return;
-  }
-
   const table = el('table', 'official-table');
   const thead = document.createElement('thead');
   const headRow = document.createElement('tr');
@@ -3539,7 +4913,49 @@ function renderOfficialStandings() {
     tbody.append(tr);
   }
   table.append(thead, tbody);
-  officialStandingsContainer.append(table);
+  return table;
+}
+function renderOfficialStandings() {
+  let hasAdminFinalOverride = false;
+  for (let r = 1; r <= SERIE_A_TOTAL_ROUNDS; r++) {
+    for (const m of getMergedRoundMatches(r)) {
+      if (m.isAdminOverride && m.status === 'final') {
+        hasAdminFinalOverride = true;
+        break;
+      }
+    }
+    if (hasAdminFinalOverride) break;
+  }
+  const rows = resolveOfficialStandingsRows();
+
+  if (officialStandingsSourceBadge) {
+    const st = state.serieAOverview?.sourceStatus || 'snapshot-fallback';
+    officialStandingsSourceBadge.textContent = formatSourceStatusLabel(st, hasAdminFinalOverride);
+    officialStandingsSourceBadge.className = `serie-a-source-badge${hasAdminFinalOverride ? ' is-admin' : st === 'snapshot-fallback' || st === 'stale-cache' ? ' is-fallback' : ''}`;
+  }
+  if (officialStandingsTimestamp) {
+    const st = state.serieAOverview?.sourceStatus || 'snapshot-fallback';
+    const rawTs = state.serieAOverview?.fetchedAt || serieASnapshot?.fetchedAt || null;
+    const ts = rawTs ? formatIsoTimestamp(rawTs) : '';
+    if (hasAdminFinalOverride) {
+      officialStandingsTimestamp.textContent = ts
+        ? `Convalida ADMIN · fonte Divisione C5 (${ts})`
+        : 'Convalida ADMIN · fonte Divisione C5';
+    } else if (st === 'snapshot-fallback') {
+      officialStandingsTimestamp.textContent = ts
+        ? `Snapshot locale del ${ts}`
+        : 'Snapshot locale · data non disponibile';
+    } else {
+      officialStandingsTimestamp.textContent = ts
+        ? `Aggiornata il ${ts}`
+        : 'Data aggiornamento non disponibile';
+    }
+  }
+
+  if (officialStandingsContainer) {
+    officialStandingsContainer.replaceChildren(buildOfficialStandingsElement(rows));
+  }
+  renderClassificaHub();
 }
 function fillMatchSelectOptions() {
   if (eventMatchSelect) {
@@ -3963,7 +5379,7 @@ async function openMatchDetailModal(matchId) {
 }
 async function saveMatch(event) {
   event.preventDefault();
-  if (!state.isAdmin) throw new Error('Solo l’ADMIN globale verificato può inserire o convalidare partite.');
+  if (!state.isAdmin) throw new Error('Solo il Super Admin della piattaforma può inserire o convalidare partite ufficiali.');
   const roundId = String(matchRoundInput?.value || '').trim();
   if (!/^[1-9]\d?$/.test(roundId)) throw new Error('Indica una giornata valida (1–40).');
   const editingId = String(matchEditSelect?.value || '').trim();
@@ -4121,7 +5537,7 @@ function updateCorrectionCaptainOptions() {
 }
 async function recordLineupCorrection(event) {
   event.preventDefault();
-  if (!state.isAdmin) throw new Error('Accesso amministratore non verificato.');
+  if (!state.isAdmin) throw new Error('Operazione riservata al Super Admin della piattaforma.');
   const leagueId = $('lineupCorrectionLeague').value;
   const uid = $('lineupCorrectionUid').value;
   const roundId = String($('lineupCorrectionRound').value || '').trim();
@@ -4137,7 +5553,7 @@ async function recordLineupCorrection(event) {
   if (!round.exists() || round.data().status !== 'closed') throw new Error('La rettifica è consentita solo per una giornata già chiusa.');
   await addDoc(collection(state.db, 'fantasyLeagues', leagueId, 'lineupCorrections'), {
     uid, roundId, starterIds: validation.starters, captainId: validation.captainId,
-    reason, sourceUrl, createdBy: state.email, createdAt: serverTimestamp()
+    reason, sourceUrl, createdBy: state.email || state.uid, createdAt: serverTimestamp()
   });
   $('lineupCorrectionFeedback').textContent = 'Rettifica formazione registrata in modo append-only; la formazione e i punteggi originali restano invariati.';
   flash('Rettifica storica registrata.');
@@ -4145,7 +5561,7 @@ async function recordLineupCorrection(event) {
 }
 async function recordScoreAdjustment(event) {
   event.preventDefault();
-  if (!state.isAdmin) throw new Error('Accesso amministratore non verificato.');
+  if (!state.isAdmin) throw new Error('Operazione riservata al Super Admin della piattaforma.');
   const leagueId = $('scoreAdjustmentLeague').value;
   const uid = $('scoreAdjustmentUid').value;
   const roundId = String($('scoreAdjustmentRound').value || '').trim();
@@ -4159,7 +5575,7 @@ async function recordScoreAdjustment(event) {
   const score = await getDoc(doc(state.db, 'fantasyLeagues', leagueId, 'scores', `${roundId}_${uid}`));
   if (!round.exists() || round.data().status !== 'closed' || !score.exists()) throw new Error('Serve una giornata chiusa e un punteggio originale già esistente.');
   await addDoc(collection(state.db, 'fantasyLeagues', leagueId, 'scoreAdjustments'), {
-    uid, roundId, delta, reason, sourceUrl, createdBy: state.email, createdAt: serverTimestamp()
+    uid, roundId, delta, reason, sourceUrl, createdBy: state.email || state.uid, createdAt: serverTimestamp()
   });
   flash('Rettifica punti registrata separatamente dal punteggio originale.');
   if (state.selectedLeague?.id === leagueId) await openLeague(leagueId);
@@ -4175,10 +5591,13 @@ async function refresh() {
     await loadLeagues();
     await loadAdminEvents();
     await resolvePendingInvite();
-    if (state.isAdmin) await loadAdminCorrectionOptions();
-    adminPanel.hidden = !state.isAdmin;
-    verifyEmailButton.hidden = state.isAdmin || state.email.toLowerCase() !== ADMIN_EMAIL;
-    setStatus(`Accesso effettuato come ${state.displayName || state.email || state.uid}${state.isAdmin ? ' · amministratore verificato (solo giornate, partite, eventi e punteggi)' : ''}.`);
+    await loadServerAccess();
+    if (state.isAdmin) {
+      await loadAdminCorrectionOptions();
+      void loadAdminOverview();
+    }
+    syncAdminAccessVisibility();
+    setStatus(`Accesso effettuato come ${state.displayName || state.email || state.uid}${state.isSuperAdmin ? ' · Super Admin piattaforma' : ''}.`);
   } catch (error) {
     setStatus(`Caricamento non riuscito: ${error?.message || 'verifica Firebase e riprova.'}`, true);
   } finally {
@@ -4186,6 +5605,8 @@ async function refresh() {
     renderRoster();
     updateRoundForms();
     renderParticipantDashboard();
+    syncAdminAccessVisibility();
+    window.dispatchEvent(new CustomEvent('futsal-boot-ready'));
   }
 }
 async function saveOfficialRoster() {
@@ -4392,25 +5813,33 @@ async function joinLeague(event) {
 async function renameLeague(event) {
   event.preventDefault();
   const league = state.selectedLeague;
-  if (!league || myLeagueRole(league) !== 'owner') throw new Error('Solo l’owner della lega può modificarne il nome.');
+  const isOwner = league && myLeagueRole(league) === 'owner';
+  if (!league || (!isOwner && !state.isSuperAdmin)) throw new Error('Solo il proprietario della lega o il Super Admin può modificarne il nome.');
   if (isLeagueArchived(league)) throw new Error('La lega è archiviata in sola lettura: ripristinala prima di modificarne il nome.');
   const nextName = String(renameLeagueInput?.value || '').trim();
   if (!nextName || nextName.length > 40) throw new Error('Il nome della lega deve contenere da 1 a 40 caratteri.');
   if (nextName === league.name) return flash('Il nome della lega è già questo.');
-  const reason = currentOwnerReason('Aggiornamento nome lega da parte dell’owner');
-  const batch = writeBatch(state.db);
-  batch.update(doc(state.db, 'fantasyLeagues', league.id), {name: nextName, updatedAt: serverTimestamp()});
-  if (league.inviteCode) {
-    batch.update(doc(state.db, 'fantasyInvites', league.inviteCode), {leagueName: nextName});
+  const reason = currentOwnerReason('Aggiornamento nome lega');
+  if (isOwner) {
+    const batch = writeBatch(state.db);
+    batch.update(doc(state.db, 'fantasyLeagues', league.id), {name: nextName, updatedAt: serverTimestamp()});
+    if (league.inviteCode) {
+      batch.update(doc(state.db, 'fantasyInvites', league.inviteCode), {leagueName: nextName});
+    }
+    batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
+      'rename_league',
+      null,
+      reason,
+      league.name,
+      nextName
+    ));
+    await batch.commit();
+  } else {
+    await adminApiFetch(`/api/leagues/${encodeURIComponent(league.id)}/settings`, {
+      method: 'PATCH',
+      body: {name: nextName, reason}
+    });
   }
-  batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
-    'rename_league',
-    null,
-    reason,
-    league.name,
-    nextName
-  ));
-  await batch.commit();
   if (leagueActionReason) leagueActionReason.value = '';
   await loadLeagues();
   flash(`Nome lega aggiornato: ${nextName}`);
@@ -4484,9 +5913,10 @@ async function confirmArchiveAction(targetArchived) {
 }
 async function setLeagueMemberRole(targetUid, nextRole) {
   const league = state.selectedLeague;
-  if (!league || myLeagueRole(league) !== 'owner') throw new Error('Solo l’owner può gestire i co-amministratori.');
+  const isOwner = league && myLeagueRole(league) === 'owner';
+  if (!league || (!isOwner && !state.isSuperAdmin)) throw new Error('Solo il proprietario della lega o il Super Admin può nominare o revocare gli Admin di lega.');
   if (isLeagueArchived(league)) throw new Error('La lega è archiviata in sola lettura: ripristinala prima di modificare i ruoli.');
-  if (!targetUid || targetUid === state.uid || targetUid === league.ownerUid) throw new Error('Non puoi modificare il ruolo dell’owner.');
+  if (!targetUid || targetUid === state.uid || targetUid === league.ownerUid) throw new Error('Non puoi modificare il ruolo del proprietario.');
   if (nextRole !== 'admin' && nextRole !== 'member') throw new Error('Ruolo non valido.');
   const member = league.members?.find(person => person.uid === targetUid);
   if (!member) throw new Error('Partecipante non trovato in questa lega.');
@@ -4494,45 +5924,60 @@ async function setLeagueMemberRole(targetUid, nextRole) {
   if (prevRole === nextRole) return;
   const action = nextRole === 'admin' ? 'promote_admin' : 'demote_admin';
   const reason = currentOwnerReason(nextRole === 'admin'
-    ? 'Nomina a co-amministratore di questa lega'
-    : 'Revoca ruolo co-amministratore di questa lega');
-  const batch = writeBatch(state.db);
-  batch.update(doc(state.db, 'fantasyLeagues', league.id, 'members', targetUid), {
-    role: nextRole,
-    updatedAt: serverTimestamp()
-  });
-  batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
-    action,
-    targetUid,
-    reason,
-    roleLabelText(prevRole),
-    roleLabelText(nextRole)
-  ));
-  await batch.commit();
+    ? 'Nomina ad Admin di questa lega'
+    : 'Revoca ruolo Admin di questa lega');
+  if (isOwner) {
+    const batch = writeBatch(state.db);
+    batch.update(doc(state.db, 'fantasyLeagues', league.id, 'members', targetUid), {
+      role: nextRole,
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
+      action,
+      targetUid,
+      reason,
+      roleLabelText(prevRole),
+      roleLabelText(nextRole)
+    ));
+    await batch.commit();
+  } else {
+    await adminApiFetch(`/api/leagues/${encodeURIComponent(league.id)}/members/${encodeURIComponent(targetUid)}/role`, {
+      method: 'POST',
+      body: {role: nextRole, reason}
+    });
+  }
   if (leagueActionReason) leagueActionReason.value = '';
   await openLeague(league.id);
-  flash(nextRole === 'admin' ? `${member.displayName || targetUid} promosso a co-admin.` : `${member.displayName || targetUid} riportato a partecipante.`);
+  flash(nextRole === 'admin' ? `${member.displayName || targetUid} nominato Admin di lega.` : `${member.displayName || targetUid} riportato a partecipante.`);
 }
 async function removeLeagueMember(targetUid) {
   const league = state.selectedLeague;
-  if (!league || myLeagueRole(league) !== 'owner') throw new Error('Solo l’owner può rimuovere partecipanti.');
+  const isOwner = league && myLeagueRole(league) === 'owner';
+  if (!league || (!isOwner && !state.isSuperAdmin)) throw new Error('Solo il proprietario della lega o il Super Admin può rimuovere partecipanti.');
   if (isLeagueArchived(league)) throw new Error('La lega è archiviata in sola lettura: ripristinala prima di rimuovere partecipanti.');
-  if (!targetUid || targetUid === state.uid || targetUid === league.ownerUid) throw new Error('L’owner non può rimuovere se stesso.');
+  if (!targetUid || targetUid === state.uid || targetUid === league.ownerUid) throw new Error('Il proprietario non può rimuovere se stesso.');
   const member = league.members?.find(person => person.uid === targetUid);
   if (!member) throw new Error('Partecipante non trovato in questa lega.');
   const prevRole = memberRole(member, league);
-  const reason = currentOwnerReason('Rimozione partecipante dalla lega da parte dell’owner');
-  const batch = writeBatch(state.db);
-  batch.delete(doc(state.db, 'fantasyLeagues', league.id, 'members', targetUid));
-  batch.delete(doc(state.db, 'fantasyUserLeagues', targetUid, 'leagues', league.id));
-  batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
-    'remove_member',
-    targetUid,
-    reason,
-    `${member.displayName || targetUid} (${roleLabelText(prevRole)})`,
-    'Rimosso'
-  ));
-  await batch.commit();
+  const reason = currentOwnerReason('Rimozione partecipante dalla lega');
+  if (isOwner) {
+    const batch = writeBatch(state.db);
+    batch.delete(doc(state.db, 'fantasyLeagues', league.id, 'members', targetUid));
+    batch.delete(doc(state.db, 'fantasyUserLeagues', targetUid, 'leagues', league.id));
+    batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
+      'remove_member',
+      targetUid,
+      reason,
+      `${member.displayName || targetUid} (${roleLabelText(prevRole)})`,
+      'Rimosso'
+    ));
+    await batch.commit();
+  } else {
+    await adminApiFetch(`/api/leagues/${encodeURIComponent(league.id)}/members/${encodeURIComponent(targetUid)}`, {
+      method: 'DELETE',
+      body: {reason}
+    });
+  }
   state.confirmRemoveMemberUid = null;
   if (leagueActionReason) leagueActionReason.value = '';
   await openLeague(league.id);
@@ -4603,7 +6048,15 @@ async function saveWeekLineup(event) {
       return;
     }
     if (isLeagueArchived(state.selectedLeague)) throw new Error('La lega selezionata è archiviata in sola lettura.');
-    if (!marketOpen()) throw new Error('La formazione può essere inviata solo prima del primo calcio d’inizio.');
+    if (!currentRoundId()) {
+      throw new Error('Nessuna giornata fantasy aperta su Firebase: la prossima giornata verrà aperta automaticamente dal sistema.');
+    }
+    if (!marketOpen()) {
+      const reason = state.activeRound?.status !== 'open'
+        ? `La giornata ${currentRoundId()} è chiusa: in attesa dell’apertura automatica della prossima giornata.`
+        : `Il termine della giornata ${currentRoundId()} è già scaduto (${formatRomeDateTimeLabel(roundKickoff())}).`;
+      throw new Error(reason);
+    }
     const roundId = currentRoundId();
     const id = `${roundId}_${state.uid}`;
     const lineupRef = doc(state.db, 'fantasyLeagues', state.selectedLeague.id, 'lineups', id);
@@ -4652,10 +6105,7 @@ async function saveWeekLineup(event) {
     updatePitchReadonlyBanner();
     throw err;
   } finally {
-    if (submitBtn) {
-      const validNow = validateLineup(state.weekStarters, weekCaptain.value || state.weekCaptain, state.roster, state.playersById);
-      submitBtn.disabled = !canEditPitchLineup() || !validNow.ok;
-    }
+    syncLineupMainStatus();
   }
 }
 async function makeTrade() {
@@ -4753,7 +6203,7 @@ function renderAdminOfficialRoundCard() {
   }
 }
 async function prefillOfficialRound() {
-  if (!state.isAdmin) throw new Error('Accesso amministratore non verificato.');
+  if (!state.isAdmin) throw new Error('Operazione riservata al Super Admin della piattaforma.');
   const info = resolveOfficialTargetRoundSummary();
   const roundData = await loadSerieARound(info.roundNumber, {forceRefresh: true});
   const matches = roundData?.matches?.length ? roundData.matches : getMergedRoundMatches(info.roundNumber);
@@ -4847,7 +6297,7 @@ async function confirmSyncActiveRoundKickoff() {
 }
 async function openRound(event) {
   event.preventDefault();
-  if (!state.isAdmin) throw new Error('Accesso amministratore non verificato.');
+  if (!state.isAdmin) throw new Error('Operazione riservata al Super Admin della piattaforma.');
   const form = event.currentTarget;
   const roundId = String(form.elements.round.value).trim();
   const kickoff = romeDateTimeInputToDate(form.elements.kickoff.value);
@@ -4864,11 +6314,11 @@ async function openRound(event) {
       throw new Error('Prima di aprire una nuova giornata, chiudi quella precedente.');
     }
     if (roundSnap.exists()) throw new Error(`La giornata ${roundId} esiste già e non può essere sovrascritta.`);
-    const data = {roundId, kickoffAt, status: 'open', adminEmail: state.email, scoringComplete: false, updatedAt: serverTimestamp()};
+    const data = {roundId, kickoffAt, status: 'open', adminEmail: state.email || state.uid, scoringComplete: false, updatedAt: serverTimestamp()};
     transaction.set(roundRef, {...data, createdAt: serverTimestamp()});
     transaction.set(currentRef, data);
   });
-  state.activeRound = {roundId, kickoffAt, status: 'open', adminEmail: state.email, scoringComplete: false};
+  state.activeRound = {roundId, kickoffAt, status: 'open', adminEmail: state.email || state.uid, scoringComplete: false};
   adminStatus.textContent = `Giornata ${roundId} aperta fino al primo calcio d’inizio: ${formatRomeDateTimeLabel(kickoff)}.`;
   form.reset();
   await loadActiveRound();
@@ -4892,7 +6342,7 @@ async function addOfficialEvent(event) {
   if (!['goal', 'ownGoal', 'yellow', 'red'].includes(type)) throw new Error('Evento non previsto dal regolamento.');
   if (!validateOfficialTabellinoUrl(sourceUrl)) throw new Error('La fonte deve essere un tabellino https://divisionecalcioa5.it/partita/.');
   const eventPayload = {
-    playerId, type, sourceUrl, createdBy: state.email, createdAt: serverTimestamp()
+    playerId, type, sourceUrl, createdBy: state.email || state.uid, createdAt: serverTimestamp()
   };
   if (matchId) eventPayload.matchId = matchId;
   await addDoc(collection(state.db, 'fantasyRounds', currentRoundId(), 'events'), eventPayload);
@@ -4911,8 +6361,8 @@ async function closeRound() {
   const roundRef = doc(state.db, 'fantasyRounds', currentRoundId());
   const currentRef = doc(state.db, 'fantasyRounds', 'current');
   const batch = writeBatch(state.db);
-  batch.update(roundRef, {status: 'closed', closedBy: state.email, closedAt: serverTimestamp()});
-  batch.update(currentRef, {status: 'closed', closedBy: state.email, closedAt: serverTimestamp()});
+  batch.update(roundRef, {status: 'closed', closedBy: state.email || state.uid, closedAt: serverTimestamp()});
+  batch.update(currentRef, {status: 'closed', closedBy: state.email || state.uid, closedAt: serverTimestamp()});
   await batch.commit();
   state.activeRound.status = 'closed';
   adminStatus.textContent = `Giornata ${currentRoundId()} convalidata e chiusa.`;
@@ -4921,7 +6371,7 @@ async function closeRound() {
   if (state.selectedLeague) await openLeague(state.selectedLeague.id);
 }
 async function calculateAllScores() {
-  if (!state.isAdmin) throw new Error('Accesso amministratore non verificato.');
+  if (!state.isAdmin) throw new Error('Operazione riservata al Super Admin della piattaforma.');
   const roundId = String($('scoreRoundId').value || currentRoundId() || '').trim();
   if (!/^[1-9]\d?$/.test(roundId)) throw new Error('Indica il numero della giornata da conteggiare.');
   const selectedRound = await getDoc(doc(state.db, 'fantasyRounds', roundId));
@@ -4978,7 +6428,7 @@ async function calculateAllScores() {
       const byPlayer = Object.fromEntries(scored.byPlayer);
       batch.set(scoreRef, {
         uid: member.id, roundId, points: scored.points, byPlayer, eventCount: events.length,
-        calculatedBy: state.email, updatedAt: serverTimestamp()
+        calculatedBy: state.email || state.uid, updatedAt: serverTimestamp()
       });
       written++;
       inBatch++;
@@ -5010,7 +6460,7 @@ async function calculateAllScores() {
   if (state.selectedLeague) await openLeague(state.selectedLeague.id);
 }
 async function previewRoundScores() {
-  if (!state.isAdmin) throw new Error('Accesso amministratore non verificato.');
+  if (!state.isAdmin) throw new Error('Operazione riservata al Super Admin della piattaforma.');
   const roundId = String($('scoreRoundId')?.value || currentRoundId() || '').trim();
   if (!/^[1-9]\d?$/.test(roundId)) throw new Error('Indica il numero della giornata da controllare in anteprima.');
   const selectedRound = await getDoc(doc(state.db, 'fantasyRounds', roundId));
@@ -5111,9 +6561,7 @@ async function previewRoundScores() {
     }
   }
 }
-function sendVerification() {
-  window.dispatchEvent(new CustomEvent('futsal-request-email-verification'));
-}
+// Nessun flusso di verifica email richiesto per i privilegi amministrativi.
 function runAction(promise) {
   promise.catch(error => {
     const message = error?.message || 'Operazione non riuscita. Verifica la connessione e riprova.';
@@ -5310,6 +6758,7 @@ if (matchesRoundSelect) {
   matchesRoundSelect.addEventListener('change', () => {
     state.selectedMatchesRound = matchesRoundSelect.value;
     populateMatchesRoundSelect();
+    triggerSwapAnim(matchesGrid);
     runAction(loadMatchesForRound(state.selectedMatchesRound));
   });
 }
@@ -5320,6 +6769,7 @@ if (matchesPrevRoundBtn) {
     if (current > min) {
       state.selectedMatchesRound = String(current - 1);
       populateMatchesRoundSelect();
+      triggerSwapAnim(matchesGrid);
       runAction(loadMatchesForRound(state.selectedMatchesRound));
     }
   });
@@ -5331,6 +6781,7 @@ if (matchesNextRoundBtn) {
     if (current < max) {
       state.selectedMatchesRound = String(current + 1);
       populateMatchesRoundSelect();
+      triggerSwapAnim(matchesGrid);
       runAction(loadMatchesForRound(state.selectedMatchesRound));
     }
   });
@@ -5340,6 +6791,7 @@ if (matchesPhaseFilter) {
     state.matchesPhaseFilter = matchesPhaseFilter.value || 'all';
     const prev = state.selectedMatchesRound;
     populateMatchesRoundSelect();
+    triggerSwapAnim(matchesGrid);
     if (state.selectedMatchesRound !== prev) {
       runAction(loadMatchesForRound(state.selectedMatchesRound));
     }
@@ -5349,6 +6801,7 @@ if (matchesStatusFilter) {
   matchesStatusFilter.addEventListener('change', () => {
     state.matchesStatusFilter = matchesStatusFilter.value || 'all';
     renderMatchesSection();
+    triggerSwapAnim(matchesGrid);
   });
 }
 if (matchesRefreshBtn) {
@@ -5521,11 +6974,81 @@ if (leagueMembersList) {
   });
 }
 
+function stepLeagueCalendarRound(delta) {
+  const rounds = state.selectedLeagueSchedule?.rounds || [];
+  const phaseFilter = leagueCalPhaseFilter?.value || 'all';
+  const phaseRounds = rounds.filter(r => phaseFilter === 'all' || r.leg === phaseFilter);
+  if (!phaseRounds.length || !state.selectedLeague) return;
+  const leagueKey = String(state.selectedLeague.id || '');
+  const current = leagueCalRoundFilter?.value || 'all';
+  let nextIdx = 0;
+  if (current === 'all') {
+    nextIdx = delta > 0 ? 0 : phaseRounds.length - 1;
+  } else {
+    const curIdx = phaseRounds.findIndex(r => String(r.roundId) === String(current));
+    if (curIdx === -1) nextIdx = 0;
+    else nextIdx = Math.min(phaseRounds.length - 1, Math.max(0, curIdx + delta));
+  }
+  const nextId = String(phaseRounds[nextIdx].roundId);
+  if (leagueKey) state.leagueCalSelectedRoundByLeague.set(leagueKey, nextId);
+  if (leagueCalRoundFilter) leagueCalRoundFilter.value = nextId;
+  renderLeagueH2HCalendar(state.selectedLeagueSchedule);
+  triggerSwapAnim(leagueCalGrid);
+}
+if (leagueCalPrevRoundBtn) {
+  leagueCalPrevRoundBtn.addEventListener('click', () => stepLeagueCalendarRound(-1));
+}
+if (leagueCalNextRoundBtn) {
+  leagueCalNextRoundBtn.addEventListener('click', () => stepLeagueCalendarRound(1));
+}
 if (leagueCalPhaseFilter) {
-  leagueCalPhaseFilter.addEventListener('change', () => renderLeagueH2HCalendar(state.selectedLeagueSchedule));
+  leagueCalPhaseFilter.addEventListener('change', () => {
+    const rounds = state.selectedLeagueSchedule?.rounds || [];
+    const phaseFilter = leagueCalPhaseFilter.value || 'all';
+    const phaseRounds = rounds.filter(r => phaseFilter === 'all' || r.leg === phaseFilter);
+    const leagueKey = String(state.selectedLeague?.id || '');
+    if (leagueKey && phaseRounds.length) {
+      const current = state.leagueCalSelectedRoundByLeague.get(leagueKey);
+      if (current !== 'all' && !phaseRounds.some(r => String(r.roundId) === String(current))) {
+        const defaultRound = phaseRounds.find(r => r.status !== 'scored') || phaseRounds[0];
+        state.leagueCalSelectedRoundByLeague.set(leagueKey, String(defaultRound.roundId));
+      }
+    }
+    renderLeagueH2HCalendar(state.selectedLeagueSchedule);
+    triggerSwapAnim(leagueCalGrid);
+  });
 }
 if (leagueCalRoundFilter) {
-  leagueCalRoundFilter.addEventListener('change', () => renderLeagueH2HCalendar(state.selectedLeagueSchedule));
+  leagueCalRoundFilter.addEventListener('change', () => {
+    const leagueKey = String(state.selectedLeague?.id || '');
+    if (leagueKey) state.leagueCalSelectedRoundByLeague.set(leagueKey, leagueCalRoundFilter.value || 'all');
+    renderLeagueH2HCalendar(state.selectedLeagueSchedule);
+    triggerSwapAnim(leagueCalGrid);
+  });
+}
+if (classificaLeagueSelect) {
+  classificaLeagueSelect.addEventListener('change', () => {
+    const nextId = classificaLeagueSelect.value;
+    if (nextId && nextId !== state.selectedLeague?.id) {
+      setSavedLeagueId(nextId);
+      runAction(openLeague(nextId));
+    }
+  });
+}
+if (classificaModeTabs) {
+  classificaModeTabs.addEventListener('click', event => {
+    const btn = targetElement(event)?.closest('[data-classifica-mode]');
+    if (!btn) return;
+    state.classificaMode = btn.dataset.classificaMode || 'generale';
+    renderClassificaHub();
+  });
+}
+if (classificaRoundSelect) {
+  classificaRoundSelect.addEventListener('change', () => {
+    state.classificaRoundId = classificaRoundSelect.value || '';
+    renderClassificaHub();
+    triggerSwapAnim(classificaListBox);
+  });
 }
 
 lineupForm.addEventListener('submit', event => runAction(saveWeekLineup(event)));
@@ -5714,12 +7237,89 @@ if (leagueCompOpenStandingsBtn) {
     leagueTabsBar?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
   });
 }
+if (refreshLeagueParticipantsBtn) {
+  refreshLeagueParticipantsBtn.addEventListener('click', () => {
+    if (!state.selectedLeague?.id) return;
+    runAction(openLeague(state.selectedLeague.id).then(() => flash('Elenco partecipanti aggiornato.')));
+  });
+}
+if (openCustomCalendarBtn) {
+  openCustomCalendarBtn.addEventListener('click', openCustomCalendarModal);
+}
+if (leagueTabCreateCalBtn) {
+  leagueTabCreateCalBtn.addEventListener('click', openCustomCalendarModal);
+}
+if (resetCustomCalendarBtn) {
+  resetCustomCalendarBtn.addEventListener('click', resetCustomCalendarToAuto);
+}
+if (customCalCloseBtn) customCalCloseBtn.addEventListener('click', closeCustomCalendarModal);
+if (customCalCancelBtn) customCalCancelBtn.addEventListener('click', closeCustomCalendarModal);
+if (customCalendarModal) {
+  customCalendarModal.addEventListener('click', event => {
+    if (event.target === customCalendarModal) closeCustomCalendarModal();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !customCalendarModal.hidden) closeCustomCalendarModal();
+  });
+}
+if (customCalSearchInput) {
+  customCalSearchInput.addEventListener('input', () => {
+    state.customCalSearchTerm = customCalSearchInput.value || '';
+    renderCustomCalendarModalBody();
+  });
+}
+if (customCalSelectAllBtn) {
+  customCalSelectAllBtn.addEventListener('click', () => {
+    const members = state.selectedLeague?.members || [];
+    state.customCalSelectedUids = new Set(members.map(m => String(m.uid)));
+    setCustomCalError('');
+    renderCustomCalendarModalBody();
+  });
+}
+if (customCalClearBtn) {
+  customCalClearBtn.addEventListener('click', () => {
+    state.customCalSelectedUids = new Set();
+    setCustomCalError('');
+    renderCustomCalendarModalBody();
+  });
+}
+if (customCalMemberList) {
+  customCalMemberList.addEventListener('change', event => {
+    const cb = targetElement(event)?.closest('[data-custom-cal-member]');
+    if (!cb) return;
+    const uid = String(cb.dataset.customCalMember || '');
+    if (!uid) return;
+    if (cb.checked) state.customCalSelectedUids.add(uid);
+    else state.customCalSelectedUids.delete(uid);
+    setCustomCalError('');
+    renderCustomCalendarModalBody();
+  });
+}
+if (customCalSelectedBadges) {
+  customCalSelectedBadges.addEventListener('click', event => {
+    const btn = targetElement(event)?.closest('[data-remove-custom-cal-badge]');
+    if (!btn) return;
+    state.customCalSelectedUids.delete(String(btn.dataset.removeCustomCalBadge || ''));
+    setCustomCalError('');
+    renderCustomCalendarModalBody();
+  });
+}
+if (customCalStartRoundSelect) {
+  customCalStartRoundSelect.addEventListener('change', () => {
+    state.customCalStartRound = Number(customCalStartRoundSelect.value || 1);
+    renderCustomCalendarModalBody();
+  });
+}
+if (customCalConfirmBtn) {
+  customCalConfirmBtn.addEventListener('click', confirmCreateCustomCalendar);
+}
 if (previewScoresBtn) {
   previewScoresBtn.addEventListener('click', () => runAction(previewRoundScores()));
 }
 window.addEventListener('futsal-view-change', event => {
   const view = event?.detail?.view;
   if (view) state.activeAppView = view;
+  if (view === 'classifica') renderClassificaHub();
   renderJourneyBreadcrumb();
 });
 window.addEventListener('futsal-focus-intent', event => {
@@ -5751,7 +7351,6 @@ $('lineupCorrectionUid').addEventListener('change', () => runAction(loadCorrecti
 $('lineupCorrectionRound').addEventListener('change', () => runAction(loadCorrectionSnapshotOptions()));
 $('lineupCorrectionStarters').addEventListener('change', updateCorrectionCaptainOptions);
 $('scoreAdjustmentLeague').addEventListener('change', () => runAction(loadAdjustmentMembers()));
-verifyEmailButton.addEventListener('click', sendVerification);
 $('gameLoginLink').addEventListener('click', () => $('loginForm').scrollIntoView({behavior: 'smooth', block: 'center'}));
 initInviteFromUrl();
 
@@ -5766,14 +7365,24 @@ window.addEventListener('futsal-auth-state', event => {
   state.db = detail.db || null;
   state.email = detail.email || '';
   state.displayName = detail.displayName || '';
-  state.emailVerified = detail.emailVerified === true;
-  state.isAdmin = state.email.toLowerCase() === ADMIN_EMAIL && state.emailVerified;
-  document.body.dataset.isAdmin = state.isAdmin ? 'true' : 'false';
+  // Nessun fallback basato su email né blocco legato a emailVerified: ruolo autoritativo ricevuto solo da /api/me/access (UID/claim server-side).
+  if (changed) {
+    state.isSuperAdmin = false;
+    state.isAdmin = false;
+    state.serverAdminLeagueIds = new Set();
+    state.serverAccessLoaded = false;
+  } else if (!state.serverAccessLoaded) {
+    state.isSuperAdmin = false;
+    state.isAdmin = false;
+  }
+  document.body.dataset.isAdmin = state.isSuperAdmin ? 'true' : 'false';
   userPanel.hidden = !state.uid;
   gameLoginLink.hidden = Boolean(state.uid);
-  verifyEmailButton.hidden = state.email.toLowerCase() !== ADMIN_EMAIL || state.emailVerified;
-  adminPanel.hidden = !state.isAdmin;
+  syncAdminAccessVisibility();
   if (!state.uid) {
+    detachActiveRoundListener();
+    detachLeagueMembersListener();
+    closeCustomCalendarModal();
     state.teamsState = null;
     state.officialTeamSnapshot = null;
     closeTeamNameForm();
@@ -5810,6 +7419,7 @@ window.addEventListener('futsal-auth-state', event => {
     state.pendingInviteInfo = null;
     leagueDetail.hidden = true;
     if (leagueArchivedBanner) leagueArchivedBanner.hidden = true;
+    renderCustomCalendarActionButtons();
     if (leagueManage) {
       leagueManage.hidden = true;
       leagueManage.open = false;
@@ -5821,12 +7431,19 @@ window.addEventListener('futsal-auth-state', event => {
     renderOfficialStandings();
     renderInvitePreviewBanner();
     state.selectedLeagueLineupSaved = null;
+    state.adminOverview = null;
+    state.classificaRoundId = '';
+    syncLineupMainStatus();
     renderParticipantDashboard();
+    renderClassificaHub();
     setStatus('Accedi per creare la rosa ufficiale Fanta Futsal e partecipare alle leghe private.');
     return;
   }
   setStatus('Caricamento della rosa ufficiale e delle leghe…');
   if (changed) {
+    detachActiveRoundListener();
+    detachLeagueMembersListener();
+    closeCustomCalendarModal();
     state.leaguesLoadSeq += 1;
     state.leaguesLoading = true;
     state.leaguesLoaded = false;
@@ -5837,6 +7454,7 @@ window.addEventListener('futsal-auth-state', event => {
     state.selectedLeagueScores = [];
     state.selectedLeagueAdjustments = [];
     state.selectedLeagueSchedule = null;
+    state.classificaRoundId = '';
     state.confirmRotateInvite = false;
     state.confirmRemoveMemberUid = null;
     state.confirmArchiveLeague = false;
@@ -5856,11 +7474,517 @@ window.addEventListener('futsal-auth-state', event => {
   runAction(refresh());
 });
 
+const ADMIN_ACTION_LABELS = {
+  auto_open_round: 'Apertura automatica',
+  manual_open_round: 'Apertura manuale',
+  manual_close_round: 'Chiusura manuale',
+  manual_reopen_round: 'Riapertura manuale',
+  automation_enabled: 'Automazione attivata',
+  automation_disabled: 'Automazione disattivata',
+  deadline_passed: 'Scadenza raggiunta',
+  idempotent_skip: 'Saltata (già esistente)',
+  skip_postponed: 'Saltata (rinviata)',
+  skip_expired: 'Saltata (scaduta)',
+  automation_error: 'Errore automazione'
+};
+
+function computePrimaryLineupIndicator() {
+  const s = evaluateLineupSaveState();
+  return {tone: s.tone, label: s.label, reason: s.reason, lineupSaved: s.lineupSaved, canSave: s.canSave};
+}
+
+function syncLineupMainStatus() {
+  const mainEl = $('lineupMainStatus');
+  const sentEl = $('lineupSentBadge');
+  const reasonEl = $('lineupSaveReason');
+  const s = evaluateLineupSaveState();
+  if (mainEl) {
+    mainEl.className = `lineup-main-status is-${s.tone}`;
+    mainEl.textContent = s.label;
+  }
+  if (sentEl) {
+    sentEl.hidden = !s.lineupSaved;
+  }
+  if (reasonEl) {
+    reasonEl.textContent = s.reason || '';
+    reasonEl.hidden = !s.reason;
+  }
+  const submitBtn = $('gameSubmitLineup');
+  if (submitBtn) {
+    submitBtn.disabled = !s.canSave;
+    submitBtn.title = s.canSave ? '' : (s.reason || s.label);
+  }
+}
+
+function syncAdminAccessVisibility() {
+  if (adminPanel) adminPanel.hidden = !state.isSuperAdmin;
+  const deniedPanel = $('adminAccessDeniedPanel');
+  const deniedText = $('adminAccessDeniedText');
+  if (deniedPanel) deniedPanel.hidden = Boolean(state.isSuperAdmin);
+  if (deniedText) {
+    if (!state.uid) {
+      deniedText.textContent = 'Accedi per aprire il Centro Controllo Generale (riservato al Super Admin) oppure per amministrare la tua lega.';
+    } else {
+      deniedText.textContent = 'Il Centro Controllo Generale è riservato esclusivamente al Super Admin della piattaforma. Per gestire la tua lega usa il pulsante AMMINISTRA LEGA all’interno della lega.';
+    }
+  }
+}
+
+async function loadServerAccess() {
+  if (!state.uid) return;
+  try {
+    const data = await adminApiFetch('/api/me/access');
+    if (data && typeof data === 'object' && data.uid === state.uid) {
+      state.isSuperAdmin = data.isSuperAdmin === true;
+      state.isAdmin = state.isSuperAdmin;
+      state.serverAdminLeagueIds = new Set(
+        Array.isArray(data.adminLeagueIds) ? data.adminLeagueIds.map(String) : []
+      );
+      state.serverAccessLoaded = true;
+      document.body.dataset.isAdmin = state.isSuperAdmin ? 'true' : 'false';
+      syncAdminAccessVisibility();
+      renderLeagueManage();
+      renderParticipantDashboard();
+    }
+  } catch {
+    // Fail-closed: senza conferma server-side via /api/me/access nessun privilegio globale viene concesso in UI.
+    state.isSuperAdmin = false;
+    state.isAdmin = false;
+    state.serverAdminLeagueIds = new Set();
+    state.serverAccessLoaded = false;
+    document.body.dataset.isAdmin = 'false';
+    syncAdminAccessVisibility();
+    renderLeagueManage();
+  }
+}
+
+function openLeagueAdminPanel() {
+  const league = state.selectedLeague;
+  if (!league || !canUserAdministerLeague(league)) return;
+  if (leagueManage) {
+    leagueManage.hidden = false;
+    leagueManage.open = true;
+    leagueManage.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+}
+
+async function calculateSelectedLeagueScores() {
+  const league = state.selectedLeague;
+  if (!league || !canUserAdministerLeague(league)) {
+    throw new Error('Non hai i permessi di amministratore per questa lega.');
+  }
+  if (isLeagueArchived(league)) {
+    throw new Error('La lega è archiviata in sola lettura: impossibile calcolare i punteggi.');
+  }
+  const roundId = String(leagueCalcRoundId?.value || currentRoundId() || '').trim();
+  if (!/^[1-9][0-9]?$/.test(roundId)) {
+    throw new Error('Indica il numero della giornata chiusa da calcolare (1–26).');
+  }
+  if (leagueCalculateScoresBtn) leagueCalculateScoresBtn.disabled = true;
+  if (leagueScoreCalcFeedback) {
+    leagueScoreCalcFeedback.hidden = false;
+    leagueScoreCalcFeedback.textContent = `Calcolo punteggi per "${league.name}" (G${roundId}) in corso…`;
+  }
+  try {
+    const result = await adminApiFetch(`/api/leagues/${encodeURIComponent(league.id)}/scores/calculate`, {
+      method: 'POST',
+      body: {roundId}
+    });
+    const msg = `Lega "${league.name}" · G${roundId}: ${result.written} nuovi punteggi, ${result.preservedScores} già presenti conservati, ${result.invalidLineups} formazioni non valide (eventi validi: ${result.eventCount}).`;
+    if (leagueScoreCalcFeedback) leagueScoreCalcFeedback.textContent = msg;
+    flash(msg);
+    await openLeague(league.id);
+  } catch (err) {
+    const msg = err?.message || 'Impossibile calcolare i punteggi di questa lega.';
+    if (leagueScoreCalcFeedback) leagueScoreCalcFeedback.textContent = msg;
+    flash(msg, true);
+  } finally {
+    if (leagueCalculateScoresBtn) leagueCalculateScoresBtn.disabled = false;
+  }
+}
+
+function setAdminCcFeedback(message, isError = false) {
+  const box = $('admCcFeedback');
+  if (!box) return;
+  if (!message) {
+    box.hidden = true;
+    box.textContent = '';
+    box.classList.remove('is-err');
+    return;
+  }
+  box.hidden = false;
+  box.classList.toggle('is-err', Boolean(isError));
+  box.textContent = message;
+}
+
+async function fetchPublicAutomationStatus() {
+  try {
+    const res = await fetch('/api/automation/status', {headers: {Accept: 'application/json'}});
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      state.automationStatus = data;
+      syncLineupMainStatus();
+      updateDashboardCountdown();
+    }
+  } catch {
+    // Modalità statica o server momentaneamente non raggiungibile: fallback silenzioso al calendario locale
+  }
+}
+
+async function adminApiFetch(path, {method = 'GET', body = null} = {}) {
+  const getToken = typeof window.__ficupGetIdToken === 'function' ? window.__ficupGetIdToken : null;
+  const idToken = getToken ? await getToken() : null;
+  if (!idToken) {
+    throw new Error('Sessione non disponibile. Effettua nuovamente l’accesso.');
+  }
+  const headers = {
+    Accept: 'application/json',
+    Authorization: `Bearer ${idToken}`
+  };
+  const opts = {method, headers};
+  if (body != null) {
+    headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(payload?.error || `Errore server (${res.status}).`);
+  }
+  return payload;
+}
+
+function renderAdminControlCenter(data) {
+  if (!data || typeof data !== 'object') return;
+  state.adminOverview = data;
+  const modeBadge = $('adminCcModeBadge');
+  if (modeBadge) {
+    const isCloud = data.mode === 'firebase-admin';
+    modeBadge.className = `admin-cc-mode-pill ${isCloud ? 'is-cloud' : 'is-preview'}`;
+    modeBadge.textContent = isCloud ? 'Cloud Admin collegato' : 'Modalità locale sicura';
+  }
+  const officialNum = data.currentRound?.officialRoundNumber || data.precompiledRound?.roundNumber || null;
+  const fantasyId = data.currentRound?.roundId || data.precompiledRound?.roundId || null;
+  const isOpen = data.currentRound?.status === 'open';
+  const isClosed = data.currentRound?.status === 'closed';
+  const deadlineIso = data.currentRound?.kickoffAt || data.precompiledRound?.firstKickoffUtcIso || null;
+  const deadlineMs = parseKickoffTimestampMs(deadlineIso);
+  const deadlineExpired = deadlineMs != null && deadlineMs <= Date.now();
+
+  const kpiOff = $('admKpiOfficialRound');
+  if (kpiOff) kpiOff.textContent = officialNum ? `Giornata ${officialNum}` : '—';
+  const kpiFan = $('admKpiFantasyRound');
+  if (kpiFan) kpiFan.textContent = fantasyId ? `G${fantasyId}` : '—';
+  const kpiOpen = $('admKpiOpenState');
+  if (kpiOpen) {
+    if (isOpen && !deadlineExpired) {
+      kpiOpen.className = 'is-lime';
+      kpiOpen.textContent = 'Aperta';
+    } else if (isOpen && deadlineExpired) {
+      kpiOpen.className = 'is-red';
+      kpiOpen.textContent = 'Scaduta';
+    } else if (isClosed) {
+      kpiOpen.className = 'is-muted';
+      kpiOpen.textContent = 'Chiusa';
+    } else {
+      kpiOpen.className = 'is-gold';
+      kpiOpen.textContent = 'In attesa';
+    }
+  }
+  const kpiDead = $('admKpiDeadline');
+  if (kpiDead) kpiDead.textContent = deadlineMs != null ? formatRomeDateTimeLabel(deadlineMs) : '—';
+  const kpiCd = $('admKpiCountdown');
+  if (kpiCd) {
+    kpiCd.textContent = deadlineMs != null
+      ? (deadlineMs > Date.now() ? formatCountdownCompact(deadlineMs - Date.now()) : 'Scaduto')
+      : '—';
+  }
+  const kpiAuto = $('admKpiAutoState');
+  if (kpiAuto) {
+    kpiAuto.className = data.enabled ? 'is-lime' : 'is-red';
+    kpiAuto.textContent = data.enabled ? 'Attiva' : 'Disattiva';
+  }
+
+  const metaLast = $('admMetaLastRun');
+  if (metaLast) metaLast.textContent = data.lastRunAt ? formatRomeDateTimeLabel(data.lastRunAt) : 'Mai';
+  const metaNext = $('admMetaNextRun');
+  if (metaNext) metaNext.textContent = data.nextRunAt ? formatRomeDateTimeLabel(data.nextRunAt) : 'In pausa';
+  const metaUnsync = $('admMetaUnsynced');
+  const metaUnsyncWrap = $('admMetaUnsyncedWrap');
+  const unsyncCount = Number(data.unsyncedCount || 0);
+  if (metaUnsync) metaUnsync.textContent = String(unsyncCount);
+  if (metaUnsyncWrap) metaUnsyncWrap.classList.toggle('is-warn', unsyncCount > 0);
+  const metaErr = $('admMetaError');
+  const metaErrWrap = $('admMetaErrorWrap');
+  if (metaErr) metaErr.textContent = data.lastError || 'Nessun errore';
+  if (metaErrWrap) metaErrWrap.classList.toggle('is-err', Boolean(data.lastError));
+
+  const toggleBtn = $('admToggleAutoBtn');
+  if (toggleBtn) {
+    toggleBtn.textContent = data.enabled ? 'Disattiva automazione' : 'Attiva automazione';
+    toggleBtn.classList.toggle('is-lime', !data.enabled);
+    toggleBtn.disabled = state.adminCcBusy;
+  }
+  const runNowBtn = $('admRunNowBtn');
+  if (runNowBtn) runNowBtn.disabled = state.adminCcBusy;
+  const openBtn = $('admManualOpenBtn');
+  if (openBtn) openBtn.disabled = state.adminCcBusy || isOpen || !data.precompiledRound?.roundNumber;
+  const closeBtn = $('admManualCloseBtn');
+  if (closeBtn) closeBtn.disabled = state.adminCcBusy || !isOpen;
+  const reopenBtn = $('admManualReopenBtn');
+  if (reopenBtn) {
+    const canReopen = isClosed && data.currentRound?.scoringComplete !== true && !deadlineExpired;
+    reopenBtn.disabled = state.adminCcBusy || !canReopen;
+  }
+
+  const preBadge = $('admPrecompiledBadge');
+  const preBody = $('admPrecompiledBody');
+  if (preBadge) {
+    preBadge.textContent = data.precompiledRound
+      ? `G${data.precompiledRound.roundNumber} · ${data.precompiledRound.leg || ''}`
+      : 'Nessuna giornata pronta';
+    preBadge.className = `admin-cc-pill ${data.precompiledRound ? 'is-lime' : 'is-gold'}`;
+  }
+  if (preBody) {
+    preBody.replaceChildren();
+    const matches = Array.isArray(data.precompiledRound?.matches) ? data.precompiledRound.matches : [];
+    if (!matches.length) {
+      const tr = el('tr');
+      const td = el('td', 'admin-cc-empty', 'Nessuna partita precompilata disponibile.');
+      td.colSpan = 4;
+      tr.append(td);
+      preBody.append(tr);
+    } else {
+      for (const m of matches) {
+        const tr = el('tr');
+        const home = m.homeTeamName || m.homeOfficialName || '—';
+        const away = m.awayTeamName || m.awayOfficialName || '—';
+        const ms = parseKickoffTimestampMs(m.kickoffIso || m.kickoffAt);
+        const dtLabel = ms != null ? formatRomeDateTimeLabel(ms) : 'Data da definire';
+        const stLabel = officialStatusLabel(m.status);
+        const syncOk = ms != null && String(m.status || '').toLowerCase() !== 'unverified';
+        const tdSync = el('td');
+        tdSync.append(el('span', `admin-cc-pill ${syncOk ? 'is-lime' : 'is-gold'}`, syncOk ? 'OK' : 'Verifica'));
+        tr.append(
+          el('td', '', `${home} – ${away}`),
+          el('td', '', dtLabel),
+          el('td', '', stLabel),
+          tdSync
+        );
+        preBody.append(tr);
+      }
+    }
+  }
+
+  const auditBody = $('admAuditBody');
+  if (auditBody) {
+    auditBody.replaceChildren();
+    const logs = Array.isArray(data.auditLog) ? data.auditLog : [];
+    if (!logs.length) {
+      const tr = el('tr');
+      const td = el('td', 'admin-cc-empty', 'Nessuna operazione registrata in questa sessione.');
+      td.colSpan = 5;
+      tr.append(td);
+      auditBody.append(tr);
+    } else {
+      for (const item of logs) {
+        const tr = el('tr');
+        const actionLabel = ADMIN_ACTION_LABELS[item.action] || item.action || '—';
+        const sourceLabel = item.source === 'scheduler' ? 'Scheduler' : 'Manuale';
+        const tdState = el('td');
+        tdState.append(el('span', `admin-cc-pill ${item.ok ? 'is-lime' : 'is-red'}`, item.ok ? 'OK' : 'Errore'));
+        tr.append(
+          el('td', '', item.timestampRome || formatRomeDateTimeLabel(item.timestamp) || '—'),
+          el('td', '', sourceLabel),
+          el('td', '', actionLabel),
+          tdState,
+          el('td', '', item.detail || '—')
+        );
+        auditBody.append(tr);
+      }
+    }
+  }
+}
+
+async function loadAdminOverview({silent = false} = {}) {
+  if (!state.isAdmin) return;
+  try {
+    const data = await adminApiFetch('/api/admin/overview');
+    renderAdminControlCenter(data);
+    state.automationStatus = data;
+    syncLineupMainStatus();
+    if (!silent) setAdminCcFeedback('');
+  } catch (err) {
+    if (!silent) {
+      setAdminCcFeedback(err?.message || 'Impossibile caricare il Centro Controllo Admin.', true);
+    }
+  }
+}
+
+async function runAdminCcAction(fn, successMessage) {
+  if (!state.isAdmin || state.adminCcBusy) return;
+  state.adminCcBusy = true;
+  renderAdminControlCenter(state.adminOverview);
+  try {
+    const data = await fn();
+    renderAdminControlCenter(data);
+    state.automationStatus = data;
+    syncLineupMainStatus();
+    updateDashboardCountdown();
+    setAdminCcFeedback(successMessage || 'Operazione completata.');
+  } catch (err) {
+    setAdminCcFeedback(err?.message || 'Operazione non riuscita.', true);
+  } finally {
+    state.adminCcBusy = false;
+    if (state.adminOverview) renderAdminControlCenter(state.adminOverview);
+  }
+}
+
+function wireAdminControlCenter() {
+  const jumpBtn = $('adminCcJumpScoringBtn');
+  if (jumpBtn) jumpBtn.addEventListener('click', jumpToAdminStep6);
+  const refreshBtn = $('adminCcRefreshBtn');
+  if (refreshBtn) refreshBtn.addEventListener('click', () => void loadAdminOverview());
+  const toggleBtn = $('admToggleAutoBtn');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      const nextEnabled = !(state.adminOverview?.enabled !== false);
+      void runAdminCcAction(
+        () => adminApiFetch('/api/admin/automation/toggle', {method: 'POST', body: {enabled: nextEnabled}}),
+        nextEnabled ? 'Automazione attivata.' : 'Automazione disattivata.'
+      );
+    });
+  }
+  const runNowBtn = $('admRunNowBtn');
+  if (runNowBtn) {
+    runNowBtn.addEventListener('click', () => {
+      void runAdminCcAction(
+        () => adminApiFetch('/api/admin/automation/run', {method: 'POST', body: {forceEvaluate: true}}),
+        'Controllo calendario ufficiale completato.'
+      );
+    });
+  }
+  const openBtn = $('admManualOpenBtn');
+  if (openBtn) {
+    openBtn.addEventListener('click', () => {
+      const roundNumber = state.adminOverview?.precompiledRound?.roundNumber;
+      if (!roundNumber) return;
+      void runAdminCcAction(
+        () => adminApiFetch('/api/admin/rounds/open', {method: 'POST', body: {roundNumber}}),
+        `Giornata G${roundNumber} aperta manualmente.`
+      );
+    });
+  }
+  const closeBtn = $('admManualCloseBtn');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      const roundId = state.adminOverview?.currentRound?.roundId;
+      void runAdminCcAction(
+        () => adminApiFetch('/api/admin/rounds/close', {method: 'POST', body: {roundId}}),
+        'Giornata chiusa manualmente.'
+      );
+    });
+  }
+  const reopenBtn = $('admManualReopenBtn');
+  if (reopenBtn) {
+    reopenBtn.addEventListener('click', () => {
+      const roundId = state.adminOverview?.currentRound?.roundId;
+      void runAdminCcAction(
+        () => adminApiFetch('/api/admin/rounds/reopen', {method: 'POST', body: {roundId}}),
+        'Giornata riaperta correttamente.'
+      );
+    });
+  }
+  const prefillBtn = $('admPrefillOfficialBtn');
+  if (prefillBtn) {
+    prefillBtn.addEventListener('click', () => {
+      if (!state.isAdmin) return;
+      runAction(prefillOfficialRound().then(() => {
+        const form = $('gameRoundAdminForm');
+        if (form) form.scrollIntoView({behavior: 'smooth', block: 'center'});
+        setAdminCcFeedback('Dati ufficiali Serie A precompilati nel modulo di apertura giornata qui sotto.');
+      }));
+    });
+  }
+  if (openLeagueAdminBtn) {
+    openLeagueAdminBtn.addEventListener('click', openLeagueAdminPanel);
+  }
+  if (leagueCalculateScoresBtn) {
+    leagueCalculateScoresBtn.addEventListener('click', () => {
+      void calculateSelectedLeagueScores();
+    });
+  }
+}
+
+function jumpToAdminStep6() {
+  const adminTab = document.querySelector('[data-app-tab="admin"]') || document.querySelector('a[href="#view-admin"]');
+  if (adminTab) {
+    adminTab.click();
+  } else {
+    window.location.hash = '#view-admin';
+  }
+  window.setTimeout(() => {
+    const step6 = $('adminStep6Title') || $('calculateScores');
+    if (step6) {
+      const block = step6.closest('.admin-step-block') || step6;
+      block.scrollIntoView({behavior: 'smooth', block: 'center'});
+      block.classList.remove('is-flash-highlight');
+      void block.offsetWidth;
+      block.classList.add('is-flash-highlight');
+    }
+  }, 120);
+}
+
+function openAdminControlCenter() {
+  const adminTab = document.querySelector('[data-app-tab="admin"]') || document.querySelector('a[href="#view-admin"]');
+  if (adminTab) {
+    adminTab.click();
+  } else {
+    window.location.hash = '#view-admin';
+  }
+  window.setTimeout(() => {
+    const cc = $('adminControlCenter');
+    if (cc) {
+      cc.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+  }, 80);
+  if (state.isAdmin) {
+    void loadAdminOverview({silent: true});
+  }
+}
+
+window.addEventListener('futsal-view-change', event => {
+  if (event?.detail?.view === 'admin' && state.isAdmin) {
+    void loadAdminOverview({silent: true});
+  }
+});
+
+const dashGoToCalculateBtn = $('dashGoToCalculateBtn');
+if (dashGoToCalculateBtn) {
+  dashGoToCalculateBtn.addEventListener('click', () => {
+    openAdminControlCenter();
+  });
+}
+const headerAdminCalcBtn = $('headerAdminCalcBtn');
+if (headerAdminCalcBtn) {
+  headerAdminCalcBtn.addEventListener('click', openAdminControlCenter);
+}
+const adminQuickJumpStep6 = $('adminQuickJumpStep6');
+if (adminQuickJumpStep6) {
+  adminQuickJumpStep6.addEventListener('click', jumpToAdminStep6);
+}
+
+wireAdminControlCenter();
+syncAdminAccessVisibility();
+syncLineupMainStatus();
+
 // Caricamento iniziale pubblico (Calendario 26 giornate e Classifica reale Serie A consultabili anche prima del login)
 populateMatchesRoundSelect();
 renderMatchesSection();
 renderOfficialStandings();
 renderParticipantDashboard();
+void fetchPublicAutomationStatus();
 void loadSerieAOverview();
 void loadSerieARound(Number(state.selectedMatchesRound || 13));
 

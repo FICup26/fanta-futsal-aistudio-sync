@@ -1,9 +1,0 @@
-17faf0c448ad5c77e951539ec7ddfb295d732fcc14d32a9809a1f6436938480d  backups/pre-fase5/firestore.rules
-6a451b2b4d10a1aae0eae8be1809abf29045175372b411e4f0794e6d25b31c7e  backups/pre-fase5/serie-a-parser.js
-425f2c66a79770ee53a700fb93fd8988696c3ddb84554e32fb8bdcdafd0b59d0  backups/pre-fase5/serie-a-service.js
-7f1a68fbdabb729ceda4af078f6167e99b08b923edb6736ed7ad929ece485ebd  backups/pre-fase5/game-rules.js
-72209ec538dea9fbe0ae24ae2e6acd0ec9290aba561e1a4f556da5de12e17fa8  backups/pre-fase5/league-actions.js
-50b2d5432a8f0f3d6d3a109c8a32bb6e3782d5a7bbe6227206dfb347e0ace65a  backups/pre-fase5/game.js
-a3a2cffad5e66013299a04239de8f845a7808310630c8934e289cf0f64841f9a  backups/pre-fase5/index.html
-4fb97855d9caa4c62a4eb952ae4d240d836ad9868f1cb8bc660bf3d36d58a432  backups/pre-fase5/tests/game-rules.test.mjs
-193a7a15681e82da13ce8605ac135dc5303e22f29d719219d6f169424d38aaf1  backups/pre-fase5/tests/league-actions.test.mjs

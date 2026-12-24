@@ -1,5 +1,7 @@
 {
-  "projects": {},
+  "projects": {
+    "default": "fanta-futsal-autonomo"
+  },
   "targets": {
     "fanta-futsal-autonomo": {
       "hosting": {

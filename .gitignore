@@ -1,0 +1,19 @@
+# Segreti ed environment locali
+.env
+.env.*
+!.env.example
+functions/.env
+functions/.env.*
+serviceAccount*.json
+*-adminsdk-*.json
+*.jks
+*.keystore
+
+# Dipendenze e build
+node_modules/
+functions/node_modules/
+dist/
+backups/
+
+# Moduli sincronizzati automaticamente in predeploy da functions/sync-shared.mjs
+functions/shared/

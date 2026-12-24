@@ -3,15 +3,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   EVENT_POINTS, H2H_POINTS, OFFICIAL_GOALS_BY_PLAYER_ID, RULES,
-  computeStandings, generateLeagueH2HSchedule, isGoalkeeper, officialGoalsFor,
-  playerPrice, rosterSummary, scoreLineup, validateLineup,
-  validateOfficialTabellinoUrl, validateRoster, validateTrade
+  computeStandings, generateCustomBergerSchedule, generateLeagueH2HSchedule,
+  isGoalkeeper, officialGoalsFor, playerPrice, rosterSummary, scoreLineup,
+  validateLineup, validateOfficialTabellinoUrl, validateRoster, validateTrade
 } from '../game-rules.js';
 import {uniqueCatalogPlayers} from '../catalog-players.js';
 
 const catalog = JSON.parse(fs.readFileSync(new URL('../catalogo-serie-a-2026-27.json', import.meta.url), 'utf8'));
 const players = uniqueCatalogPlayers(catalog.teams).map(p => ({...p, id: String(p.id), teamId: String(p.teamId)}));
 const playersById = new Map(players.map(p => [p.id, p]));
+function readRulesFile() {
+  const upper = new URL('../Firestore.rules', import.meta.url);
+  if (fs.existsSync(upper)) return fs.readFileSync(upper, 'utf8');
+  return fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+}
 
 function pickBalancedRoster(countGk = 2, countField = 8, priceFn = () => 5) {
   const clubCounts = new Map();
@@ -252,12 +257,15 @@ test('Standings computation aggregates round scores and append-only adjustments'
 });
 
 test('Security invariants: rules scope admin strictly and prohibit admin trade settlement', () => {
-  const rulesText = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const rulesText = readRulesFile();
   const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
   const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-  assert.match(rulesText, /u7280500384@gmail\.com/);
-  assert.match(rulesText, /email_verified == true/);
+  assert.match(rulesText, /function isSuperAdmin\(\)/);
+  assert.match(rulesText, /superAdmin/);
+  assert.doesNotMatch(rulesText, /email_verified == true/);
+  assert.doesNotMatch(rulesText, /u7280500384@gmail\.com/);
+  assert.match(rulesText, /function isCurrentActorLabel\(/);
   assert.match(rulesText, /settledBy == 'bilateral-consent'/);
   assert.match(rulesText, /match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;/);
 
@@ -271,7 +279,7 @@ test('Security invariants: rules scope admin strictly and prohibit admin trade s
 });
 
 test('Per-league role isolation invariants in firestore.rules', () => {
-  const rulesText = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const rulesText = readRulesFile();
 
   // Helper definitions scoped to leagueId
   assert.match(rulesText, /function isLeagueOwner\(leagueId\)/);
@@ -290,8 +298,8 @@ test('Per-league role isolation invariants in firestore.rules', () => {
 
   // Append-only adminLogs with verified actorEmail
   assert.match(rulesText, /match \/adminLogs\/\{logId\}/);
-  assert.match(rulesText, /allow read: if isLeagueAdmin\(leagueId\) \|\| isVerifiedAdmin\(\);/);
-  assert.match(rulesText, /request\.resource\.data\.actorEmail == request\.auth\.token\.email/);
+  assert.match(rulesText, /allow read: if isLeagueAdmin\(leagueId\) \|\| isSuperAdmin\(\);/);
+  assert.match(rulesText, /request\.resource\.data\.actorEmail == request\.auth\.token\.get\('email', ''\)/);
   assert.match(rulesText, /request\.resource\.data\.action in \['rename_league', 'rotate_invite', 'promote_admin', 'demote_admin', 'remove_member', 'archive_league', 'unarchive_league'\]/);
 
   // Invite creation restricted to league owner; deletion allowed only when rotating away
@@ -302,21 +310,20 @@ test('Per-league role isolation invariants in firestore.rules', () => {
   assert.match(rulesText, /!existsAfter\(\/databases\/\$\(database\)\/documents\/fantasyLeagues\/\$\(leagueId\)\/members\/\$\(uid\)\)/);
 
   // Lineups readable by league admin only inside their own league
-  assert.match(rulesText, /allow read: if isVerifiedAdmin\(\) \|\| isLeagueAdmin\(leagueId\)/);
+  assert.match(rulesText, /allow read: if isSuperAdmin\(\) \|\| isLeagueAdmin\(leagueId\)/);
 
-  // Global rounds/events remain strictly restricted to global verified admin
-  assert.match(rulesText, /match \/fantasyRounds\/\{roundId\}[\s\S]*allow create: if isVerifiedAdmin\(\)/);
-  assert.match(rulesText, /match \/events\/\{eventId\}[\s\S]*allow create: if isVerifiedAdmin\(\)/);
+  // Global rounds/events remain strictly restricted to global Super Admin (UID/claim)
+  assert.match(rulesText, /match \/fantasyRounds\/\{roundId\}[\s\S]*allow create: if isSuperAdmin\(\)/);
+  assert.match(rulesText, /match \/events\/\{eventId\}[\s\S]*allow create: if isSuperAdmin\(\)/);
 });
 
-test('Hero banner graphic, 3-area navigation, and accessible mobile hamburger menu invariants', () => {
+test('Brand crest, 5-tab navigation, and accessible mobile hamburger menu invariants', () => {
   const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
-  assert.ok(indexText.includes('/assets/aistudio/1797760533503_4d40e506.jpg'), 'New hero banner image must be present');
+  assert.ok(indexText.includes('/ficup-logo.jpg'), 'FICUP brand crest must be present');
   assert.doesNotMatch(indexText, /class="hero-emblem"/, 'Old tilted white hero box must be replaced');
-  assert.ok(fs.existsSync(new URL('../public/assets/aistudio/1797760533503_4d40e506.jpg', import.meta.url)));
-  assert.ok(fs.existsSync(new URL('../public/assets/aistudio/1797690580483_bf52ca7a.jpg', import.meta.url)));
+  assert.ok(fs.existsSync(new URL('../ficup-logo.jpg', import.meta.url)));
 
   assert.match(indexText, /id="mobileNavToggle"/);
   assert.match(indexText, /aria-controls="mobileNavMenu"/);
@@ -328,13 +335,13 @@ test('Hero banner graphic, 3-area navigation, and accessible mobile hamburger me
 });
 
 test('League join fix, matches/corrections rules, WhatsApp invites, and futsal pitch invariants', () => {
-  const rulesText = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const rulesText = readRulesFile();
   const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
 
   // members: self-get allowed for joinLeague; list strictly limited to league members / global admin
-  assert.match(rulesText, /allow get: if isOwner\(memberUid\) \|\| isLeagueMember\(leagueId\) \|\| isVerifiedAdmin\(\);/);
-  assert.match(rulesText, /allow list: if isLeagueMember\(leagueId\) \|\| isVerifiedAdmin\(\);/);
+  assert.match(rulesText, /allow get: if isOwner\(memberUid\) \|\| isLeagueMember\(leagueId\) \|\| isSuperAdmin\(\);/);
+  assert.match(rulesText, /allow list: if isLeagueMember\(leagueId\) \|\| isSuperAdmin\(\);/);
 
   // fantasyInvites: optional non-sensitive leagueName, owner-only update
   assert.match(rulesText, /'leagueName'/);
@@ -368,26 +375,28 @@ test('League join fix, matches/corrections rules, WhatsApp invites, and futsal p
   assert.doesNotMatch(gameText, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
 });
 
-test('Browser vs standalone PWA navigation invariants', () => {
+test('Mobile 5-tab navigation bar and hamburger drawer invariants', () => {
   const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
-  // Bottom nav must default to hidden and NEVER be shown unconditionally by width alone
-  assert.match(indexText, /\.app-bottom-nav\{display:none\}/);
-  assert.match(indexText, /@media\s*\(max-width:860px\)\s*and\s*\(display-mode:\s*standalone\)/);
-  assert.match(indexText, /html\[data-standalone="true"\]\s*\.app-bottom-nav/);
+  // Always-visible 5-tab mobile bottom nav below 860px & standalone tracking preserved
+  assert.match(indexText, /id="bottomAppNav"/);
+  assert.match(indexText, /@media\s*\(max-width:860px\)\{\s*\.app-bottom-nav\{display:grid!important\}/);
   assert.match(appText, /display-mode:\s*standalone/);
   assert.match(appText, /navigator\.standalone === true/);
   assert.match(appText, /document\.documentElement\.dataset\.standalone/);
 
-  // Hamburger menu must expose all 5 primary sections when in browser mode
+  // Bottom bar and mobile drawer must expose all 5 primary sections
+  const bottomMatch = indexText.match(/<nav class="app-bottom-nav" id="bottomAppNav"[\s\S]*?<\/nav>/);
+  assert.ok(bottomMatch, 'bottomAppNav must exist');
   const menuMatch = indexText.match(/<nav class="mobile-nav" id="mobileNavMenu"[\s\S]*?<\/nav>/);
   assert.ok(menuMatch, 'mobileNavMenu must exist');
-  for (const tab of ['rosa', 'mercato', 'calendario', 'formazione', 'classifiche']) {
+  for (const tab of ['home', 'formazione', 'classifica', 'classifiche', 'calendario']) {
+    assert.ok(bottomMatch[0].includes(`data-app-tab="${tab}"`), `bottomAppNav missing primary tab ${tab}`);
     assert.ok(menuMatch[0].includes(`data-app-tab="${tab}"`), `mobileNavMenu missing primary link ${tab}`);
   }
   assert.ok(menuMatch[0].includes('id="pwaMenuInstallBtn"'), 'mobileNavMenu must include Installa app button');
-  assert.match(appText, /Boolean\(deferredInstallPrompt\)\s*\|\|\s*isIOSDevice/);
+  assert.match(appText, /function startAndroidApkDownload\(/);
 });
 
 test('Formation pitch real player photos, ID alignment, and fallback invariants', () => {
@@ -446,15 +455,10 @@ test('Android WebView wrapper project and conditional APK download invariants', 
   assert.ok(!fs.existsSync(new URL('../android/app/build/outputs/apk/debug/app-debug.apk', import.meta.url)));
   assert.match(serverText, /startsWith\('\/android'\)/);
 
-  // Direct Release v1.0.0 APK download link and visible Android CTA
-  const expectedApkUrl = 'https://github.com/FICup26/fanta-futsal-aistudio-sync/releases/download/v1.0.0/FantaFutsal-Release.apk';
-  assert.match(indexText, /id="heroAndroidApkLink"/);
-  assert.match(indexText, /id="androidDownloadSection"/);
-  assert.match(indexText, /id="androidApkDownloadLink"/);
-  assert.ok(indexText.includes('SCARICA APP ANDROID'));
-  assert.ok(indexText.includes('Installa Fanta Futsal sul tuo Android'));
-  assert.ok(indexText.includes(expectedApkUrl));
-  assert.ok(appText.includes(expectedApkUrl));
+  // Direct APK download via header button & validated HTTPS .apk URL
+  assert.match(indexText, /id="pwaInstallBtn"/);
+  assert.ok(appText.includes('ANDROID_APK_URL'));
+  assert.match(appText, /https:\/\/github\.com\/FICup26\/fanta-futsal-aistudio-sync\/releases\/download\/v[0-9.]+\/[^']+\.apk/);
   assert.match(appText, /parsed\.protocol !== 'https:'/);
   assert.match(appText, /\.endsWith\('\.apk'\)/);
 });
@@ -512,13 +516,13 @@ test('Fase 2: 3-area navigation, always-consultable 3D tactical pitch, and backu
   const serverText = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
   const swText = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
-  // 3 areas present in navigation and contextual subnavs
+  // 3 contextual subnavs for secondary views + VIEW_TO_AREA mapping
   for (const area of ['lega', 'campionato', 'fantasy']) {
-    assert.match(indexText, new RegExp(`data-nav-group="${area}"`));
     assert.match(indexText, new RegExp(`data-area-nav="${area}"`));
   }
   assert.match(appText, /VIEW_TO_AREA/);
   assert.match(appText, /dataset\.activeArea/);
+  assert.match(appText, /function resolvePrimaryNavKey\(/);
 
   // Tactical pitch always visible (never hidden when round is closed) and read-only banner present
   assert.match(indexText, /id="pitchReadonlyBanner"/);
@@ -1181,7 +1185,7 @@ test('Fase 5: Allineamento calendario H2H alle giornate ufficiali Serie A 2026/2
 });
 
 test('Fase 5: Invarianti archiviazione sicura, blocco kickoff su regole e sicurezza DOM/UI', () => {
-  const rulesText = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const rulesText = readRulesFile();
   const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
   const leagueActionsText = fs.readFileSync(new URL('../league-actions.js', import.meta.url), 'utf8');
@@ -1211,6 +1215,237 @@ test('Fase 5: Invarianti archiviazione sicura, blocco kickoff su regole e sicure
     assert.doesNotMatch(text, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
   }
 });
+
+test('Calendario personalizzato Berger A/R: pari, dispari (BYE), <2 squadre, e punteggi/rettifiche', () => {
+  const t0 = Date.UTC(2026, 8, 1, 10, 0, 0);
+  const league = {id: 'L_CUST', name: 'Lega Custom', createdAt: t0};
+  const fourMembers = [
+    {uid: 'u1', displayName: 'Samantha', joinedAt: t0 + 1000},
+    {uid: 'u2', displayName: 'Marco', joinedAt: t0 + 2000},
+    {uid: 'u3', displayName: 'Luca', joinedAt: t0 + 3000},
+    {uid: 'u4', displayName: 'Giulia', joinedAt: t0 + 4000}
+  ];
+
+  // 1) Numero pari (4 squadre) da G14 -> 6 giornate (3 Andata + 3 Ritorno), inversione casa/trasferta
+  const evenSched = generateCustomBergerSchedule({
+    league,
+    selectedMembers: fourMembers,
+    startRound: 14,
+    nowMs: t0 + 5000
+  });
+  assert.equal(evenSched.isCustomSchedule, true);
+  assert.equal(evenSched.startRound, 14);
+  assert.equal(evenSched.cycleLength, 6);
+  assert.equal(evenSched.rounds.length, 6);
+  assert.deepEqual(evenSched.rounds.map(r => r.roundNumber), [14, 15, 16, 17, 18, 19]);
+  assert.deepEqual(evenSched.rounds.slice(0, 3).map(r => r.leg), ['Andata', 'Andata', 'Andata']);
+  assert.deepEqual(evenSched.rounds.slice(3, 6).map(r => r.leg), ['Ritorno', 'Ritorno', 'Ritorno']);
+
+  const pairs = new Set();
+  for (const r of evenSched.rounds) {
+    assert.equal(r.byeUid, null);
+    assert.equal(r.matches.length, 2);
+    for (const m of r.matches) {
+      assert.notEqual(m.homeUid, m.awayUid);
+      pairs.add(`${m.homeUid}->${m.awayUid}`);
+    }
+  }
+  assert.equal(pairs.size, 12);
+  for (let i = 0; i < 3; i++) {
+    assert.deepEqual(
+      evenSched.rounds[i + 3].matches.map(m => `${m.homeUid}->${m.awayUid}`),
+      evenSched.rounds[i].matches.map(m => `${m.awayUid}->${m.homeUid}`)
+    );
+  }
+
+  // 2) Numero dispari (3 squadre selezionate, la 4ª esclusa non compare mai)
+  const oddSched = generateCustomBergerSchedule({
+    league,
+    selectedMembers: fourMembers.slice(0, 3),
+    startRound: 5,
+    nowMs: t0 + 5000
+  });
+  assert.equal(oddSched.cycleLength, 6);
+  assert.equal(oddSched.rounds.length, 6);
+  const byeAndata = new Map();
+  const byeRitorno = new Map();
+  for (const r of oddSched.rounds) {
+    assert.equal(r.matches.length, 1);
+    assert.ok(r.byeUid);
+    assert.notEqual(r.matches[0].homeUid, 'u4');
+    assert.notEqual(r.matches[0].awayUid, 'u4');
+    const targetMap = r.leg === 'Andata' ? byeAndata : byeRitorno;
+    targetMap.set(r.byeUid, (targetMap.get(r.byeUid) || 0) + 1);
+  }
+  for (const uid of ['u1', 'u2', 'u3']) {
+    assert.equal(byeAndata.get(uid), 1);
+    assert.equal(byeRitorno.get(uid), 1);
+  }
+
+  // 3) Meno di 2 squadre -> vuoto sicuro
+  const singleSched = generateCustomBergerSchedule({
+    league,
+    selectedMembers: [fourMembers[0]],
+    startRound: 1,
+    nowMs: t0
+  });
+  assert.equal(singleSched.cycleLength, 0);
+  assert.equal(singleSched.rounds.length, 0);
+  assert.equal(singleSched.standings.length, 1);
+
+  // 4) Calcolo H2H 3-1-0 con punteggi reali e rettifiche sulla prima giornata generata
+  const g14Match = evenSched.rounds[0].matches[0];
+  const g14Other = evenSched.rounds[0].matches[1];
+  const scoredSched = generateCustomBergerSchedule({
+    league,
+    selectedMembers: fourMembers,
+    rounds: [{id: '14', status: 'closed', scoringComplete: true, kickoffAt: t0 + 1000}],
+    scores: [
+      {uid: g14Match.homeUid, roundId: '14', points: 6},
+      {uid: g14Match.awayUid, roundId: '14', points: 3},
+      {uid: g14Other.homeUid, roundId: '14', points: 4},
+      {uid: g14Other.awayUid, roundId: '14', points: 4}
+    ],
+    adjustments: [
+      {uid: g14Other.awayUid, roundId: '14', delta: 2}
+    ],
+    startRound: 14,
+    nowMs: t0 + 5000
+  });
+  assert.equal(scoredSched.rounds[0].status, 'scored');
+  assert.equal(scoredSched.rounds[0].matches[0].winner, 'home');
+  assert.equal(scoredSched.rounds[0].matches[0].homeH2H, 3);
+  assert.equal(scoredSched.rounds[0].matches[0].awayH2H, 0);
+  assert.equal(scoredSched.rounds[0].matches[1].winner, 'away');
+  assert.equal(scoredSched.rounds[0].matches[1].awayPoints, 6);
+});
+
+test('Audit & Restyling: logo root, fix safeLocalStorage, sync live iscritti, splash boot, card avversario e sicurezza DOM', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const swText = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+
+  // Logo asset exists and is referenced with root-relative /ficup-logo.jpg path
+  assert.ok(fs.existsSync(new URL('../ficup-logo.jpg', import.meta.url)));
+  assert.ok(indexText.includes('src="/ficup-logo.jpg"'));
+  assert.doesNotMatch(indexText, /src="ficup-logo\.jpg"/);
+  assert.ok(gameText.includes("'/ficup-logo.jpg'"));
+  assert.doesNotMatch(gameText, /'ficup-logo\.jpg'/);
+  assert.ok(swText.includes("'/ficup-logo.jpg'"));
+
+  // safeStorage ReferenceError permanently eliminated in getSavedLeagueId / setSavedLeagueId
+  assert.match(gameText, /function getSavedLeagueId\(\)\s*\{[\s\S]*?const storage = safeLocalStorage\(\);/);
+  assert.match(gameText, /function setSavedLeagueId\(leagueId\)\s*\{[\s\S]*?const storage = safeLocalStorage\(\);/);
+  assert.match(gameText, /const safeStorage = safeLocalStorage;/);
+  assert.doesNotMatch(gameText, /safeStorage\(/);
+
+  // Live member subscription & manual refresh wired
+  assert.match(gameText, /function subscribeLeagueMembers\(leagueId\)/);
+  assert.match(gameText, /onSnapshot\(/);
+  assert.match(indexText, /id="refreshLeagueParticipantsBtn"/);
+
+  // Boot splash, opponent card delta, concise archived banner, and custom calendar modal present
+  assert.match(indexText, /id="appBootSplash"/);
+  assert.match(appText, /futsal-boot-ready/);
+  assert.match(indexText, /id="dashOpponentStats"/);
+  assert.match(indexText, /id="dashOpponentDelta"/);
+  assert.match(gameText, /function computeMemberRankTrend\(/);
+  assert.match(indexText, /class="league-archived-pill"/);
+  assert.match(indexText, /id="openCustomCalendarBtn"/);
+  assert.match(indexText, /id="customCalendarModal"/);
+  assert.doesNotMatch(indexText, /id="journeyBreadcrumb"/);
+
+  for (const text of [gameText, appText]) {
+    assert.doesNotMatch(text, /\bevent\.target\.closest\(/);
+    assert.doesNotMatch(text, /innerHTML|outerHTML|document\.write|window\.alert|window\.confirm|window\.open/);
+  }
+});
+
+test('Sport Editorial Restyling (FICUP NEWS): identità grafica avorio & dorato scuro, 5 tab principali, Hub Classifica autonomo, frecce 3D SVG e calendario unificato', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+
+  // Identità Sport Editorial avorio chiaro, blu notte & dorato scuro (zero verde lime/link verdi residui)
+  for (const token of ['--ed-bg:#faf7ef', '--ed-navy:#0b1528', '--ed-gold:#b88000', '--ed-gold-bright:#d69a0e', '--ed-gold-dark:#704900', '--ed-red:#ef233c', 'Barlow Condensed', 'Plus Jakarta Sans']) {
+    assert.ok(indexText.includes(token), `Missing editorial token/font: ${token}`);
+  }
+  assert.doesNotMatch(indexText, /#18c945|#22e61d|#0fa936|#0a7d28|#e6fce9|#248a38|#1d752e|#165d24|#16a34a|#22c55e|#4ade80/);
+  assert.doesNotMatch(gameText, /#22e61d|#0ea832|#087421|#16a34a/);
+  assert.match(indexText, /\.tiny-link,\.match-meta-row a,\.serie-a-source-links a[^}]*color:var\(--ed-gold-dark\)!important/);
+  assert.match(indexText, /id="headerAdminCalcBtn"/);
+  assert.match(indexText, /id="dashOpponentAnalysis"/);
+  assert.match(indexText, /body:not\(\[data-authenticated="false"\]\) #dashAuthGate\{display:none!important\}/);
+  assert.match(indexText, /\.ed-skew-tag/);
+  assert.match(indexText, /\.dash-skew-kicker/);
+  assert.match(indexText, /\.trend-pill/);
+  assert.match(indexText, /\.outcome-badge/);
+  assert.match(indexText, /\.round-swap-anim/);
+
+  // Dashboard Home: nessuna cornice esterna su .dash-shell, box squadra leggermente sopra header nero,
+  // box Prossimo avversario & Ultima partita completamente bianchi senza bordi, con avversario leggermente inclinato
+  assert.match(indexText, /\.dash-shell\{[\s\S]*background:transparent!important;border:0!important;box-shadow:none!important/);
+  assert.match(indexText, /\.dash-team-card\{[\s\S]*margin-top:-12px!important;position:relative!important;z-index:25!important/);
+  assert.match(indexText, /#dashOpponentBtn,#dashLastMatchBtn,\.dash-row-card\.is-skew-featured\{[\s\S]*background:#ffffff!important;[\s\S]*border:0!important;border-left:0!important/);
+  assert.match(indexText, /#dashOpponentBtn,\.dash-opponent-card\{[\s\S]*min-height:132px!important;[\s\S]*transform:rotate\(-1\.3deg\)!important/);
+  assert.match(indexText, /#dashLastMatchBtn,#dashLastMatchBtn\.is-skew-featured\{transform:none!important\}/);
+
+  // Schieramento formazione mostra data/ora ufficiale calendario Serie A quando nessuna giornata è aperta
+  assert.match(gameText, /async function loadLeagueLineup\([\s\S]*?resolveCountdownTarget\(\)/);
+  assert.doesNotMatch(gameText, /Nessuna giornata aperta: campo consultabile in sola lettura\./);
+
+  // Campo formazione: nessuna velatura/sfocatura sotto i calciatori e alternanza settimanale con parquet elegante
+  assert.match(indexText, /\.lineup-shell \.pitch-slot[\s\S]*backdrop-filter:none!important/);
+  assert.match(indexText, /\.lineup-shell \.futsal-pitch\.is-parquet\{/);
+  assert.match(gameText, /function resolveWeeklyPitchSurface\(/);
+  assert.match(gameText, /classList\.toggle\('is-parquet'/);
+
+  // Calendario lega H2H con grafica match-card identica alla Serie A e navigazione giornate Prec./Succ.
+  assert.match(indexText, /id="leagueCalendarPrevRoundBtn"/);
+  assert.match(indexText, /id="leagueCalendarNextRoundBtn"/);
+  assert.match(gameText, /function stepLeagueCalendarRound\(/);
+  assert.match(gameText, /el\('div',\s*'matches-grid'\)/);
+  assert.match(gameText, /el\('article',\s*`match-card/);
+  assert.match(gameText, /el\('div',\s*'match-scoreboard'\)/);
+  assert.match(gameText, /el\('div',\s*'match-team-crest'\)/);
+
+  // Navigazione a 5 sezioni principali (Home, Formazione, Classifica, Leghe, Calendario)
+  assert.ok(appText.includes("'classifica'"), 'APP_VIEWS must include classifica');
+  assert.match(appText, /function resolvePrimaryNavKey\(/);
+  for (const tab of ['home', 'formazione', 'classifica', 'classifiche', 'calendario']) {
+    assert.match(indexText, new RegExp(`data-app-tab="${tab}"`), `Missing topbar/nav link for ${tab}`);
+  }
+
+  // Dashboard Home con metriche personali, box inclinati e badge esito ultima partita
+  for (const id of ['dashMyRank', 'dashMyPoints', 'dashMyTrend', 'dashLastMatchOutcome', 'dashOpponentBtn', 'dashLastMatchBtn']) {
+    assert.match(indexText, new RegExp(`id="${id}"`), `Missing dashboard element #${id}`);
+  }
+
+  // Hub Classifica autonomo (Generale, H2H, Per giornata, Serie A)
+  for (const id of [
+    'classificaView', 'classificaLeagueSelect', 'classificaModeTabs',
+    'classificaRoundWrap', 'classificaRoundSelect',
+    'classificaListBox', 'classificaH2HBox', 'classificaSerieABox', 'classificaStatusNote'
+  ]) {
+    assert.match(indexText, new RegExp(`id="${id}"`), `Missing classifica hub element #${id}`);
+  }
+  for (const mode of ['generale', 'h2h', 'giornata', 'serie-a']) {
+    assert.match(indexText, new RegExp(`data-classifica-mode="${mode}"`), `Missing classifica tab mode ${mode}`);
+  }
+  assert.match(gameText, /function renderClassificaHub\(/);
+  assert.match(gameText, /function resolveScoredRoundIds\(/);
+  assert.match(gameText, /function createTrend3DSvg\(/);
+  assert.match(gameText, /function createTrendPill\(/);
+  assert.match(gameText, /function triggerSwapAnim\(/);
+  assert.match(gameText, /document\.createElementNS\(ns,\s*'svg'\)/);
+
+  // Switch unificato tra calendario H2H privato e Serie A reale
+  const switchOccurrences = (indexText.match(/class="cal-unified-switch"/g) || []).length;
+  assert.equal(switchOccurrences, 2, 'cal-unified-switch must appear on both Calendario views');
+});
+
+
 
 
 

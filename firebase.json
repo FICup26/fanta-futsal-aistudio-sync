@@ -1,14 +1,46 @@
 {
+  "firestore": {
+    "rules": "Firestore.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "nodejs22",
+      "predeploy": [
+        "node functions/sync-shared.mjs"
+      ],
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ],
   "hosting": {
     "target": "production",
     "public": ".",
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "function": {
+          "functionId": "api",
+          "region": "europe-west2"
+        }
+      }
+    ],
     "ignore": [
       "firebase.json",
       ".firebaserc",
       "**/.*",
       "**/node_modules/**",
+      "functions/**",
       "android-apk/**",
       "server.js",
+      "round-automation.js",
+      "serie-a-service.js",
       "package.json",
       "package-lock.json",
       "bun.lock",

@@ -1,2 +1,0 @@
-6dd12a0ed733eae55c865e448b22bb8d03de66cea9fc12c624b27aff6788cfac  game-rules.js
-6dd12a0ed733eae55c865e448b22bb8d03de66cea9fc12c624b27aff6788cfac  backups/pre-redesign/game-rules.js
