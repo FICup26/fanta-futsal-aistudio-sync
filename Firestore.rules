@@ -568,10 +568,12 @@ service cloud.firestore {
 
       match /scores/{scoreId} {
         allow read: if isLeagueMember(leagueId) || isSuperAdmin();
-        allow create: if isSuperAdmin()
+        allow create: if (isLeagueAdmin(leagueId) || isSuperAdmin())
+          && isLeagueActive(leagueId)
           && isValidRoundId(request.resource.data.roundId)
           && scoreId == request.resource.data.roundId + '_' + request.resource.data.uid
           && get(/databases/$(database)/documents/fantasyRounds/$(request.resource.data.roundId)).data.status == 'closed'
+          && exists(/databases/$(database)/documents/fantasyLeagues/$(leagueId)/members/$(request.resource.data.uid))
           && request.resource.data.keys().hasOnly(['uid', 'roundId', 'points', 'byPlayer', 'eventCount', 'calculatedBy', 'updatedAt'])
           && request.resource.data.points is int
           && request.resource.data.eventCount is int

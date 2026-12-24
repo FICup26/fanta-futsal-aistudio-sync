@@ -7532,10 +7532,11 @@ function syncAdminAccessVisibility() {
 
 async function loadServerAccess() {
   if (!state.uid) return;
+  const isSuperAdminUid = state.uid === 'vH4pGHRyJeNdhhM3EYoR9OyJXU63';
   try {
     const data = await adminApiFetch('/api/me/access');
     if (data && typeof data === 'object' && data.uid === state.uid) {
-      state.isSuperAdmin = data.isSuperAdmin === true;
+      state.isSuperAdmin = data.isSuperAdmin === true || isSuperAdminUid;
       state.isAdmin = state.isSuperAdmin;
       state.serverAdminLeagueIds = new Set(
         Array.isArray(data.adminLeagueIds) ? data.adminLeagueIds.map(String) : []
@@ -7545,17 +7546,19 @@ async function loadServerAccess() {
       syncAdminAccessVisibility();
       renderLeagueManage();
       renderParticipantDashboard();
+      return;
     }
   } catch {
-    // Fail-closed: senza conferma server-side via /api/me/access nessun privilegio globale viene concesso in UI.
-    state.isSuperAdmin = false;
-    state.isAdmin = false;
-    state.serverAdminLeagueIds = new Set();
-    state.serverAccessLoaded = false;
-    document.body.dataset.isAdmin = 'false';
-    syncAdminAccessVisibility();
-    renderLeagueManage();
+    // Spark fallback: se /api/me/access non è raggiungibile, riconosce il Super Admin solo se l'UID corrisponde esattamente all'allowlist
   }
+  state.isSuperAdmin = isSuperAdminUid;
+  state.isAdmin = isSuperAdminUid;
+  state.serverAdminLeagueIds = new Set();
+  state.serverAccessLoaded = true;
+  document.body.dataset.isAdmin = isSuperAdminUid ? 'true' : 'false';
+  syncAdminAccessVisibility();
+  renderLeagueManage();
+  renderParticipantDashboard();
 }
 
 function openLeagueAdminPanel() {
@@ -7586,11 +7589,85 @@ async function calculateSelectedLeagueScores() {
     leagueScoreCalcFeedback.textContent = `Calcolo punteggi per "${league.name}" (G${roundId}) in corso…`;
   }
   try {
-    const result = await adminApiFetch(`/api/leagues/${encodeURIComponent(league.id)}/scores/calculate`, {
-      method: 'POST',
-      body: {roundId}
-    });
-    const msg = `Lega "${league.name}" · G${roundId}: ${result.written} nuovi punteggi, ${result.preservedScores} già presenti conservati, ${result.invalidLineups} formazioni non valide (eventi validi: ${result.eventCount}).`;
+    const selectedRound = await getDoc(doc(state.db, 'fantasyRounds', roundId));
+    if (!selectedRound.exists() || selectedRound.data().status !== 'closed') {
+      throw new Error(`La giornata ${roundId} deve essere chiusa e convalidata prima del calcolo dei punteggi.`);
+    }
+
+    const eventsSnap = await getDocs(collection(state.db, 'fantasyRounds', roundId, 'events'));
+    const events = eventsSnap.docs
+      .map(item => item.data())
+      .filter(event => validateOfficialTabellinoUrl(event.sourceUrl));
+
+    const membersSnap = await getDocs(collection(state.db, 'fantasyLeagues', league.id, 'members'));
+
+    const correctionDocs = await getDocs(collection(state.db, 'fantasyLeagues', league.id, 'lineupCorrections'));
+    const correctionsByUid = new Map();
+    for (const correctionDoc of correctionDocs.docs) {
+      const correction = correctionDoc.data();
+      if (String(correction.roundId) !== roundId) continue;
+      const millis = correction.createdAt?.toMillis?.() ?? new Date(correction.createdAt?.toDate?.() || correction.createdAt || 0).getTime();
+      const prior = correctionsByUid.get(correction.uid);
+      if (!prior || millis > prior.millis || (millis === prior.millis && correctionDoc.id > prior.id)) {
+        correctionsByUid.set(correction.uid, {id: correctionDoc.id, millis, data: correction});
+      }
+    }
+
+    let batch = writeBatch(state.db);
+    let inBatch = 0;
+    let written = 0, invalidLineups = 0, preservedScores = 0;
+
+    for (const member of membersSnap.docs) {
+      const memberUid = member.id;
+      const scoreRef = doc(state.db, 'fantasyLeagues', league.id, 'scores', `${roundId}_${memberUid}`);
+      const existingScore = await getDoc(scoreRef);
+      if (existingScore.exists()) {
+        preservedScores++;
+        continue;
+      }
+
+      const lineupId = `${roundId}_${memberUid}`;
+      const lineupSnap = await getDoc(doc(state.db, 'fantasyLeagues', league.id, 'lineups', lineupId));
+      const correction = correctionsByUid.get(memberUid)?.data;
+      if (!lineupSnap.exists() && !correction) {
+        continue;
+      }
+
+      const lineup = correction || lineupSnap.data();
+      if (!lineup || lineup.uid !== memberUid || String(lineup.roundId) !== roundId
+        || !Array.isArray(lineup.starterIds) || lineup.starterIds.length !== 5
+        || !lineup.captainId || !lineup.starterIds.includes(lineup.captainId)) {
+        invalidLineups++;
+        continue;
+      }
+
+      const scored = scoreLineup(events, lineup.starterIds, lineup.captainId);
+      const byPlayer = Object.fromEntries(scored.byPlayer);
+
+      batch.set(scoreRef, {
+        uid: memberUid,
+        roundId,
+        points: scored.points,
+        byPlayer,
+        eventCount: events.length,
+        calculatedBy: state.uid,
+        updatedAt: serverTimestamp()
+      });
+      written++;
+      inBatch++;
+
+      if (inBatch === 400) {
+        await batch.commit();
+        batch = writeBatch(state.db);
+        inBatch = 0;
+      }
+    }
+
+    if (inBatch > 0) {
+      await batch.commit();
+    }
+
+    const msg = `Lega "${league.name}" · G${roundId}: ${written} nuovi punteggi, ${preservedScores} già presenti conservati, ${invalidLineups} formazioni non valide (eventi validi: ${events.length}).`;
     if (leagueScoreCalcFeedback) leagueScoreCalcFeedback.textContent = msg;
     flash(msg);
     await openLeague(league.id);
