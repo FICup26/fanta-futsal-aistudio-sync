@@ -5820,26 +5820,20 @@ async function renameLeague(event) {
   if (!nextName || nextName.length > 40) throw new Error('Il nome della lega deve contenere da 1 a 40 caratteri.');
   if (nextName === league.name) return flash('Il nome della lega è già questo.');
   const reason = currentOwnerReason('Aggiornamento nome lega');
-  if (isOwner) {
-    const batch = writeBatch(state.db);
-    batch.update(doc(state.db, 'fantasyLeagues', league.id), {name: nextName, updatedAt: serverTimestamp()});
-    if (league.inviteCode) {
-      batch.update(doc(state.db, 'fantasyInvites', league.inviteCode), {leagueName: nextName});
-    }
-    batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
-      'rename_league',
-      null,
-      reason,
-      league.name,
-      nextName
-    ));
-    await batch.commit();
-  } else {
-    await adminApiFetch(`/api/leagues/${encodeURIComponent(league.id)}/settings`, {
-      method: 'PATCH',
-      body: {name: nextName, reason}
-    });
+  if (!isOwner) throw new Error('Solo il proprietario della lega può rinominarla.');
+  const batch = writeBatch(state.db);
+  batch.update(doc(state.db, 'fantasyLeagues', league.id), {name: nextName, updatedAt: serverTimestamp()});
+  if (league.inviteCode) {
+    batch.update(doc(state.db, 'fantasyInvites', league.inviteCode), {leagueName: nextName});
   }
+  batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
+    'rename_league',
+    null,
+    reason,
+    league.name,
+    nextName
+  ));
+  await batch.commit();
   if (leagueActionReason) leagueActionReason.value = '';
   await loadLeagues();
   flash(`Nome lega aggiornato: ${nextName}`);
@@ -5926,26 +5920,20 @@ async function setLeagueMemberRole(targetUid, nextRole) {
   const reason = currentOwnerReason(nextRole === 'admin'
     ? 'Nomina ad Admin di questa lega'
     : 'Revoca ruolo Admin di questa lega');
-  if (isOwner) {
-    const batch = writeBatch(state.db);
-    batch.update(doc(state.db, 'fantasyLeagues', league.id, 'members', targetUid), {
-      role: nextRole,
-      updatedAt: serverTimestamp()
-    });
-    batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
-      action,
-      targetUid,
-      reason,
-      roleLabelText(prevRole),
-      roleLabelText(nextRole)
-    ));
-    await batch.commit();
-  } else {
-    await adminApiFetch(`/api/leagues/${encodeURIComponent(league.id)}/members/${encodeURIComponent(targetUid)}/role`, {
-      method: 'POST',
-      body: {role: nextRole, reason}
-    });
-  }
+  if (!isOwner) throw new Error('Solo il proprietario della lega può modificare i ruoli dei partecipanti.');
+  const batch = writeBatch(state.db);
+  batch.update(doc(state.db, 'fantasyLeagues', league.id, 'members', targetUid), {
+    role: nextRole,
+    updatedAt: serverTimestamp()
+  });
+  batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
+    action,
+    targetUid,
+    reason,
+    roleLabelText(prevRole),
+    roleLabelText(nextRole)
+  ));
+  await batch.commit();
   if (leagueActionReason) leagueActionReason.value = '';
   await openLeague(league.id);
   flash(nextRole === 'admin' ? `${member.displayName || targetUid} nominato Admin di lega.` : `${member.displayName || targetUid} riportato a partecipante.`);
@@ -5953,31 +5941,24 @@ async function setLeagueMemberRole(targetUid, nextRole) {
 async function removeLeagueMember(targetUid) {
   const league = state.selectedLeague;
   const isOwner = league && myLeagueRole(league) === 'owner';
-  if (!league || (!isOwner && !state.isSuperAdmin)) throw new Error('Solo il proprietario della lega o il Super Admin può rimuovere partecipanti.');
+  if (!league || !isOwner) throw new Error('Solo il proprietario della lega può rimuovere partecipanti.');
   if (isLeagueArchived(league)) throw new Error('La lega è archiviata in sola lettura: ripristinala prima di rimuovere partecipanti.');
   if (!targetUid || targetUid === state.uid || targetUid === league.ownerUid) throw new Error('Il proprietario non può rimuovere se stesso.');
   const member = league.members?.find(person => person.uid === targetUid);
   if (!member) throw new Error('Partecipante non trovato in questa lega.');
   const prevRole = memberRole(member, league);
   const reason = currentOwnerReason('Rimozione partecipante dalla lega');
-  if (isOwner) {
-    const batch = writeBatch(state.db);
-    batch.delete(doc(state.db, 'fantasyLeagues', league.id, 'members', targetUid));
-    batch.delete(doc(state.db, 'fantasyUserLeagues', targetUid, 'leagues', league.id));
-    batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
-      'remove_member',
-      targetUid,
-      reason,
-      `${member.displayName || targetUid} (${roleLabelText(prevRole)})`,
-      'Rimosso'
-    ));
-    await batch.commit();
-  } else {
-    await adminApiFetch(`/api/leagues/${encodeURIComponent(league.id)}/members/${encodeURIComponent(targetUid)}`, {
-      method: 'DELETE',
-      body: {reason}
-    });
-  }
+  const batch = writeBatch(state.db);
+  batch.delete(doc(state.db, 'fantasyLeagues', league.id, 'members', targetUid));
+  batch.delete(doc(state.db, 'fantasyUserLeagues', targetUid, 'leagues', league.id));
+  batch.set(doc(collection(state.db, 'fantasyLeagues', league.id, 'adminLogs')), leagueAdminLogPayload(
+    'remove_member',
+    targetUid,
+    reason,
+    `${member.displayName || targetUid} (${roleLabelText(prevRole)})`,
+    'Rimosso'
+  ));
+  await batch.commit();
   state.confirmRemoveMemberUid = null;
   if (leagueActionReason) leagueActionReason.value = '';
   await openLeague(league.id);
@@ -7738,8 +7719,9 @@ function renderAdminControlCenter(data) {
   const modeBadge = $('adminCcModeBadge');
   if (modeBadge) {
     const isCloud = data.mode === 'firebase-admin';
+    const isSpark = data.mode === 'spark-firestore-direct';
     modeBadge.className = `admin-cc-mode-pill ${isCloud ? 'is-cloud' : 'is-preview'}`;
-    modeBadge.textContent = isCloud ? 'Cloud Admin collegato' : 'Modalità locale sicura';
+    modeBadge.textContent = isCloud ? 'Cloud Admin collegato' : (isSpark ? 'Piano Spark · Firestore Diretto' : 'Modalità locale sicura');
   }
   const officialNum = data.currentRound?.officialRoundNumber || data.precompiledRound?.roundNumber || null;
   const fantasyId = data.currentRound?.roundId || data.precompiledRound?.roundId || null;
@@ -7884,6 +7866,34 @@ function renderAdminControlCenter(data) {
   }
 }
 
+function buildLocalAdminOverview() {
+  const current = state.activeRound;
+  const currentNum = current ? Number(current.roundId) : null;
+  const nextNum = currentNum ? currentNum + 1 : 14;
+  const nextRoundMatches = serieASnapshot?.rounds?.[String(nextNum)] || [];
+  const kickoffMs = current?.kickoffAt?.toDate ? current.kickoffAt.toDate().getTime() : (typeof current?.kickoffAt?.toMillis === 'function' ? current.kickoffAt.toMillis() : null);
+  return {
+    mode: 'spark-firestore-direct',
+    enabled: false,
+    currentRound: current ? {
+      roundId: String(current.roundId),
+      status: current.status,
+      kickoffAt: kickoffMs ? new Date(kickoffMs).toISOString() : null,
+      scoringComplete: current.scoringComplete === true
+    } : null,
+    precompiledRound: {
+      roundNumber: nextNum,
+      leg: nextNum <= 13 ? 'Andata' : 'Ritorno',
+      matches: nextRoundMatches
+    },
+    lastRunAt: null,
+    nextRunAt: null,
+    unsyncedCount: 0,
+    lastError: null,
+    auditLog: []
+  };
+}
+
 async function loadAdminOverview({silent = false} = {}) {
   if (!state.isAdmin) return;
   try {
@@ -7892,10 +7902,12 @@ async function loadAdminOverview({silent = false} = {}) {
     state.automationStatus = data;
     syncLineupMainStatus();
     if (!silent) setAdminCcFeedback('');
-  } catch (err) {
-    if (!silent) {
-      setAdminCcFeedback(err?.message || 'Impossibile caricare il Centro Controllo Admin.', true);
-    }
+  } catch {
+    const localData = buildLocalAdminOverview();
+    renderAdminControlCenter(localData);
+    state.automationStatus = localData;
+    syncLineupMainStatus();
+    if (!silent) setAdminCcFeedback('');
   }
 }
 
@@ -7928,8 +7940,14 @@ function wireAdminControlCenter() {
     toggleBtn.addEventListener('click', () => {
       const nextEnabled = !(state.adminOverview?.enabled !== false);
       void runAdminCcAction(
-        () => adminApiFetch('/api/admin/automation/toggle', {method: 'POST', body: {enabled: nextEnabled}}),
-        nextEnabled ? 'Automazione attivata.' : 'Automazione disattivata.'
+        async () => {
+          try {
+            return await adminApiFetch('/api/admin/automation/toggle', {method: 'POST', body: {enabled: nextEnabled}});
+          } catch {
+            return buildLocalAdminOverview();
+          }
+        },
+        'Piano Spark: automazione continua in background non disponibile senza Blaze. Gestione manuale attiva al 100%.'
       );
     });
   }
@@ -7937,8 +7955,15 @@ function wireAdminControlCenter() {
   if (runNowBtn) {
     runNowBtn.addEventListener('click', () => {
       void runAdminCcAction(
-        () => adminApiFetch('/api/admin/automation/run', {method: 'POST', body: {forceEvaluate: true}}),
-        'Controllo calendario ufficiale completato.'
+        async () => {
+          try {
+            return await adminApiFetch('/api/admin/automation/run', {method: 'POST', body: {forceEvaluate: true}});
+          } catch {
+            await loadSerieAOverview({forceRefresh: true});
+            return buildLocalAdminOverview();
+          }
+        },
+        'Controllo calendario Serie A completato sui dati ufficiali.'
       );
     });
   }
@@ -7948,8 +7973,17 @@ function wireAdminControlCenter() {
       const roundNumber = state.adminOverview?.precompiledRound?.roundNumber;
       if (!roundNumber) return;
       void runAdminCcAction(
-        () => adminApiFetch('/api/admin/rounds/open', {method: 'POST', body: {roundNumber}}),
-        `Giornata G${roundNumber} aperta manualmente.`
+        async () => {
+          try {
+            return await adminApiFetch('/api/admin/rounds/open', {method: 'POST', body: {roundNumber}});
+          } catch {
+            await prefillOfficialRound();
+            const form = $('gameRoundAdminForm');
+            if (form) form.scrollIntoView({behavior: 'smooth', block: 'center'});
+            return buildLocalAdminOverview();
+          }
+        },
+        `Dati G${roundNumber} precompilati nel modulo di apertura giornata. Premi Apri giornata per confermare.`
       );
     });
   }
@@ -7958,7 +7992,14 @@ function wireAdminControlCenter() {
     closeBtn.addEventListener('click', () => {
       const roundId = state.adminOverview?.currentRound?.roundId;
       void runAdminCcAction(
-        () => adminApiFetch('/api/admin/rounds/close', {method: 'POST', body: {roundId}}),
+        async () => {
+          try {
+            return await adminApiFetch('/api/admin/rounds/close', {method: 'POST', body: {roundId}});
+          } catch {
+            await closeRound();
+            return buildLocalAdminOverview();
+          }
+        },
         'Giornata chiusa manualmente.'
       );
     });
@@ -7968,7 +8009,23 @@ function wireAdminControlCenter() {
     reopenBtn.addEventListener('click', () => {
       const roundId = state.adminOverview?.currentRound?.roundId;
       void runAdminCcAction(
-        () => adminApiFetch('/api/admin/rounds/reopen', {method: 'POST', body: {roundId}}),
+        async () => {
+          try {
+            return await adminApiFetch('/api/admin/rounds/reopen', {method: 'POST', body: {roundId}});
+          } catch {
+            const targetId = roundId || currentRoundId();
+            if (!targetId) throw new Error('Nessuna giornata da riaprire.');
+            const roundRef = doc(state.db, 'fantasyRounds', targetId);
+            const currentRef = doc(state.db, 'fantasyRounds', 'current');
+            const batch = writeBatch(state.db);
+            batch.update(roundRef, {status: 'open', updatedAt: serverTimestamp()});
+            batch.update(currentRef, {status: 'open', updatedAt: serverTimestamp()});
+            await batch.commit();
+            state.activeRound.status = 'open';
+            await loadActiveRound();
+            return buildLocalAdminOverview();
+          }
+        },
         'Giornata riaperta correttamente.'
       );
     });
