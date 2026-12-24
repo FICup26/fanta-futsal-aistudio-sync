@@ -7791,10 +7791,23 @@ function renderAdminControlCenter(data) {
   if (openBtn) openBtn.disabled = state.adminCcBusy || isOpen || !data.precompiledRound?.roundNumber;
   const closeBtn = $('admManualCloseBtn');
   if (closeBtn) closeBtn.disabled = state.adminCcBusy || !isOpen;
+  const isCloudMode = data.mode === 'firebase-admin';
   const reopenBtn = $('admManualReopenBtn');
   if (reopenBtn) {
-    const canReopen = isClosed && data.currentRound?.scoringComplete !== true && !deadlineExpired;
+    const canReopen = isCloudMode && isClosed && data.currentRound?.scoringComplete !== true && !deadlineExpired;
     reopenBtn.disabled = state.adminCcBusy || !canReopen;
+    const reopenNote = reopenBtn.parentElement?.querySelector('small');
+    if (!isCloudMode) {
+      reopenBtn.title = 'Riapertura non autorizzata in modalità Spark dalle Firestore Rules.';
+      if (reopenNote) {
+        reopenNote.textContent = 'Non disponibile in modalità Spark: le Firestore Rules non consentono di riaprire dal client una giornata già chiusa.';
+      }
+    } else {
+      reopenBtn.title = '';
+      if (reopenNote) {
+        reopenNote.textContent = 'Riapre una giornata chiusa solo se non è già conteggiata e la scadenza è ancora futura.';
+      }
+    }
   }
 
   const preBadge = $('admPrecompiledBadge');
@@ -8010,20 +8023,16 @@ function wireAdminControlCenter() {
       const roundId = state.adminOverview?.currentRound?.roundId;
       void runAdminCcAction(
         async () => {
+          if (state.adminOverview?.mode !== 'firebase-admin') {
+            throw new Error('Operazione non autorizzata in modalità Spark: le Firestore Rules non consentono di riaprire dal client una giornata già chiusa.');
+          }
           try {
             return await adminApiFetch('/api/admin/rounds/reopen', {method: 'POST', body: {roundId}});
-          } catch {
-            const targetId = roundId || currentRoundId();
-            if (!targetId) throw new Error('Nessuna giornata da riaprire.');
-            const roundRef = doc(state.db, 'fantasyRounds', targetId);
-            const currentRef = doc(state.db, 'fantasyRounds', 'current');
-            const batch = writeBatch(state.db);
-            batch.update(roundRef, {status: 'open', updatedAt: serverTimestamp()});
-            batch.update(currentRef, {status: 'open', updatedAt: serverTimestamp()});
-            await batch.commit();
-            state.activeRound.status = 'open';
-            await loadActiveRound();
-            return buildLocalAdminOverview();
+          } catch (err) {
+            if (!err?.message || /failed to fetch|networkerror|errore server \(404\)|errore server \(405\)/i.test(String(err.message))) {
+              throw new Error('Operazione non autorizzata in modalità Spark: il backend Admin SDK non è disponibile per riaprire una giornata chiusa.');
+            }
+            throw err;
           }
         },
         'Giornata riaperta correttamente.'
