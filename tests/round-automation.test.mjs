@@ -575,9 +575,10 @@ test('Cloud Functions v2: parità moduli shared, segreti in Secret Manager, nien
   assert.equal(fbConfig.functions[0].source, 'functions');
   assert.equal(fbConfig.functions[0].runtime, 'nodejs22');
   assert.ok(fbConfig.functions[0].predeploy.some(cmd => cmd.includes('sync-shared.mjs')));
-  assert.equal(fbConfig.hosting.rewrites[0].source, '/api/**');
-  assert.equal(fbConfig.hosting.rewrites[0].function.functionId, 'api');
-  assert.equal(fbConfig.hosting.rewrites[0].function.region, 'europe-west2');
+  const hasApiFunctionRewrite = (fbConfig.hosting.rewrites || []).some(
+    r => r?.source === '/api/**' || r?.function?.functionId === 'api'
+  );
+  assert.equal(hasApiFunctionRewrite, false);
   for (const ignored of ['functions/**', 'round-automation.js', 'serie-a-service.js', 'Firestore.rules']) {
     assert.ok(fbConfig.hosting.ignore.includes(ignored), `Hosting ignore deve includere ${ignored}`);
   }

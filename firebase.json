@@ -22,15 +22,6 @@
   "hosting": {
     "target": "production",
     "public": ".",
-    "rewrites": [
-      {
-        "source": "/api/**",
-        "function": {
-          "functionId": "api",
-          "region": "europe-west2"
-        }
-      }
-    ],
     "ignore": [
       "firebase.json",
       ".firebaserc",
