@@ -1474,22 +1474,51 @@ function renderTradeList() {
 }
 async function fetchCatalogPayloadViaRest() {
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/(default)/documents/${encodeURIComponent(CATALOG_COLLECTION)}/${encodeURIComponent(CATALOG_DOCUMENT)}`;
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 12000);
-  try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {Accept: 'application/json'},
-      signal: controller.signal
-    });
-    if (!response.ok) throw new Error(`Risposta Firestore non valida (HTTP ${response.status}).`);
-    const json = await response.json();
-    const payload = json?.fields?.payload?.stringValue;
-    if (typeof payload !== 'string') throw new Error('Il catalogo Serie A 2026/27 manca in Firestore.');
-    return payload;
-  } finally {
-    window.clearTimeout(timeoutId);
+  const fetchWithTimeout = async (targetUrl, timeoutMs) => {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(targetUrl, {
+        method: 'GET',
+        headers: {Accept: 'application/json'},
+        signal: controller.signal
+      });
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  };
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetchWithTimeout(url, 15000);
+      if (response.status === 403) {
+        const err = new Error('Firestore ha negato la lettura del catalogo.');
+        err.code = 'permission-denied';
+        throw err;
+      }
+      if (!response.ok) {
+        const err = new Error(`Risposta Firestore non valida (HTTP ${response.status}).`);
+        err.code = response.status >= 500 ? 'unavailable' : '';
+        throw err;
+      }
+      const json = await response.json();
+      const payload = json?.fields?.payload?.stringValue;
+      if (typeof payload !== 'string') throw new Error('Il catalogo Serie A 2026/27 manca in Firestore.');
+      return payload;
+    } catch (error) {
+      lastError = error;
+      if (error?.code === 'permission-denied') throw error;
+      const retryable = error?.name === 'AbortError' || error?.name === 'TypeError' || error?.code === 'unavailable';
+      if (!retryable || attempt >= 1) break;
+      await new Promise(resolve => window.setTimeout(resolve, 400));
+    }
   }
+  const fallbackResponse = await fetchWithTimeout('./catalogo-serie-a-2026-27.json', 10000);
+  if (!fallbackResponse.ok) {
+    throw lastError || new Error('Impossibile caricare il catalogo da Firestore.');
+  }
+  const fallbackCatalog = await fallbackResponse.json();
+  return JSON.stringify(fallbackCatalog);
 }
 async function loadCatalog() {
   if (!state.db || state.catalogLoaded) return;

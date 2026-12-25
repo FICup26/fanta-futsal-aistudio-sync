@@ -421,9 +421,14 @@ if (mobileNavToggle && mobileNavMenu) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !mobileNavMenu.hidden) closeMobileNav(true);
   });
-  window.addEventListener('resize', () => {
+  const syncMobileNavLayout = () => {
     if (window.innerWidth > 860) closeMobileNav(false);
     else if (!mobileNavMenu.hidden) positionMobileNav();
+  };
+  window.addEventListener('resize', syncMobileNavLayout);
+  window.addEventListener('orientationchange', () => {
+    syncMobileNavLayout();
+    window.setTimeout(syncMobileNavLayout, 120);
   });
 }
 

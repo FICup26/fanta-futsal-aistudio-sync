@@ -379,12 +379,23 @@ test('Mobile 5-tab navigation bar and hamburger drawer invariants', () => {
   const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
-  // Always-visible 5-tab mobile bottom nav below 860px & standalone tracking preserved
+  // Bottom nav must ONLY be displayed in APK/standalone mode (never solely by viewport width)
   assert.match(indexText, /id="bottomAppNav"/);
-  assert.match(indexText, /@media\s*\(max-width:860px\)\{\s*\.app-bottom-nav\{display:grid!important\}/);
+  assert.match(indexText, /html\[data-standalone="true"\] \.app-bottom-nav\{display:grid!important\}/);
+  assert.doesNotMatch(indexText, /@media\s*\(max-width:860px\)\{\s*\.app-bottom-nav\{display:grid!important\}/);
   assert.match(appText, /display-mode:\s*standalone/);
   assert.match(appText, /navigator\.standalone === true/);
   assert.match(appText, /document\.documentElement\.dataset\.standalone/);
+
+  // Opaque hamburger drawer above backdrop and header
+  assert.match(indexText, /\.mobile-nav\{[\s\S]*?z-index:1050!important;[\s\S]*?background:#131410!important;[\s\S]*?backdrop-filter:none!important;[\s\S]*?opacity:1!important;/);
+  assert.match(indexText, /\.mobile-nav-backdrop\{[\s\S]*?z-index:1000!important;[\s\S]*?backdrop-filter:none!important;/);
+  assert.match(indexText, /body\.nav-scroll-locked \.topbar\{z-index:1020!important\}/);
+  assert.match(appText, /addEventListener\('orientationchange'/);
+
+  // Desktop nav stays visible single-line without hamburger; mobile browser hides desktop nav & shows hamburger
+  assert.match(indexText, /@media\s*\(min-width:861px\)\{[\s\S]*?\.navlinks\{display:flex!important;[\s\S]*?\.nav-toggle\{display:none!important\}/);
+  assert.match(indexText, /@media\s*\(max-width:860px\)\{[\s\S]*?\.navlinks\{display:none!important\}[\s\S]*?\.nav-toggle\{display:inline-flex!important\}/);
 
   // Bottom bar and mobile drawer must expose all 5 primary sections
   const bottomMatch = indexText.match(/<nav class="app-bottom-nav" id="bottomAppNav"[\s\S]*?<\/nav>/);
@@ -1367,16 +1378,18 @@ test('Sport Editorial Restyling (FICUP NEWS): identità grafica avorio & dorato 
   const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
   const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
-  // Nuova identità Fanta Futsal & FICUP: verde principale, blu notte secondario, oro dettagli, avorio & bianco superfici
+  // Palette ufficiale FICUP: beige caldo, avorio caldo (mai bianco puro), scuro #131410, verde #143A24, oro #B58D2E, rosso #A32626
   for (const token of [
-    '--ed-green:#176b45', '--ed-green-light:#27865a', '--ed-green-soft:#e7f1e9', '--ed-green-pale:#f0f6f0',
-    '--ed-navy:#0b1528', '--ed-navy2:#132342',
-    '--ed-gold:#c6a052', '--ed-gold-bright:#d9b66b',
-    '--ed-bg:#faf7ef', '--ed-surface:#ffffff', '--ed-ink:#17251d', '--ed-muted:#66736a',
-    '--ed-red:#ef233c', 'Barlow Condensed', 'Plus Jakarta Sans'
+    '--ed-bg:#e8decf', '--ed-surface:#f0e8da', '--ed-dark:#131410',
+    '--ed-green:#143a24', '--ed-gold:#b58d2e', '--ed-red:#a32626',
+    '--ed-ink:#1b211c', '--ed-muted:#55584f',
+    'Barlow Condensed', 'Plus Jakarta Sans'
   ]) {
     assert.ok(indexText.includes(token), `Missing editorial token/font: ${token}`);
   }
+  // Nessun blu notte, verde chiaro o bianco puro residuo nel tema globale FICUP
+  const globalTheme = indexText.slice(indexText.indexOf('<style id="ficup-global-theme">'), indexText.indexOf('</style>', indexText.indexOf('<style id="ficup-global-theme">')));
+  assert.doesNotMatch(globalTheme, /#0b1528|#132342|#176b45|#27865a|#e7f1e9|#f0f6f0|#ffffff|#fff\b|#faf7ef|#ef233c/i);
   assert.doesNotMatch(indexText, /#18c945|#22e61d|#0fa936|#0a7d28|#e6fce9|#248a38|#1d752e|#165d24|#16a34a|#22c55e|#4ade80/);
   assert.doesNotMatch(gameText, /#22e61d|#0ea832|#087421|#16a34a/);
   assert.match(indexText, /\.tiny-link,\.match-meta-row a,\.serie-a-source-links a[^}]*color:var\(--ed-gold-dark\)!important/);
@@ -1389,11 +1402,21 @@ test('Sport Editorial Restyling (FICUP NEWS): identità grafica avorio & dorato 
   assert.match(indexText, /\.outcome-badge/);
   assert.match(indexText, /\.round-swap-anim/);
 
-  // Dashboard Home: nessuna cornice esterna su .dash-shell, box squadra leggermente sopra header nero,
-  // box Prossimo avversario & Ultima partita completamente bianchi senza bordi, con avversario leggermente inclinato
+  // Banner home 16:9 solo su sito browser (nascosto in data-standalone="true") con immagine ufficiale invariata
+  assert.match(indexText, /id="browserHomeBanner"/);
+  assert.match(indexText, /html\[data-standalone="true"\] #browserHomeBanner\{display:none!important\}/);
+  assert.match(indexText, /src="\/assets\/ficup-home-banner\.jpg"/);
+  assert.match(indexText, /aspect-ratio:16 \/ 9/);
+  assert.match(indexText, /object-fit:contain/);
+  assert.ok(indexText.includes('Vivi la Serie A KINTO da protagonista'), 'Missing banner heading');
+  assert.ok(indexText.includes('Crea la tua lega, schiera la formazione, sfida i tuoi amici'), 'Missing banner copy');
+  assert.match(indexText, /id="browserHomeBannerCta"[^>]*>Entra in campo<\/button>/);
+  assert.ok(fs.existsSync(new URL('../assets/ficup-home-banner.jpg', import.meta.url)), 'Missing assets/ficup-home-banner.jpg');
+
+  // Dashboard Home: nessuna cornice esterna su .dash-shell, box Prossimo avversario & Ultima partita avorio caldo #F0E8DA
   assert.match(indexText, /\.dash-shell\{[\s\S]*background:transparent!important;border:0!important;box-shadow:none!important/);
-  assert.match(indexText, /\.dash-team-card\{[\s\S]*margin-top:-12px!important;position:relative!important;z-index:25!important/);
-  assert.match(indexText, /#dashOpponentBtn,#dashLastMatchBtn,\.dash-row-card\.is-skew-featured\{[\s\S]*background:#ffffff!important;[\s\S]*border:0!important;border-left:0!important/);
+  assert.match(indexText, /\.dash-team-card\{[\s\S]*margin-top:0!important;position:relative!important;z-index:2!important/);
+  assert.match(indexText, /#dashOpponentBtn,#dashLastMatchBtn,\.dash-row-card\.is-skew-featured\{[\s\S]*background:#f0e8da!important;[\s\S]*border:1px solid var\(--ed-border\)!important/);
   assert.match(indexText, /#dashOpponentBtn,\.dash-opponent-card\{[\s\S]*min-height:132px!important;[\s\S]*transform:rotate\(-1\.3deg\)!important/);
   assert.match(indexText, /#dashLastMatchBtn,#dashLastMatchBtn\.is-skew-featured\{transform:none!important\}/);
 
@@ -1491,9 +1514,9 @@ test('Modale di conferma svincolo mercato, protezione doppio click e toast sopra
   const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
 
-  // Toast visibile sopra la barra di navigazione inferiore su mobile
+  // Toast visibile sopra la bottom nav SOLO in modalità standalone/APK
   assert.match(indexText, /\.toast\{[\s\S]*z-index:1200!important;/);
-  assert.match(indexText, /@media\s*\(max-width:860px\)\{\s*\.toast\{[\s\S]*bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)!important;/);
+  assert.match(indexText, /html\[data-standalone="true"\] \.toast\{\s*bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)!important;/);
 
   // Modale conferma svincolo reale e sopra la navigazione
   assert.match(indexText, /\.release-modal\{[\s\S]*z-index:1300!important;/);
@@ -1509,7 +1532,7 @@ test('Modale di conferma svincolo mercato, protezione doppio click e toast sopra
   }
   assert.match(indexText, />Conferma svincolo<\/button>/);
   assert.match(indexText, />Annulla<\/button>/);
-  assert.match(indexText, /<meta name="theme-color" content="#176b45">/);
+  assert.match(indexText, /<meta name="theme-color" content="#131410">/);
 
   // Logica di conferma e guardia doppio click senza window.confirm/window.alert
   assert.match(gameText, /function openMarketReleaseModal\(/);
