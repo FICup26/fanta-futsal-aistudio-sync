@@ -44,15 +44,45 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/fantasyRounds/current).data;
     }
 
-    function roundIsOpenBeforeKickoff() {
+    function hasManualOpenCurrentRound() {
       return exists(/databases/$(database)/documents/fantasyRounds/current)
-        && currentRound().status == 'open'
-        && currentRound().kickoffAt is timestamp
-        && request.time < currentRound().kickoffAt;
+        && currentRound().status == 'open';
+    }
+
+    // Calendario ufficiale Serie A 2026/27 (blocco esatto al primo calcio d'inizio UTC via request.time):
+    // G14: 08/01/2027 20:30 Europe/Rome -> 2027-01-08T19:30:00Z (consente fino alle 20:29:59, blocca dalle 20:30:00).
+    // Stesso criterio per tutte le giornate successive G15..G26.
+    function officialNextRoundId() {
+      return request.time < timestamp.value(1799436600000) ? '14'
+        : request.time < timestamp.value(1799762400000) ? '15'
+        : request.time < timestamp.value(1800039600000) ? '16'
+        : request.time < timestamp.value(1800626400000) ? '17'
+        : request.time < timestamp.value(1801251000000) ? '18'
+        : request.time < timestamp.value(1801855800000) ? '19'
+        : request.time < timestamp.value(1802458800000) ? '20'
+        : request.time < timestamp.value(1803045600000) ? '21'
+        : request.time < timestamp.value(1804273200000) ? '22'
+        : request.time < timestamp.value(1804878000000) ? '23'
+        : request.time < timestamp.value(1805482800000) ? '24'
+        : request.time < timestamp.value(1807027200000) ? '25'
+        : request.time < timestamp.value(1807275600000) ? '26'
+        : '';
+    }
+
+    function autoRoundNotClosed(rId) {
+      return rId != ''
+        && (!exists(/databases/$(database)/documents/fantasyRounds/$(rId))
+          || get(/databases/$(database)/documents/fantasyRounds/$(rId)).data.get('status', 'open') != 'closed');
+    }
+
+    function roundIsOpenBeforeKickoff() {
+      return hasManualOpenCurrentRound()
+        ? (currentRound().kickoffAt is timestamp && request.time < currentRound().kickoffAt)
+        : autoRoundNotClosed(officialNextRoundId());
     }
 
     function activeRoundId() {
-      return currentRound().roundId;
+      return hasManualOpenCurrentRound() ? currentRound().roundId : officialNextRoundId();
     }
 
     function isLeagueMember(leagueId) {

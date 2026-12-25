@@ -62,6 +62,8 @@ const state = {
   uid: null, email: '', displayName: '', db: null, isAdmin: false, isSuperAdmin: false, serverAdminLeagueIds: new Set(), serverAccessLoaded: false,
   players: [], playersById: new Map(), teams: [],
   roster: [], rosterComplete: false, draftRoster: [], confirmClearDraft: false,
+  pendingReleaseId: null, pendingBuyId: null,
+  pendingReleaseConfirmId: null, pendingReleaseFromRoster: false, releasingPlayer: false,
   lineup: {starterIds: [], captainId: null},
   weekStarters: [], weekCaptain: null, slotMovOrder: [null, null, null, null], lineupMode: 'pitch', selectedBenchId: null,
   pendingInviteCode: '', pendingInviteInfo: null,
@@ -77,7 +79,7 @@ const state = {
   roundsList: [], selectedMatchesRound: String(serieASnapshot?.currentRound || 13), matches: [], matchEvents: [], matchCorrections: new Map(),
   serieAOverview: null, serieARounds: new Map(), serieADetails: new Map(), serieAAllAdminMatches: new Map(),
   matchesPhaseFilter: 'all', matchesStatusFilter: 'all', activeDetailMatchId: null, serieALoading: false,
-  activeRound: null, transferCount: 0, trades: [],
+  activeRound: null, rawFirestoreCurrentRound: null, transferCount: 0, trades: [],
   adminCorrectionRoster: [], adminMembersByLeague: new Map(),
   teamsState: null, officialTeamSnapshot: null, teamFormMode: '', activeAppView: 'home',
   classificaMode: 'generale', classificaRoundId: '',
@@ -248,11 +250,35 @@ const tradeList = $('gameTradeList');
 const tradeRecipient = $('gameTradeRecipient');
 const tradeGive = $('gameTradeGive');
 const tradeReceive = $('gameTradeReceive');
-const swapBox = $('gameSwap');
-const swapOut = $('gameSwapOut');
-const swapIn = $('gameSwapIn');
-const swapPreview = $('gameSwapPreview');
-const swapStatus = $('gameSwapStatus');
+const marketAvailableCredits = $('marketAvailableCredits');
+const marketBudgetFill = $('marketBudgetFill');
+const marketRoleRatioText = $('marketRoleRatioText');
+const marketSlotTicks = $('marketSlotTicks');
+const marketTransferBadge = $('marketTransferBadge');
+const marketRoundInfo = $('marketRoundInfo');
+const marketSquadSection = $('marketSquadSection');
+const marketSquadRoleMeta = $('marketSquadRoleMeta');
+const marketSquadList = $('marketSquadList');
+const marketReleaseBanner = $('marketReleaseBanner');
+const marketReleaseTitle = $('marketReleaseTitle');
+const marketReleaseSub = $('marketReleaseSub');
+const marketFilterRoleBtn = $('marketFilterRoleBtn');
+const marketCancelPendingBtn = $('marketCancelPendingBtn');
+const marketCatalogCount = $('marketCatalogCount');
+const marketRoleTabs = $('marketRoleTabs');
+const marketReleaseModal = $('marketReleaseModal');
+const marketReleaseModalTitle = $('marketReleaseModalTitle');
+const marketReleaseModalAvatar = $('marketReleaseModalAvatar');
+const marketReleaseModalName = $('marketReleaseModalName');
+const marketReleaseModalMeta = $('marketReleaseModalMeta');
+const marketReleaseModalRecovered = $('marketReleaseModalRecovered');
+const marketReleaseModalAfterLabel = $('marketReleaseModalAfterLabel');
+const marketReleaseModalAfter = $('marketReleaseModalAfter');
+const marketReleaseModalNote = $('marketReleaseModalNote');
+const marketReleaseModalError = $('marketReleaseModalError');
+const marketReleaseConfirmBtn = $('marketReleaseConfirmBtn');
+const marketReleaseCancelBtn = $('marketReleaseCancelBtn');
+const marketReleaseCloseBtn = $('marketReleaseCloseBtn');
 const dashGreeting = $('dashGreeting');
 const dashSubtitle = $('dashSubtitle');
 const dashPrimaryCta = $('dashPrimaryCta');
@@ -579,6 +605,9 @@ function restoreOfficialTeamState() {
   state.transferCount = Number(snap.transferCount || 0);
   state.selectedLeagueLineupSaved = snap.selectedLeagueLineupSaved;
   state.confirmClearDraft = false;
+  state.pendingReleaseId = null;
+  state.pendingBuyId = null;
+  if (typeof closeMarketReleaseModal === 'function') closeMarketReleaseModal(true);
   state.selectedBenchId = null;
 }
 function applyLocalTeamToState(team) {
@@ -599,6 +628,9 @@ function applyLocalTeamToState(team) {
   state.transferCount = Number(team.transferCount || 0);
   state.selectedLeagueLineupSaved = Boolean(team.rosterComplete && state.weekStarters.length === 5 && state.weekCaptain);
   state.confirmClearDraft = false;
+  state.pendingReleaseId = null;
+  state.pendingBuyId = null;
+  if (typeof closeMarketReleaseModal === 'function') closeMarketReleaseModal(true);
   state.selectedBenchId = null;
 }
 function persistCurrentLocalDraft(actionNote = '') {
@@ -870,27 +902,139 @@ function flash(message, error = false) {
   toast.classList.toggle('toast-error', error);
   toast.classList.add('show');
   window.clearTimeout(flash.timer);
-  flash.timer = window.setTimeout(() => toast.classList.remove('show'), 3600);
+  flash.timer = window.setTimeout(() => toast.classList.remove('show'), 4400);
 }
 function makeCheckPill(label, value, ok, warn = false) {
   const item = el('div', `game-check-pill${ok ? ' is-ok' : warn ? ' is-warn' : ''}`);
   item.append(el('small', '', label), el('strong', '', value));
   return item;
 }
+function makeMarketIconSvg(kind) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    svg.append(node);
+  };
+  if (kind === 'coin') {
+    add('circle', {cx: '12', cy: '12', r: '9'});
+    add('path', {d: 'M14.5 9.5a3 3 0 1 0 0 5'});
+  } else if (kind === 'ball') {
+    add('circle', {cx: '12', cy: '12', r: '9'});
+    add('polygon', {points: '12 7.5 15.6 10.2 14.2 14.5 9.8 14.5 8.4 10.2'});
+  } else if (kind === 'release') {
+    add('path', {d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'});
+    add('polyline', {points: '16 17 21 12 16 7'});
+    add('line', {x1: '21', y1: '12', x2: '9', y2: '12'});
+  } else if (kind === 'undo') {
+    add('polyline', {points: '9 14 4 9 9 4'});
+    add('path', {d: 'M20 20v-7a4 4 0 0 0-4-4H4'});
+  } else {
+    add('circle', {cx: '12', cy: '12', r: '9'});
+    add('line', {x1: '12', y1: '8', x2: '12', y2: '16'});
+    add('line', {x1: '8', y1: '12', x2: '16', y2: '12'});
+  }
+  return svg;
+}
+function activeReleasedPlayer() {
+  if (!state.rosterComplete || !state.pendingReleaseId) return null;
+  if (!state.roster.includes(state.pendingReleaseId)) return null;
+  return state.playersById.get(state.pendingReleaseId) || null;
+}
+function canReleaseOfficialPlayer() {
+  if (!state.rosterComplete) return true;
+  if (isLocalTeamActive()) return state.transferCount < RULES.maxTransfers;
+  return marketOpen() && state.transferCount < RULES.maxTransfers;
+}
 function describeRoster(ids = activeDraftIds()) {
+  if (state.pendingReleaseId && (!state.rosterComplete || !state.roster.includes(state.pendingReleaseId))) {
+    state.pendingReleaseId = null;
+  }
+  if (state.pendingBuyId && (!state.rosterComplete || state.roster.includes(state.pendingBuyId))) {
+    state.pendingBuyId = null;
+  }
   const validation = validateRoster(ids, state.playersById, playerPrice, {requireComplete: false});
   const completeValidation = validateRoster(ids, state.playersById, playerPrice, {requireComplete: true});
   const summary = rosterSummary(ids, state.playersById, playerPrice);
-  const progress = `${ids.length} / ${RULES.rosterSize}`;
+  const releasedPlayer = activeReleasedPlayer();
+  const releasedCredit = releasedPlayer ? playerPrice(releasedPlayer) : 0;
+  const effectiveSpent = Math.max(0, summary.spent - releasedCredit);
+  const effectiveRemaining = RULES.budget - effectiveSpent;
+  const progress = releasedPlayer ? `${ids.length - 1} / ${RULES.rosterSize}` : `${ids.length} / ${RULES.rosterSize}`;
   budgetLabel.textContent = `${summary.spent} / ${RULES.budget} cr`;
-  if (marketBudgetLabel) marketBudgetLabel.textContent = `${summary.spent} / ${RULES.budget} cr`;
-  if (marketCreditsHint) {
-    const residuiLabel = summary.remaining >= 0
-      ? `Budget residuo: ${summary.remaining} cr`
-      : `Oltre budget di ${Math.abs(summary.remaining)} cr`;
-    marketCreditsHint.textContent = `${residuiLabel} · ${summary.goalkeepers}/${RULES.goalkeepers} POR · ${summary.fieldPlayers}/${RULES.fieldPlayers} MOV · max ${RULES.maxPerClub} per club`;
+  if (marketBudgetLabel) marketBudgetLabel.textContent = `${effectiveSpent} / ${RULES.budget} cr spesi`;
+  if (marketAvailableCredits) {
+    marketAvailableCredits.textContent = `${effectiveRemaining} cr`;
   }
-  $('gameRosterProgress').textContent = progress;
+  if (marketBudgetFill) {
+    const pct = Math.min(100, Math.max(0, Math.round((effectiveSpent / RULES.budget) * 100)));
+    marketBudgetFill.style.width = `${pct}%`;
+    marketBudgetFill.classList.toggle('is-over', effectiveRemaining < 0);
+  }
+  if (marketCreditsHint) {
+    if (releasedPlayer) {
+      marketCreditsHint.textContent = `Include +${releasedCredit} cr liberati da ${releasedPlayer.name} · max ${RULES.maxPerClub} per club`;
+    } else {
+      const residuiLabel = effectiveRemaining >= 0
+        ? `Budget residuo: ${effectiveRemaining} cr`
+        : `Oltre budget di ${Math.abs(effectiveRemaining)} cr`;
+      marketCreditsHint.textContent = `${residuiLabel} · ${summary.goalkeepers}/${RULES.goalkeepers} POR · ${summary.fieldPlayers}/${RULES.fieldPlayers} MOV · max ${RULES.maxPerClub} per club`;
+    }
+  }
+  const effectiveGk = summary.goalkeepers - (releasedPlayer && isGoalkeeper(releasedPlayer) ? 1 : 0);
+  const effectiveMov = summary.fieldPlayers - (releasedPlayer && !isGoalkeeper(releasedPlayer) ? 1 : 0);
+  if (marketRoleRatioText) {
+    marketRoleRatioText.textContent = `${Math.max(0, effectiveGk)}/${RULES.goalkeepers} POR · ${Math.max(0, effectiveMov)}/${RULES.fieldPlayers} MOV`;
+  }
+  if (marketSlotTicks) {
+    marketSlotTicks.replaceChildren();
+    const relGk = releasedPlayer && isGoalkeeper(releasedPlayer);
+    const relMov = releasedPlayer && !isGoalkeeper(releasedPlayer);
+    for (let i = 0; i < RULES.goalkeepers; i += 1) {
+      const isRelSlot = relGk && i === Math.max(0, effectiveGk);
+      const isFilled = i < Math.max(0, effectiveGk);
+      marketSlotTicks.append(el('span', `market-slot-tick is-gk${isFilled ? ' is-filled' : ''}${isRelSlot ? ' is-released' : ''}`));
+    }
+    marketSlotTicks.append(el('span', 'market-slot-sep'));
+    for (let i = 0; i < RULES.fieldPlayers; i += 1) {
+      const isRelSlot = relMov && i === Math.max(0, effectiveMov);
+      const isFilled = i < Math.max(0, effectiveMov);
+      marketSlotTicks.append(el('span', `market-slot-tick is-mov${isFilled ? ' is-filled' : ''}${isRelSlot ? ' is-released' : ''}`));
+    }
+  }
+  if (marketTransferBadge && marketRoundInfo) {
+    const remainingTransfers = Math.max(0, RULES.maxTransfers - Number(state.transferCount || 0));
+    marketTransferBadge.classList.remove('is-open', 'is-closed');
+    if (!state.rosterComplete) {
+      marketTransferBadge.textContent = 'Bozza aperta';
+      marketTransferBadge.classList.add('is-open');
+      marketRoundInfo.textContent = 'Acquista 2 portieri e 8 di movimento entro 100 crediti.';
+    } else if (isLocalTeamActive()) {
+      marketTransferBadge.textContent = `${remainingTransfers}/${RULES.maxTransfers} cambi`;
+      marketTransferBadge.classList.toggle('is-open', remainingTransfers > 0);
+      marketTransferBadge.classList.toggle('is-closed', remainingTransfers === 0);
+      marketRoundInfo.textContent = `Bozza locale (${activeTeamName()}) · nessuna scrittura server.`;
+    } else if (marketOpen()) {
+      marketTransferBadge.textContent = `${remainingTransfers}/${RULES.maxTransfers} cambi`;
+      marketTransferBadge.classList.toggle('is-open', remainingTransfers > 0);
+      marketTransferBadge.classList.toggle('is-closed', remainingTransfers === 0);
+      marketRoundInfo.textContent = `Giornata ${currentRoundId()} aperta fino al calcio d’inizio.`;
+    } else {
+      marketTransferBadge.textContent = 'Mercato chiuso';
+      marketTransferBadge.classList.add('is-closed');
+      marketRoundInfo.textContent = 'Riapre automaticamente al termine della giornata.';
+    }
+  }
+  const progressEl = $('gameRosterProgress');
+  if (progressEl) progressEl.textContent = progress;
 
   if (rosterStateBadge) {
     rosterStateBadge.textContent = state.rosterComplete ? 'Rosa ufficiale salvata' : 'Bozza non ancora salvata';
@@ -998,17 +1142,18 @@ function renderRoster() {
       el('small', '', `${player.teamName} · ${roleLongLabel(player)} · ${playerPrice(player)} cr · ${playerGoalsText(player)}`)
     );
     main.append(createPlayerAvatarElement(player, 'list'), info);
-    const button = el('button', '', state.rosterComplete ? 'Ufficiale' : 'Togli');
+    const isOpenForRelease = !state.rosterComplete || canReleaseOfficialPlayer();
+    const button = el('button', '', state.rosterComplete ? (isOpenForRelease ? 'Svincola' : 'Bloccato') : 'Svincola');
     button.type = 'button';
     button.dataset.removeRosterPlayer = player.id;
-    button.disabled = state.loading || state.rosterComplete;
+    button.disabled = state.loading || !isOpenForRelease;
     row.append(main, button);
     rosterList.append(row);
   }
   if (!players.length) {
     rosterList.append(el('p', 'catalog-empty', state.rosterComplete
       ? 'Rosa ufficiale non disponibile.'
-      : 'La bozza è vuota. Vai nella sezione Mercato per aggiungere 2 portieri e 8 giocatori di movimento. I preferiti del catalogo non vengono importati automaticamente.'));
+      : 'La bozza è vuota. Vai nella sezione Mercato per acquistare 2 portieri e 8 giocatori di movimento. I preferiti del catalogo non vengono importati automaticamente.'));
   }
 
   updateFormationLeagueBanner();
@@ -1021,17 +1166,131 @@ function renderRoster() {
   renderPitchLineup();
 
   renderDraftReview(summary, completeValidation);
+  renderMarketSquad();
+  renderMarketReleaseBanner();
   renderPlayerPicker();
-  renderSwapControls();
   renderMyTeamsBar();
   updatePitchStatusStrip();
   renderJourneyBreadcrumb();
 }
+function renderMarketSquad() {
+  if (!marketSquadList) return;
+  const ids = activeDraftIds();
+  const players = ids.map(id => state.playersById.get(id)).filter(Boolean);
+  players.sort((a, b) => Number(isGoalkeeper(b)) - Number(isGoalkeeper(a)) || a.name.localeCompare(b.name, 'it'));
+  const canRelease = canReleaseOfficialPlayer();
+  const pendingBuyPlayer = state.pendingBuyId ? state.playersById.get(state.pendingBuyId) : null;
+
+  if (marketSquadRoleMeta) {
+    const gk = players.filter(isGoalkeeper).length;
+    const mov = players.length - gk;
+    marketSquadRoleMeta.textContent = `${players.length}/${RULES.rosterSize} in rosa · ${gk} POR · ${mov} MOV`;
+  }
+
+  marketSquadList.replaceChildren();
+  if (!players.length) {
+    marketSquadList.append(el('p', 'catalog-empty', 'La tua rosa è vuota: seleziona Acquista sui giocatori qui sotto per costruire la squadra (2 POR, 8 MOV).'));
+    return;
+  }
+
+  for (const player of players) {
+    const isReleased = state.rosterComplete && state.pendingReleaseId === player.id;
+    const item = el('div', `market-squad-item${isReleased ? ' is-released' : ''}`);
+    const info = el('div', 'market-squad-info');
+    info.append(el('strong', '', player.name));
+    const meta = el('div', 'market-squad-meta');
+    meta.append(
+      el('span', `market-role-tag${isGoalkeeper(player) ? ' is-gk' : ''}`, roleLabel(player)),
+      el('span', '', '·'),
+      el('span', '', `${player.teamName} · ${playerPrice(player)} cr`)
+    );
+    info.append(meta);
+
+    let btn;
+    if (isReleased) {
+      btn = el('button', 'market-btn-undo', '');
+      btn.type = 'button';
+      btn.dataset.marketCancelRelease = player.id;
+      btn.append(makeMarketIconSvg('undo'), el('span', '', 'Annulla'));
+      btn.disabled = state.loading;
+    } else if (state.rosterComplete && pendingBuyPlayer) {
+      const candidateIds = state.roster.filter(id => id !== player.id).concat(pendingBuyPlayer.id);
+      const valid = validateRoster(candidateIds, state.playersById, playerPrice, {requireComplete: true});
+      btn = el('button', 'market-btn-release', '');
+      btn.type = 'button';
+      btn.dataset.marketRelease = player.id;
+      btn.append(makeMarketIconSvg('release'), el('span', '', valid.ok ? 'Svincola' : 'Incompat.'));
+      btn.disabled = state.loading || !canRelease || !valid.ok;
+      if (!valid.ok) btn.title = valid.message;
+    } else {
+      btn = el('button', 'market-btn-release', '');
+      btn.type = 'button';
+      btn.dataset.marketRelease = player.id;
+      btn.append(makeMarketIconSvg('release'), el('span', '', 'Svincola'));
+      btn.disabled = state.loading || (state.rosterComplete && !canRelease);
+      if (state.rosterComplete && !canRelease) {
+        btn.title = state.transferCount >= RULES.maxTransfers
+          ? 'Hai già usato i 3 cambi di giornata.'
+          : 'Il mercato chiude dopo il calcio d’inizio della giornata.';
+      }
+    }
+
+    item.append(createPlayerAvatarElement(player, 'list'), info, btn);
+    marketSquadList.append(item);
+  }
+}
+function renderMarketReleaseBanner() {
+  if (!marketReleaseBanner) return;
+  const released = activeReleasedPlayer();
+  const pendingBuy = state.rosterComplete && !released && state.pendingBuyId ? state.playersById.get(state.pendingBuyId) : null;
+  if (released) {
+    const summary = rosterSummary(state.roster, state.playersById, playerPrice);
+    const available = summary.remaining + playerPrice(released);
+    const neededRole = roleLabel(released);
+    marketReleaseBanner.hidden = false;
+    if (marketReleaseTitle) {
+      marketReleaseTitle.textContent = `${released.name} svincolato (+${playerPrice(released)} cr liberati)`;
+    }
+    if (marketReleaseSub) {
+      marketReleaseSub.textContent = `Budget disponibile: ${available} cr · Scegli ora un ${roleLongLabel(released)} sotto e premi Acquista.`;
+    }
+    if (marketFilterRoleBtn) {
+      marketFilterRoleBtn.hidden = false;
+      marketFilterRoleBtn.textContent = `Mostra solo ${neededRole}`;
+      marketFilterRoleBtn.dataset.filterRoleTarget = neededRole;
+    }
+    return;
+  }
+  if (pendingBuy) {
+    marketReleaseBanner.hidden = false;
+    if (marketReleaseTitle) {
+      marketReleaseTitle.textContent = `Acquisto pronto: ${pendingBuy.name} (${playerPrice(pendingBuy)} cr)`;
+    }
+    if (marketReleaseSub) {
+      marketReleaseSub.textContent = `Premi Svincola su un ${roleLongLabel(pendingBuy)} nella tua rosa qui sopra per completare subito.`;
+    }
+    if (marketFilterRoleBtn) marketFilterRoleBtn.hidden = true;
+    return;
+  }
+  marketReleaseBanner.hidden = true;
+}
+function syncMarketRoleTabsUi() {
+  if (!marketRoleTabs) return;
+  const activeRole = roleFilter ? roleFilter.value : '';
+  for (const tab of marketRoleTabs.querySelectorAll('[data-market-role]')) {
+    const selected = tab.dataset.marketRole === activeRole;
+    tab.classList.toggle('is-active', selected);
+    tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+  }
+}
 function renderPlayerPicker() {
+  syncMarketRoleTabsUi();
   const queryText = normalize(searchBox.value);
   const club = teamFilter.value;
   const role = roleFilter ? roleFilter.value : '';
   const ids = activeDraftIds();
+  const releasedPlayer = activeReleasedPlayer();
+  const canMoveOfficial = canReleaseOfficialPlayer();
   const visible = state.players.filter(player => {
     if (club && player.teamId !== club) return false;
     if (role === 'POR' && !isGoalkeeper(player)) return false;
@@ -1040,38 +1299,110 @@ function renderPlayerPicker() {
     return true;
   });
 
+  if (marketCatalogCount) {
+    marketCatalogCount.textContent = `${visible.length} giocatori`;
+  }
+
   playerGrid.replaceChildren();
   if (!visible.length) {
     playerGrid.append(el('p', 'catalog-empty', 'Nessun calciatore corrisponde ai filtri selezionati.'));
   }
   for (const player of visible.slice(0, renderLimit)) {
     const inSelected = ids.includes(player.id);
-    const card = el('article', `game-player${inSelected ? ' is-selected' : ''}`);
-    card.append(displayPlayerPhoto(player));
-    const info = el('div');
+    const isReleasedSelf = Boolean(releasedPlayer && releasedPlayer.id === player.id);
+    const card = el('article', `market-player-card${inSelected ? ' is-selected' : ''}${isReleasedSelf ? ' is-released-pick' : ''}`);
+    card.append(createPlayerAvatarElement(player, 'list'));
+
+    const info = el('div', 'market-player-info');
     info.append(
       el('b', '', player.name),
-      el('small', '', `${player.teamName} · ${roleLabel(player)} · ${playerPrice(player)} cr`),
-      el('small', 'game-player-goals', playerGoalsText(player))
+      el('span', 'market-player-club', player.teamName)
     );
-    const button = el('button', '', inSelected ? (state.rosterComplete ? 'In rosa' : 'In bozza') : (state.rosterComplete ? 'Proponi cambio' : 'Aggiungi'));
-    button.type = 'button';
-    button.dataset.addRosterPlayer = player.id;
+    const stats = el('div', 'market-player-stats');
+    const goalsStat = el('span', 'market-stat-item');
+    goalsStat.append(makeMarketIconSvg('ball'), el('span', '', playerGoalsText(player)));
+    const priceStat = el('span', 'market-stat-item market-stat-price');
+    priceStat.append(makeMarketIconSvg('coin'), el('span', '', `${playerPrice(player)} cr`));
+    stats.append(
+      el('span', `market-role-tag${isGoalkeeper(player) ? ' is-gk' : ''}`, roleLabel(player)),
+      el('span', '', '·'),
+      goalsStat,
+      el('span', '', '·'),
+      priceStat
+    );
+    info.append(stats);
 
-    if (state.rosterComplete) {
-      button.disabled = state.loading || inSelected || !marketOpen() || state.transferCount >= RULES.maxTransfers;
-      if (!inSelected && !marketOpen()) button.title = 'Il mercato è chiuso o non è stata aperta una giornata.';
-      if (!inSelected && state.transferCount >= RULES.maxTransfers) button.title = 'Hai già usato i 3 cambi di giornata.';
+    let button;
+    if (inSelected) {
+      if (isReleasedSelf) {
+        button = el('button', 'market-btn-undo market-action-btn', '');
+        button.type = 'button';
+        button.dataset.marketCancelRelease = player.id;
+        button.append(makeMarketIconSvg('undo'), el('span', '', 'Annulla'));
+        button.disabled = state.loading;
+      } else {
+        button = el('button', 'market-btn-release market-action-btn', '');
+        button.type = 'button';
+        button.dataset.marketRelease = player.id;
+        button.append(makeMarketIconSvg('release'), el('span', '', 'Svincola'));
+        button.disabled = state.loading || (state.rosterComplete && !canMoveOfficial);
+        if (state.rosterComplete && !canMoveOfficial) {
+          button.title = state.transferCount >= RULES.maxTransfers
+            ? 'Hai già usato i 3 cambi di giornata.'
+            : 'Il mercato è chiuso o non è stata aperta una giornata.';
+        }
+      }
+    } else if (state.rosterComplete) {
+      button = el('button', 'market-btn-buy market-action-btn', '');
+      button.type = 'button';
+      button.dataset.addRosterPlayer = player.id;
+      if (!canMoveOfficial) {
+        button.disabled = true;
+        const msg = state.transferCount >= RULES.maxTransfers
+          ? 'Cambi esauriti'
+          : 'Mercato chiuso';
+        button.append(el('span', '', msg));
+        button.title = 'Il mercato è chiuso o hai già usato i 3 cambi di giornata.';
+      } else if (releasedPlayer) {
+        const candidate = validateRoster(
+          state.roster.filter(id => id !== releasedPlayer.id).concat(player.id),
+          state.playersById,
+          playerPrice,
+          {requireComplete: true}
+        );
+        if (candidate.ok) {
+          button.disabled = state.loading;
+          button.append(makeMarketIconSvg('buy'), el('span', '', 'Acquista'));
+        } else {
+          button.disabled = true;
+          const shortReason = candidate.code === 'over-budget' ? 'Budget'
+            : candidate.code === 'club-limit' ? 'Max 3 club'
+            : isGoalkeeper(releasedPlayer) && !isGoalkeeper(player) ? 'Serve POR'
+            : !isGoalkeeper(releasedPlayer) && isGoalkeeper(player) ? 'Serve MOV'
+            : 'Bloccato';
+          button.append(el('span', '', shortReason));
+          button.title = candidate.message;
+        }
+      } else {
+        button.disabled = state.loading;
+        button.append(makeMarketIconSvg('buy'), el('span', '', 'Acquista'));
+      }
     } else {
+      button = el('button', 'market-btn-buy market-action-btn', '');
+      button.type = 'button';
+      button.dataset.addRosterPlayer = player.id;
       const candidate = validateRoster([...state.draftRoster, player.id], state.playersById, playerPrice);
-      button.disabled = state.loading || inSelected || !candidate.ok;
-      if (!inSelected && !candidate.ok) {
-        button.title = candidate.message;
-        button.textContent = candidate.code === 'over-budget' ? 'Budget'
+      button.disabled = state.loading || !candidate.ok;
+      if (candidate.ok) {
+        button.append(makeMarketIconSvg('buy'), el('span', '', 'Acquista'));
+      } else {
+        const shortReason = candidate.code === 'over-budget' ? 'Budget'
           : candidate.code === 'club-limit' ? 'Max 3 club'
           : candidate.code === 'too-many-goalkeepers' ? 'Max 2 POR'
           : candidate.code === 'too-many-field-players' ? 'Max 8 MOV'
           : 'Bloccato';
+        button.append(el('span', '', shortReason));
+        button.title = candidate.message;
       }
     }
     card.append(info, button);
@@ -1097,68 +1428,9 @@ function fillCaptainSelect(select, ids, selectedId) {
   }
   select.disabled = ids.length !== RULES.starters;
 }
-function renderSwapPreview() {
-  if (!swapPreview) return;
-  const outgoing = swapOut.value;
-  const incoming = swapIn.value;
-  const remaining = Math.max(0, RULES.maxTransfers - state.transferCount);
-  if (!outgoing || !incoming) {
-    swapPreview.textContent = '';
-    $('gameConfirmSwap').disabled = true;
-    return;
-  }
-  const next = state.roster.filter(id => id !== outgoing).concat(incoming);
-  const result = validateRoster(next, state.playersById, playerPrice, {requireComplete: true});
-  if (!result.ok) {
-    swapPreview.textContent = `Non consentito: ${result.message}`;
-    swapPreview.dataset.valid = 'false';
-    $('gameConfirmSwap').disabled = true;
-    return;
-  }
-  const local = isLocalTeamActive();
-  const canSwapNow = local ? state.rosterComplete : marketOpen();
-  swapPreview.textContent = local
-    ? `Anteprima bozza locale valida: ${result.spent}/${RULES.budget} cr (${result.remaining} residui) · ${result.goalkeepers} POR, ${result.fieldPlayers} MOV · club OK.`
-    : `Anteprima valida: ${result.spent}/${RULES.budget} cr (${result.remaining} residui) · ${result.goalkeepers} POR, ${result.fieldPlayers} MOV · club OK.`;
-  swapPreview.dataset.valid = 'true';
-  $('gameConfirmSwap').disabled = state.loading || !canSwapNow || remaining === 0;
-}
 function renderSwapControls() {
-  swapBox.hidden = !state.rosterComplete;
-  if (!state.rosterComplete) return;
-  const prevOut = swapOut.value;
-  const prevIn = swapIn.value;
-  swapOut.replaceChildren();
-  swapIn.replaceChildren();
-  for (const id of state.roster) {
-    const player = state.playersById.get(id);
-    const option = document.createElement('option');
-    option.value = id;
-    option.textContent = player ? playerLabel(player) : id;
-    swapOut.append(option);
-  }
-  if (state.roster.includes(prevOut)) swapOut.value = prevOut;
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = 'Scegli un sostituto';
-  swapIn.append(placeholder);
-  for (const player of state.players) {
-    if (state.roster.includes(player.id)) continue;
-    const option = document.createElement('option');
-    option.value = player.id;
-    option.textContent = playerLabel(player);
-    swapIn.append(option);
-  }
-  if ([...swapIn.options].some(opt => opt.value === prevIn)) swapIn.value = prevIn;
-  const remaining = Math.max(0, RULES.maxTransfers - state.transferCount);
-  if (isLocalTeamActive()) {
-    swapStatus.textContent = `Bozza locale (${activeTeamName()}) · cambi usati ${state.transferCount}/${RULES.maxTransfers} · disponibili ${remaining}. Nessuna scrittura su server.`;
-  } else {
-    swapStatus.textContent = marketOpen()
-      ? `Giornata ${currentRoundId()} · cambi usati ${state.transferCount}/${RULES.maxTransfers} · disponibili ${remaining}.`
-      : 'Per sostituire giocatori serve una giornata aperta con il primo calcio d’inizio ancora futuro.';
-  }
-  renderSwapPreview();
+  renderMarketSquad();
+  renderMarketReleaseBanner();
 }
 function renderTradeChoices() {
   // Gli scambi tra utenti sono stati disattivati: nessuna creazione o modifica consentita.
@@ -1256,8 +1528,42 @@ function renderEventPlayerOptions() {
     eventPlayer.add(new Option(playerLabel(player), player.id));
   }
 }
+function resolveSparkCalendarRound(nowMs = Date.now(), {firestoreCurrent = state.rawFirestoreCurrentRound} = {}) {
+  if (firestoreCurrent && firestoreCurrent.status === 'open') {
+    return firestoreCurrent;
+  }
+  const closedCurrentId = firestoreCurrent?.status === 'closed' && firestoreCurrent?.roundId
+    ? String(firestoreCurrent.roundId)
+    : null;
+  const closedIds = new Set(
+    (state.roundsList || [])
+      .filter(item => item && item.status === 'closed' && (item.roundId || item.id))
+      .map(item => String(item.roundId || item.id))
+  );
+  if (closedCurrentId) closedIds.add(closedCurrentId);
+  for (let r = 14; r <= SERIE_A_TOTAL_ROUNDS; r++) {
+    const rStr = String(r);
+    if (closedIds.has(rStr)) continue;
+    const officialMatches = typeof getOfficialRoundMatches === 'function'
+      ? getOfficialRoundMatches(r)
+      : (serieASnapshot?.rounds?.[rStr] || []);
+    const summary = computeOfficialRoundKickoffSummary(officialMatches, r);
+    const ms = summary?.firstKickoffMs;
+    if (ms != null && ms > nowMs) {
+      return {
+        roundId: rStr,
+        kickoffAt: new Date(ms),
+        status: 'open',
+        scoringComplete: false,
+        source: 'serie-a-auto-calendar'
+      };
+    }
+  }
+  return firestoreCurrent || null;
+}
 function applyActiveRoundData(data) {
-  state.activeRound = data || null;
+  state.rawFirestoreCurrentRound = data || null;
+  state.activeRound = resolveSparkCalendarRound(Date.now(), {firestoreCurrent: state.rawFirestoreCurrentRound});
   if (!state.activeRound) {
     state.transferCount = 0;
     const nextTarget = resolveCountdownTarget();
@@ -1294,6 +1600,9 @@ function attachActiveRoundListener() {
     const prevId = currentRoundId();
     const prevStatus = state.activeRound?.status || null;
     applyActiveRoundData(snap.exists() ? snap.data() : null);
+    if (state.selectedLeague && currentRoundId() && currentRoundId() !== prevId) {
+      void loadLeagueLineup(state.selectedLeague.id);
+    }
     if (state.rosterComplete && currentRoundId() && (currentRoundId() !== prevId || prevStatus !== state.activeRound?.status)) {
       getDoc(doc(state.db, 'fantasyTransfers', state.uid, 'rounds', currentRoundId()))
         .then(transferDoc => {
@@ -2782,6 +3091,17 @@ function updateDashboardCountdown() {
   const roundStatusEl = $('gameRoundStatus');
   if (roundStatusEl && target && !(currentRoundId() && roundKickoff())) {
     roundStatusEl.textContent = target.sub;
+  }
+  if (diff <= 0 && state.activeRound?.status === 'open') {
+    const prevId = currentRoundId();
+    if (state.activeRound.source === 'serie-a-auto-calendar') {
+      applyActiveRoundData(state.rawFirestoreCurrentRound);
+      if (state.selectedLeague && currentRoundId() && currentRoundId() !== prevId) {
+        void loadLeagueLineup(state.selectedLeague.id);
+      }
+    } else if (futsalPitch && !futsalPitch.classList.contains('is-readonly') && !canEditPitchLineup()) {
+      updateRoundForms();
+    }
   }
   syncLineupMainStatus();
 }
@@ -4991,6 +5311,9 @@ async function loadRoundsAndMatches(preferredRoundId) {
   } else {
     state.roundsList = [];
   }
+  if (state.activeRound?.source === 'serie-a-auto-calendar' || !state.rawFirestoreCurrentRound || state.rawFirestoreCurrentRound.status !== 'open') {
+    applyActiveRoundData(state.rawFirestoreCurrentRound);
+  }
   const nextRound = String(
     preferredRoundId
     || state.selectedMatchesRound
@@ -5690,10 +6013,12 @@ async function performMarketSwap(outgoingId, incomingId) {
     }
     const roundRef = doc(state.db, 'fantasyRounds', 'current');
     const roundSnap = await transaction.get(roundRef);
-    if (!roundSnap.exists()) throw new Error('Non c’è una giornata aperta: il mercato è chiuso.');
-    const round = roundSnap.data();
-    const kickoff = round.kickoffAt?.toDate?.();
-    if (round.status !== 'open' || !kickoff || kickoff.getTime() <= Date.now()) {
+    const round = resolveSparkCalendarRound(Date.now(), {
+      firestoreCurrent: roundSnap.exists() ? roundSnap.data() : null
+    });
+    if (!round || round.status !== 'open') throw new Error('Non c’è una giornata aperta: il mercato è chiuso.');
+    const kickoffMs = parseKickoffTimestampMs(round.kickoffAt);
+    if (kickoffMs == null || kickoffMs <= Date.now()) {
       throw new Error('Il mercato chiude al primo calcio d’inizio della giornata.');
     }
     const roundId = String(round.roundId);
@@ -6551,38 +6876,330 @@ function runAction(promise) {
   });
 }
 
+function setReleaseModalError(message = '') {
+  if (!marketReleaseModalError) return;
+  marketReleaseModalError.textContent = message;
+  marketReleaseModalError.hidden = !message;
+}
+function closeMarketReleaseModal(force = false) {
+  if (state.releasingPlayer && !force) return;
+  state.pendingReleaseConfirmId = null;
+  state.pendingReleaseFromRoster = false;
+  setReleaseModalError('');
+  if (marketReleaseConfirmBtn) {
+    marketReleaseConfirmBtn.disabled = false;
+    marketReleaseConfirmBtn.textContent = 'Conferma svincolo';
+  }
+  if (marketReleaseCancelBtn) marketReleaseCancelBtn.disabled = false;
+  if (marketReleaseCloseBtn) marketReleaseCloseBtn.disabled = false;
+  if (marketReleaseModal) marketReleaseModal.hidden = true;
+}
+function openMarketReleaseModal(playerId, options = {}) {
+  if (!playerId || state.loading || state.releasingPlayer) return;
+  const player = state.playersById.get(playerId);
+  if (!player) return;
+  const ids = state.rosterComplete ? state.roster : state.draftRoster;
+  if (!ids.includes(playerId)) return;
+  if (state.rosterComplete && !canReleaseOfficialPlayer()) {
+    return flash('Il mercato è chiuso o hai già usato i 3 cambi di giornata.', true);
+  }
+  if (!marketReleaseModal) {
+    return;
+  }
+
+  const priceOut = playerPrice(player);
+  const summary = rosterSummary(ids, state.playersById, playerPrice);
+  const pendingBuy = state.rosterComplete && state.pendingBuyId ? state.playersById.get(state.pendingBuyId) : null;
+  const afterCredits = pendingBuy
+    ? summary.remaining + priceOut - playerPrice(pendingBuy)
+    : summary.remaining + priceOut;
+
+  state.pendingReleaseConfirmId = playerId;
+  state.pendingReleaseFromRoster = Boolean(options.fromRoster);
+  setReleaseModalError('');
+
+  if (marketReleaseModalTitle) {
+    marketReleaseModalTitle.textContent = `Vuoi davvero svincolare ${player.name}?`;
+  }
+  if (marketReleaseModalAvatar) {
+    marketReleaseModalAvatar.replaceChildren(createPlayerAvatarElement(player, 'list'));
+  }
+  if (marketReleaseModalName) marketReleaseModalName.textContent = player.name;
+  if (marketReleaseModalMeta) {
+    marketReleaseModalMeta.textContent = `${player.teamName} · ${roleLongLabel(player)} (${roleLabel(player)})`;
+  }
+  if (marketReleaseModalRecovered) {
+    marketReleaseModalRecovered.textContent = `+${priceOut} cr`;
+  }
+  if (marketReleaseModalAfterLabel) {
+    marketReleaseModalAfterLabel.textContent = pendingBuy
+      ? `Dopo cambio con ${pendingBuy.name}`
+      : 'Disponibili dopo svincolo';
+  }
+  if (marketReleaseModalAfter) {
+    marketReleaseModalAfter.textContent = `${afterCredits} cr`;
+  }
+  if (marketReleaseModalNote) {
+    if (!state.rosterComplete) {
+      marketReleaseModalNote.className = 'release-modal-note is-neutral';
+      marketReleaseModalNote.textContent = 'Il giocatore verrà rimosso dalla tua bozza e i crediti saranno subito disponibili per un nuovo acquisto.';
+    } else if (pendingBuy) {
+      const candidateIds = state.roster.filter(id => id !== playerId).concat(pendingBuy.id);
+      const valid = validateRoster(candidateIds, state.playersById, playerPrice, {requireComplete: true});
+      marketReleaseModalNote.className = valid.ok ? 'release-modal-note is-neutral' : 'release-modal-note';
+      marketReleaseModalNote.textContent = valid.ok
+        ? `Confermando completi subito la sostituzione: dentro ${pendingBuy.name} (-${playerPrice(pendingBuy)} cr), usando 1 dei ${RULES.maxTransfers} cambi di giornata.`
+        : valid.message;
+      if (!valid.ok) {
+        setReleaseModalError(valid.message);
+      }
+    } else {
+      const used = Math.min(state.transferCount, RULES.maxTransfers);
+      marketReleaseModalNote.className = 'release-modal-note';
+      marketReleaseModalNote.textContent = `Lo slot e i ${priceOut} cr verranno liberati per scegliere un sostituto ${roleLongLabel(player)}. Il cambio (${used}/${RULES.maxTransfers} usati) sarà scalato alla conferma del nuovo acquisto.`;
+    }
+  }
+  if (marketReleaseConfirmBtn) {
+    const blockedByValidation = Boolean(
+      state.rosterComplete &&
+      pendingBuy &&
+      !validateRoster(state.roster.filter(id => id !== playerId).concat(pendingBuy.id), state.playersById, playerPrice, {requireComplete: true}).ok
+    );
+    marketReleaseConfirmBtn.disabled = blockedByValidation;
+    marketReleaseConfirmBtn.textContent = 'Conferma svincolo';
+  }
+  if (marketReleaseCancelBtn) marketReleaseCancelBtn.disabled = false;
+  if (marketReleaseCloseBtn) marketReleaseCloseBtn.disabled = false;
+
+  marketReleaseModal.hidden = false;
+  marketReleaseCancelBtn?.focus?.();
+}
+function executeMarketTransfer(outgoingId, incomingId) {
+  if (!outgoingId || !incomingId || state.loading || state.releasingPlayer) return Promise.resolve(false);
+  const outPlayer = state.playersById.get(outgoingId);
+  const inPlayer = state.playersById.get(incomingId);
+  state.loading = true;
+  state.releasingPlayer = true;
+  renderRoster();
+  return performMarketSwap(outgoingId, incomingId)
+    .then(() => {
+      state.pendingReleaseId = null;
+      state.pendingBuyId = null;
+      flash(`Acquisto completato: dentro ${inPlayer?.name || incomingId} al posto di ${outPlayer?.name || outgoingId}.`);
+      return true;
+    })
+    .catch(error => {
+      const message = error?.message || 'Operazione non riuscita. Verifica la connessione e riprova.';
+      setStatus(message, true);
+      flash(message, true);
+      return false;
+    })
+    .finally(() => {
+      state.releasingPlayer = false;
+      state.loading = false;
+      renderRoster();
+    });
+}
+function confirmMarketRelease() {
+  if (state.releasingPlayer || state.loading) return;
+  const playerId = state.pendingReleaseConfirmId;
+  if (!playerId) return closeMarketReleaseModal(true);
+  const player = state.playersById.get(playerId);
+  const fromRoster = state.pendingReleaseFromRoster;
+
+  if (!state.rosterComplete) {
+    if (!state.draftRoster.includes(playerId)) {
+      closeMarketReleaseModal(true);
+      return;
+    }
+    state.releasingPlayer = true;
+    if (marketReleaseConfirmBtn) {
+      marketReleaseConfirmBtn.disabled = true;
+      marketReleaseConfirmBtn.textContent = 'Svincolo…';
+    }
+    if (marketReleaseCancelBtn) marketReleaseCancelBtn.disabled = true;
+    if (marketReleaseCloseBtn) marketReleaseCloseBtn.disabled = true;
+    try {
+      const recovered = player ? playerPrice(player) : 0;
+      state.draftRoster = state.draftRoster.filter(id => id !== playerId);
+      state.confirmClearDraft = false;
+      if (isLocalTeamActive()) persistCurrentLocalDraft();
+      const afterSummary = rosterSummary(state.draftRoster, state.playersById, playerPrice);
+      state.releasingPlayer = false;
+      closeMarketReleaseModal(true);
+      renderRoster();
+      flash(`${player?.name || 'Giocatore'} svincolato (+${recovered} cr · disponibili ${afterSummary.remaining} cr).`);
+    } catch (error) {
+      state.releasingPlayer = false;
+      setReleaseModalError(error?.message || 'Errore durante lo svincolo.');
+      if (marketReleaseConfirmBtn) {
+        marketReleaseConfirmBtn.disabled = false;
+        marketReleaseConfirmBtn.textContent = 'Conferma svincolo';
+      }
+      if (marketReleaseCancelBtn) marketReleaseCancelBtn.disabled = false;
+      if (marketReleaseCloseBtn) marketReleaseCloseBtn.disabled = false;
+    }
+    return;
+  }
+
+  if (!state.roster.includes(playerId)) {
+    closeMarketReleaseModal(true);
+    return;
+  }
+  if (!canReleaseOfficialPlayer()) {
+    closeMarketReleaseModal(true);
+    return flash('Il mercato è chiuso o hai già usato i 3 cambi di giornata.', true);
+  }
+  if (state.pendingBuyId) {
+    const incomingId = state.pendingBuyId;
+    if (marketReleaseConfirmBtn) {
+      marketReleaseConfirmBtn.disabled = true;
+      marketReleaseConfirmBtn.textContent = 'Operazione in corso…';
+    }
+    if (marketReleaseCancelBtn) marketReleaseCancelBtn.disabled = true;
+    if (marketReleaseCloseBtn) marketReleaseCloseBtn.disabled = true;
+    executeMarketTransfer(playerId, incomingId).then(ok => {
+      if (ok) {
+        closeMarketReleaseModal(true);
+      } else {
+        setReleaseModalError('Impossibile completare lo svincolo con sostituzione. Riprova.');
+        if (marketReleaseConfirmBtn) {
+          marketReleaseConfirmBtn.disabled = false;
+          marketReleaseConfirmBtn.textContent = 'Conferma svincolo';
+        }
+        if (marketReleaseCancelBtn) marketReleaseCancelBtn.disabled = false;
+        if (marketReleaseCloseBtn) marketReleaseCloseBtn.disabled = false;
+      }
+    });
+    return;
+  }
+
+  const recovered = player ? playerPrice(player) : 0;
+  const afterSummary = rosterSummary(state.roster, state.playersById, playerPrice);
+  const available = afterSummary.remaining + recovered;
+  state.pendingReleaseId = playerId;
+  state.pendingBuyId = null;
+  closeMarketReleaseModal(true);
+  if (fromRoster) {
+    document.querySelector('[data-app-tab="mercato"]')?.click();
+  }
+  renderRoster();
+  flash(`${player?.name || 'Giocatore'} svincolato (+${recovered} cr · disponibili ${available} cr): ora premi Acquista sul nuovo giocatore.`);
+}
+function handleMarketReleaseAction(playerId, options = {}) {
+  openMarketReleaseModal(playerId, options);
+}
+function handleMarketBuyAction(playerId) {
+  if (!playerId || state.loading || state.releasingPlayer) return;
+  if (!state.rosterComplete) {
+    if (state.draftRoster.includes(playerId)) return;
+    const result = validateRoster([...state.draftRoster, playerId], state.playersById, playerPrice);
+    if (!result.ok) return flash(result.message, true);
+    state.draftRoster = [...state.draftRoster, playerId];
+    state.confirmClearDraft = false;
+    if (isLocalTeamActive()) persistCurrentLocalDraft();
+    renderRoster();
+    return;
+  }
+  if (!canReleaseOfficialPlayer()) {
+    return flash('Il mercato è chiuso o hai già usato i 3 cambi di giornata.', true);
+  }
+  if (state.pendingReleaseId) {
+    executeMarketTransfer(state.pendingReleaseId, playerId);
+    return;
+  }
+  const player = state.playersById.get(playerId);
+  state.pendingBuyId = playerId;
+  renderRoster();
+  if (marketSquadSection) {
+    marketSquadSection.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+  flash(`Hai scelto ${player?.name || 'il giocatore'}: clicca Svincola su chi vuoi cedere dalla tua rosa.`);
+}
+
 // --- Event listeners ---
+if (marketReleaseConfirmBtn) marketReleaseConfirmBtn.addEventListener('click', confirmMarketRelease);
+if (marketReleaseCancelBtn) marketReleaseCancelBtn.addEventListener('click', () => closeMarketReleaseModal());
+if (marketReleaseCloseBtn) marketReleaseCloseBtn.addEventListener('click', () => closeMarketReleaseModal());
+if (marketReleaseModal) {
+  marketReleaseModal.addEventListener('click', event => {
+    if (event.target === marketReleaseModal) closeMarketReleaseModal();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !marketReleaseModal.hidden) closeMarketReleaseModal();
+  });
+}
+
 searchBox.addEventListener('input', () => { renderLimit = 30; renderPlayerPicker(); });
 teamFilter.addEventListener('change', () => { renderLimit = 30; renderPlayerPicker(); });
 if (roleFilter) roleFilter.addEventListener('change', () => { renderLimit = 30; renderPlayerPicker(); });
+if (marketRoleTabs) {
+  marketRoleTabs.addEventListener('click', event => {
+    const tab = targetElement(event)?.closest('[data-market-role]');
+    if (!tab || !roleFilter) return;
+    roleFilter.value = tab.dataset.marketRole || '';
+    renderLimit = 30;
+    renderPlayerPicker();
+  });
+}
 moreButton.addEventListener('click', () => { renderLimit += 30; renderPlayerPicker(); });
 
+if (marketSquadList) {
+  marketSquadList.addEventListener('click', event => {
+    const elNode = targetElement(event);
+    const cancelBtn = elNode?.closest('[data-market-cancel-release]');
+    if (cancelBtn && !state.loading && !state.releasingPlayer) {
+      state.pendingReleaseId = null;
+      renderRoster();
+      return;
+    }
+    const releaseBtn = elNode?.closest('[data-market-release]');
+    if (releaseBtn) handleMarketReleaseAction(releaseBtn.dataset.marketRelease);
+  });
+}
+if (marketFilterRoleBtn) {
+  marketFilterRoleBtn.addEventListener('click', () => {
+    const roleTarget = marketFilterRoleBtn.dataset.filterRoleTarget || '';
+    if (roleFilter) {
+      roleFilter.value = roleTarget;
+      renderLimit = 30;
+      renderPlayerPicker();
+      playerGrid.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+  });
+}
+if (marketCancelPendingBtn) {
+  marketCancelPendingBtn.addEventListener('click', () => {
+    if (state.releasingPlayer || state.loading) return;
+    state.pendingReleaseId = null;
+    state.pendingBuyId = null;
+    renderRoster();
+  });
+}
+
 playerGrid.addEventListener('click', event => {
-  const button = targetElement(event)?.closest('[data-add-roster-player]');
-  if (!button || state.loading) return;
-  const id = button.dataset.addRosterPlayer;
-  if (state.rosterComplete) {
-    swapIn.value = id;
-    renderSwapPreview();
-    swapBox.scrollIntoView({behavior: 'smooth', block: 'center'});
+  const elNode = targetElement(event);
+  if (!elNode || state.loading || state.releasingPlayer) return;
+  const cancelBtn = elNode.closest('[data-market-cancel-release]');
+  if (cancelBtn) {
+    state.pendingReleaseId = null;
+    renderRoster();
     return;
   }
-  if (state.draftRoster.includes(id)) return;
-  const result = validateRoster([...state.draftRoster, id], state.playersById, playerPrice);
-  if (!result.ok) return flash(result.message, true);
-  state.draftRoster = [...state.draftRoster, id];
-  state.confirmClearDraft = false;
-  if (isLocalTeamActive()) persistCurrentLocalDraft();
-  renderRoster();
+  const releaseBtn = elNode.closest('[data-market-release]');
+  if (releaseBtn) {
+    handleMarketReleaseAction(releaseBtn.dataset.marketRelease);
+    return;
+  }
+  const buyBtn = elNode.closest('[data-add-roster-player]');
+  if (buyBtn) handleMarketBuyAction(buyBtn.dataset.addRosterPlayer);
 });
 
 rosterList.addEventListener('click', event => {
   const button = targetElement(event)?.closest('[data-remove-roster-player]');
-  if (!button || state.loading || state.rosterComplete) return;
-  state.draftRoster = state.draftRoster.filter(id => id !== button.dataset.removeRosterPlayer);
-  state.confirmClearDraft = false;
-  if (isLocalTeamActive()) persistCurrentLocalDraft();
-  renderRoster();
+  if (!button || state.loading || state.releasingPlayer) return;
+  const playerId = button.dataset.removeRosterPlayer;
+  handleMarketReleaseAction(playerId, {fromRoster: true});
 });
 
 if (commitRosterButton) {
@@ -6614,24 +7231,6 @@ if (confirmClearDraftNo) {
     renderRoster();
   });
 }
-
-swapOut.addEventListener('change', renderSwapPreview);
-swapIn.addEventListener('change', renderSwapPreview);
-$('gameConfirmSwap').addEventListener('click', () => {
-  const outgoing = swapOut.value;
-  const incoming = swapIn.value;
-  if (!incoming || !outgoing) return;
-  state.loading = true;
-  runAction(
-    performMarketSwap(outgoing, incoming)
-      .then(() => {
-        swapStatus.textContent = 'Sostituzione salvata.';
-        flash('Sostituzione completata.');
-        swapIn.value = '';
-      })
-      .finally(() => { state.loading = false; renderRoster(); })
-  );
-});
 
 $('createLeagueForm').addEventListener('submit', event => runAction(createLeague(event)));
 $('joinLeagueForm').addEventListener('submit', event => runAction(joinLeague(event)));
@@ -7388,6 +7987,7 @@ window.addEventListener('futsal-auth-state', event => {
     state.confirmSyncKickoff = false;
     state.pendingSyncKickoffData = null;
     state.activeRound = null;
+    state.rawFirestoreCurrentRound = null;
     state.weekStarters = [];
     state.weekCaptain = null;
     state.selectedBenchId = null;
@@ -7884,7 +8484,7 @@ function buildLocalAdminOverview() {
   const currentNum = current ? Number(current.roundId) : null;
   const nextNum = currentNum ? currentNum + 1 : 14;
   const nextRoundMatches = serieASnapshot?.rounds?.[String(nextNum)] || [];
-  const kickoffMs = current?.kickoffAt?.toDate ? current.kickoffAt.toDate().getTime() : (typeof current?.kickoffAt?.toMillis === 'function' ? current.kickoffAt.toMillis() : null);
+  const kickoffMs = parseKickoffTimestampMs(current?.kickoffAt);
   return {
     mode: 'spark-firestore-direct',
     enabled: false,

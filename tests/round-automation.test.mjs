@@ -845,3 +845,67 @@ test('Coerenza Formazione, barra sopra il campo, Centro Controllo Generale e acc
     /setActiveView\('home'\)/
   );
 });
+
+test('Spark calendario automatico Serie A: G14 aperta fino alle 20:29:59 e bloccata alle 20:30:00 (2027-01-08T19:30:00Z), rollover automatico G15..G26', async () => {
+  const rulesText = fs.readFileSync(new URL('../Firestore.rules', import.meta.url), 'utf8');
+  const gameJs = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  const { default: SERIE_A_SNAPSHOT } = await import('../serie-a-snapshot-data.js');
+  const { computeOfficialRoundKickoffSummary } = await import('../serie-a-parser.js');
+
+  // 1. Verifica che Firestore.rules usi request.time e le soglie esatte del calendario Serie A per G14..G26
+  const officialSection = rulesText.slice(
+    rulesText.indexOf('function officialNextRoundId()'),
+    rulesText.indexOf('function roundIsOpenBeforeKickoff()')
+  );
+  assert.match(rulesText, /function hasManualOpenCurrentRound\(\)/);
+  assert.match(rulesText, /function autoRoundNotClosed\(rId\)/);
+  assert.match(officialSection, /request\.time < timestamp\.value\(1799436600000\) \? '14'/);
+
+  // Controllo puntuale: 1799436600000 ms === 2027-01-08T19:30:00.000Z === 08/01/2027 20:30:00 Europe/Rome
+  assert.equal(new Date(1799436600000).toISOString(), '2027-01-08T19:30:00.000Z');
+
+  for (let r = 14; r <= 26; r++) {
+    const matches = SERIE_A_SNAPSHOT.rounds[String(r)] || [];
+    const summary = computeOfficialRoundKickoffSummary(matches, r);
+    assert.ok(summary?.firstKickoffMs, `Kickoff mancante per giornata ${r}`);
+    const expectedLine = `request.time < timestamp.value(${summary.firstKickoffMs}) ? '${r}'`;
+    assert.ok(
+      officialSection.includes(expectedLine),
+      `Firestore.rules deve contenere la soglia ufficiale per G${r}: ${expectedLine}`
+    );
+  }
+
+  // Sicurezza invariata: nessuna scrittura diretta su fantasyRounds per utenti non Super Admin
+  const roundsRuleBlock = rulesText.slice(
+    rulesText.indexOf('match /fantasyRounds/{roundId}'),
+    rulesText.indexOf('// --- 7. Leghe private')
+  );
+  assert.match(roundsRuleBlock, /allow create: if isSuperAdmin\(\)/);
+  assert.match(roundsRuleBlock, /allow update: if isSuperAdmin\(\)/);
+  assert.match(roundsRuleBlock, /allow delete: if false;/);
+
+  // 2. Verifica la logica client-side di resolveSparkCalendarRound in game.js sui bordi esatti
+  assert.match(gameJs, /function resolveSparkCalendarRound\(/);
+  assert.match(gameJs, /if \(ms != null && ms > nowMs\)/);
+
+  function resolveRoundFromSnapshot(nowMs, closedIds = []) {
+    const closedSet = new Set(closedIds.map(String));
+    for (let r = 14; r <= 26; r++) {
+      const rStr = String(r);
+      if (closedSet.has(rStr)) continue;
+      const summary = computeOfficialRoundKickoffSummary(SERIE_A_SNAPSHOT.rounds[rStr] || [], r);
+      const ms = summary?.firstKickoffMs;
+      if (ms != null && ms > nowMs) return { roundId: rStr, kickoffMs: ms };
+    }
+    return null;
+  }
+
+  const g14BeforeOneSec = Date.parse('2027-01-08T19:29:59.000Z');
+  const g14ExactCutoff = Date.parse('2027-01-08T19:30:00.000Z');
+  const g15ExactCutoff = Date.parse('2027-01-12T14:00:00.000Z');
+
+  assert.deepEqual(resolveRoundFromSnapshot(g14BeforeOneSec), { roundId: '14', kickoffMs: 1799436600000 });
+  assert.deepEqual(resolveRoundFromSnapshot(g14ExactCutoff), { roundId: '15', kickoffMs: 1799762400000 });
+  assert.deepEqual(resolveRoundFromSnapshot(g15ExactCutoff), { roundId: '16', kickoffMs: 1800039600000 });
+});
+

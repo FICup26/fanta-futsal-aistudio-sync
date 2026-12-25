@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1528">
+  <meta name="theme-color" content="#176b45">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1286,28 +1286,31 @@
     @media (min-width:861px){.formation-pitch-wrap{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)}}
   </style>
   <style id="ficup-global-theme">
-    /* === FICUP NEWS SPORT EDITORIAL PREMIUM === */
+    /* === FICUP · FANTA FUTSAL SERIE A KINTO BRAND IDENTITY === */
     :root{
       --ed-bg:#faf7ef;
       --ed-surface:#ffffff;
-      --ed-surface-alt:#f3ede0;
-      --ed-border:#e4dcc8;
+      --ed-surface-alt:#f0f6f0;
+      --ed-border:#d7e3d9;
+      --ed-green:#176b45;
+      --ed-green-light:#27865a;
+      --ed-green-deep:#125838;
+      --ed-green-dark:#125838;
+      --ed-green-soft:#e7f1e9;
+      --ed-green-pale:#f0f6f0;
       --ed-navy:#0b1528;
       --ed-navy2:#132342;
-      --ed-ink:#0f172a;
-      --ed-muted:#5a667c;
-      --ed-gold:#b88000;
-      --ed-gold-deep:#996900;
-      --ed-gold-bright:#d69a0e;
-      --ed-gold-dark:#704900;
-      --ed-gold-soft:#f9efd2;
-      --ed-green:var(--ed-gold-dark);
-      --ed-green-dark:#4f3300;
-      --ed-green-light:var(--ed-gold-deep);
-      --ed-lime:var(--ed-gold);
-      --ed-lime-bright:var(--ed-gold-bright);
-      --ed-lime-dark:var(--ed-gold-dark);
-      --ed-lime-soft:var(--ed-gold-soft);
+      --ed-ink:#17251d;
+      --ed-muted:#66736a;
+      --ed-gold:#c6a052;
+      --ed-gold-deep:#ab8538;
+      --ed-gold-bright:#d9b66b;
+      --ed-gold-dark:#8c6b27;
+      --ed-gold-soft:#f6efe0;
+      --ed-lime:var(--ed-green-light);
+      --ed-lime-bright:var(--ed-green-light);
+      --ed-lime-dark:var(--ed-green);
+      --ed-lime-soft:var(--ed-green-soft);
       --ed-silver:#94a3b8;
       --ed-bronze:#cd7f32;
       --ed-red:#ef233c;
@@ -1316,22 +1319,22 @@
       --ink:var(--ed-ink);
       --deep:var(--ed-navy);
       --deep2:var(--ed-navy2);
-      --panel:var(--ed-navy);
+      --panel:var(--ed-navy2);
       --paper:var(--ed-bg);
       --surface:var(--ed-surface);
-      --sand:var(--ed-surface-alt);
+      --sand:var(--ed-green-pale);
       --border:var(--ed-border);
       --white:var(--ed-surface);
       --muted:var(--ed-muted);
-      --line:rgba(112,73,0,.24);
+      --line:rgba(198,160,82,.35);
       --darkline:var(--ed-border);
-      --lime:var(--ed-gold-bright);
+      --lime:var(--ed-green-light);
       --gold:var(--ed-gold);
       --gold-dark:var(--ed-gold-dark);
       --gold-soft:var(--ed-gold-soft);
       --red:var(--ed-red);
-      --green:var(--ed-gold-dark);
-      --forest:var(--ed-navy);
+      --green:var(--ed-green);
+      --forest:var(--ed-green);
       --shadow:0 10px 28px rgba(11,21,40,.085);
       --font-sans:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
       --font-display:'Barlow Condensed','Plus Jakarta Sans',system-ui,sans-serif;
@@ -1384,8 +1387,8 @@
       transform:skewX(-10deg);box-shadow:0 3px 10px rgba(11,21,40,.14);
     }
     .ed-skew-tag > span{display:inline-block;transform:skewX(10deg)}
-    .ed-skew-tag.is-lime,.ed-skew-tag.is-gold,.ed-skew-tag.is-green{background:linear-gradient(135deg,#b88000 0%,#704900 100%);color:#ffffff}
-    .ed-skew-tag.is-navy{background:var(--ed-navy);color:#f0c040}
+    .ed-skew-tag.is-lime,.ed-skew-tag.is-gold,.ed-skew-tag.is-green{background:linear-gradient(135deg,#27865a 0%,#176b45 100%);color:#ffffff;border-bottom:1.5px solid var(--ed-gold-bright)}
+    .ed-skew-tag.is-navy{background:var(--ed-navy2);color:#d9b66b}
 
     /* 3D Trend Pills & Outcome Badges */
     .trend-pill{
@@ -1394,9 +1397,9 @@
       font-size:11px;font-weight:800;line-height:1.1;
       font-variant-numeric:tabular-nums;white-space:nowrap;
     }
-    .trend-pill.is-up{background:var(--ed-gold-soft);color:var(--ed-gold-dark);border:1px solid rgba(184,128,0,.45)}
+    .trend-pill.is-up{background:var(--ed-green-soft);color:var(--ed-green);border:1px solid rgba(23,107,69,.32)}
     .trend-pill.is-down{background:var(--ed-red-soft);color:var(--ed-red-dark);border:1px solid rgba(239,35,60,.34)}
-    .trend-pill.is-flat{background:var(--ed-surface-alt);color:var(--ed-muted);border:1px solid var(--ed-border)}
+    .trend-pill.is-flat{background:var(--ed-green-pale);color:var(--ed-muted);border:1px solid var(--ed-border)}
     .trend-pill.is-empty{background:transparent;color:var(--ed-muted);border:1px dashed var(--ed-border)}
     .trend-arrow-3d{
       width:20px;height:20px;flex:none;display:inline-block;
@@ -1408,110 +1411,111 @@
       font-family:var(--font-display);font-size:12px;font-weight:800;
       letter-spacing:.05em;text-transform:uppercase;line-height:1.1;
     }
-    .outcome-badge.is-win{background:linear-gradient(135deg,#b88000 0%,#704900 100%);color:#ffffff;border:1px solid rgba(112,73,0,.45)}
-    .outcome-badge.is-draw{background:var(--ed-surface-alt);color:var(--ed-navy);border:1px solid var(--ed-border)}
+    .outcome-badge.is-win{background:linear-gradient(135deg,#27865a 0%,#176b45 100%);color:#ffffff;border:1px solid rgba(23,107,69,.4)}
+    .outcome-badge.is-draw{background:var(--ed-green-pale);color:var(--ed-navy2);border:1px solid var(--ed-border)}
     .outcome-badge.is-loss{background:var(--ed-red-soft);color:var(--ed-red-dark);border:1px solid rgba(239,35,60,.4)}
-    .outcome-badge.is-empty{background:var(--ed-surface-alt);color:var(--ed-muted);border:1px solid var(--ed-border)}
+    .outcome-badge.is-empty{background:var(--ed-green-pale);color:var(--ed-muted);border:1px solid var(--ed-border)}
     .outcome-badge[hidden]{display:none!important}
 
     /* --- Header / Topnav / Mobile Drawer / 5-Tab Bottom Bar --- */
     .topbar{
-      background:linear-gradient(135deg,#070f1e 0%,#0b1528 58%,#112240 100%)!important;
-      border-bottom:2px solid rgba(184,128,0,.68)!important;
+      background:linear-gradient(135deg,#176b45 0%,#1c784f 56%,#135a3a 100%)!important;
+      border-bottom:2px solid var(--ed-gold)!important;
       color:#ffffff!important;
-      box-shadow:0 6px 22px rgba(7,15,30,.22)!important;
+      box-shadow:0 6px 22px rgba(11,21,40,.18)!important;
       position:sticky;top:0;z-index:20!important;
     }
     .nav{gap:12px}
     .brand{color:#ffffff!important;letter-spacing:.06em;font-family:var(--font-display)}
-    .brand img{border:2px solid rgba(214,154,14,.85)!important;border-radius:10px!important}
-    .brand small{color:#f0c040!important;letter-spacing:.14em;font-weight:800}
-    .navlinks{display:flex;align-items:center;gap:6px!important;flex-wrap:nowrap!important;white-space:nowrap;color:#cfd9ea!important}
+    .brand img{border:2px solid var(--ed-gold-bright)!important;border-radius:10px!important}
+    .brand small{color:var(--ed-gold-bright)!important;letter-spacing:.14em;font-weight:800}
+    .navlinks{display:flex;align-items:center;gap:6px!important;flex-wrap:nowrap!important;white-space:nowrap;color:#e7f1e9!important}
     .navlinks a{
       display:inline-flex;align-items:center;gap:6px;
       padding:7px 10px!important;border-radius:999px;
-      color:#d7e1f2!important;font-size:12.5px!important;font-weight:750!important;
+      color:#edf5ef!important;font-size:12.5px!important;font-weight:750!important;
       transition:background .15s ease,color .15s ease;
     }
-    .navlinks a svg{width:15px;height:15px;flex:none;opacity:.85}
-    .navlinks a:hover{background:rgba(255,255,255,.08);color:#ffffff!important}
+    .navlinks a svg{width:15px;height:15px;flex:none;opacity:.9}
+    .navlinks a:hover{background:rgba(255,255,255,.12);color:#ffffff!important}
     .navlinks a.is-active,.navlinks a[aria-current="page"]{
-      background:rgba(184,128,0,.22)!important;color:#f0c040!important;
-      box-shadow:inset 0 0 0 1px rgba(214,154,14,.55);
+      background:rgba(11,21,40,.28)!important;color:#ffffff!important;
+      box-shadow:inset 0 0 0 1px var(--ed-gold-bright);
     }
     .header-admin-calc-btn{
       display:inline-flex;align-items:center;gap:4px;
       min-height:36px;padding:6px 11px;border-radius:9px;
-      border:1px solid rgba(214,154,14,.72);
-      background:linear-gradient(135deg,#d69a0e 0%,#a87200 100%);
-      color:#160e00;font-size:11.5px;font-weight:900;letter-spacing:.02em;
+      border:1px solid var(--ed-gold-bright);
+      background:linear-gradient(135deg,#132342 0%,#0b1528 100%);
+      color:#ffffff;font-size:11.5px;font-weight:900;letter-spacing:.02em;
       cursor:pointer;white-space:nowrap;flex:none;
-      box-shadow:0 4px 12px rgba(184,128,0,.32);
+      box-shadow:0 4px 12px rgba(11,21,40,.26);
     }
-    .header-admin-calc-btn:hover{filter:brightness(1.06)}
+    .header-admin-calc-btn:hover{filter:brightness(1.12)}
     @media (max-width:420px){
       .header-admin-calc-btn{padding:6px 8px;font-size:10.5px;min-height:34px}
     }
     .nav-secondary{
       display:inline-flex;align-items:center;gap:4px;
-      margin-left:6px;padding-left:8px;border-left:1px solid rgba(255,255,255,.16);
+      margin-left:6px;padding-left:8px;border-left:1px solid rgba(255,255,255,.2);
     }
     @media (max-width:860px){.navlinks{display:none!important}}
 
     .pwa-install-btn{
-      background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.22)!important;
+      background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.26)!important;
       color:#ffffff!important;border-radius:9px!important;font-weight:750!important;
       min-height:36px!important;padding:6px 11px!important;font-size:11.5px!important;
     }
     .nav-toggle{
-      border-radius:10px!important;border:1px solid rgba(255,255,255,.22)!important;
-      background:rgba(255,255,255,.08)!important;color:#ffffff!important;
+      border-radius:10px!important;border:1px solid rgba(255,255,255,.28)!important;
+      background:rgba(255,255,255,.12)!important;color:#ffffff!important;
       width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
     }
-    .nav-toggle:hover,.nav-toggle:focus-visible{background:rgba(184,128,0,.24)!important;border-color:var(--ed-gold-bright)!important}
+    .nav-toggle:hover,.nav-toggle:focus-visible{background:rgba(11,21,40,.28)!important;border-color:var(--ed-gold-bright)!important}
 
     .nav-cta,.btn{
-      background:linear-gradient(135deg,#d69a0e 0%,#a87200 100%)!important;
-      color:#160e00!important;border:0!important;border-radius:11px!important;
-      font-weight:850!important;box-shadow:0 6px 16px rgba(184,128,0,.32)!important;
-      transition:transform .15s ease,box-shadow .15s ease;
+      background:linear-gradient(135deg,#27865a 0%,#176b45 100%)!important;
+      color:#ffffff!important;border:1px solid rgba(23,107,69,.25)!important;border-radius:11px!important;
+      font-weight:850!important;box-shadow:0 6px 16px rgba(23,107,69,.26)!important;
+      transition:transform .15s ease,box-shadow .15s ease,filter .15s ease;
     }
-    .nav-cta:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(184,128,0,.42)!important}
+    .nav-cta{border:1px solid var(--ed-gold-bright)!important;background:linear-gradient(135deg,#132342 0%,#0b1528 100%)!important;box-shadow:0 4px 12px rgba(11,21,40,.24)!important}
+    .nav-cta:hover,.btn:hover{transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 8px 20px rgba(23,107,69,.32)!important}
     .btn-dark{
-      background:linear-gradient(135deg,#0b1528 0%,#16294b 100%)!important;
-      color:#ffffff!important;box-shadow:0 6px 16px rgba(11,21,40,.22)!important;
+      background:linear-gradient(135deg,#132342 0%,#0b1528 100%)!important;
+      color:#ffffff!important;border:0!important;box-shadow:0 6px 16px rgba(11,21,40,.22)!important;
     }
     .btn-outline{
       background:transparent!important;color:#ffffff!important;
-      border:1px solid rgba(255,255,255,.32)!important;box-shadow:none!important;
+      border:1px solid rgba(255,255,255,.38)!important;box-shadow:none!important;
     }
     .btn-ghost{
-      background:var(--ed-surface)!important;color:var(--ed-navy)!important;
+      background:var(--ed-surface)!important;color:var(--ed-ink)!important;
       border:1px solid var(--ed-border)!important;box-shadow:none!important;
     }
-    .btn-ghost:hover{background:var(--ed-surface-alt)!important;border-color:#c8beaa!important}
-    .btn-danger{background:var(--ed-red)!important;color:#ffffff!important;box-shadow:none!important}
-    .btn-gold{background:linear-gradient(135deg,#d69a0e 0%,#a87200 100%)!important;color:#160e00!important}
+    .btn-ghost:hover{background:var(--ed-green-pale)!important;border-color:rgba(23,107,69,.35)!important}
+    .btn-danger{background:var(--ed-red)!important;color:#ffffff!important;border:0!important;box-shadow:none!important}
+    .btn-gold{background:linear-gradient(135deg,#27865a 0%,#176b45 100%)!important;color:#ffffff!important;border:1px solid var(--ed-gold-bright)!important}
 
-    .area-subnav{background:var(--ed-navy2)!important;border-bottom:1px solid rgba(255,255,255,.1)!important}
-    .area-subnav-tab{color:#d3ddf0!important;border-color:rgba(255,255,255,.14)!important;border-radius:9px!important;min-height:34px!important;font-size:12px!important}
+    .area-subnav{background:var(--ed-green-deep)!important;border-bottom:1px solid rgba(198,160,82,.45)!important}
+    .area-subnav-tab{color:#e7f1e9!important;border-color:rgba(255,255,255,.18)!important;border-radius:9px!important;min-height:34px!important;font-size:12px!important}
     .area-subnav-tab.is-active,.area-subnav-tab[aria-current="page"]{
-      background:var(--ed-gold)!important;color:#1b1200!important;border-color:var(--ed-gold)!important;font-weight:850!important;
+      background:var(--ed-surface)!important;color:var(--ed-green)!important;border-color:var(--ed-gold-bright)!important;font-weight:850!important;
     }
 
     html.nav-scroll-locked,body.nav-scroll-locked{overflow:hidden!important;height:100%!important;overscroll-behavior:none!important}
     body.nav-scroll-locked .topbar{z-index:960!important}
     .mobile-nav-backdrop{
       position:fixed!important;inset:0!important;z-index:900!important;
-      background:rgba(7,15,30,.64)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      background:rgba(11,21,40,.62)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
       pointer-events:auto!important;touch-action:none!important;
     }
     .mobile-nav-backdrop[hidden]{display:none!important}
     .mobile-nav{
       position:fixed!important;top:calc(64px + env(safe-area-inset-top));left:10px!important;right:10px!important;
       z-index:950!important;border-radius:16px!important;
-      background:var(--ed-navy)!important;border:1px solid rgba(255,255,255,.16)!important;
-      box-shadow:0 24px 56px rgba(4,9,20,.6)!important;
+      background:linear-gradient(160deg,#176b45 0%,#125236 100%)!important;border:1px solid var(--ed-gold)!important;
+      box-shadow:0 24px 56px rgba(11,21,40,.46)!important;
       padding:10px 12px calc(14px + env(safe-area-inset-bottom))!important;
       max-height:calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;
@@ -1520,22 +1524,22 @@
     .mobile-nav[hidden]{display:none!important}
     .mobile-nav-head{
       display:flex;align-items:center;justify-content:space-between;gap:10px;
-      padding:4px 6px 10px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.12);
+      padding:4px 6px 10px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.16);
     }
     .mobile-nav-head strong{font-family:var(--font-display);font-size:15px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ed-gold-bright)}
     .mobile-nav-close{
-      width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.22);
-      background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;
+      width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.26);
+      background:rgba(255,255,255,.1);color:#fff;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;
     }
-    .mobile-nav-label{color:var(--ed-gold)!important;font-size:10px!important;font-weight:850!important;letter-spacing:.12em!important;text-transform:uppercase}
-    .mobile-nav-group + .mobile-nav-group{border-top:1px solid rgba(255,255,255,.1)!important}
+    .mobile-nav-label{color:var(--ed-gold-bright)!important;font-size:10px!important;font-weight:850!important;letter-spacing:.12em!important;text-transform:uppercase}
+    .mobile-nav-group + .mobile-nav-group{border-top:1px solid rgba(255,255,255,.14)!important}
     .mobile-nav a{
-      color:#f1f5f9!important;min-height:40px!important;padding:8px 11px!important;border-radius:10px!important;
+      color:#f4f9f5!important;min-height:40px!important;padding:8px 11px!important;border-radius:10px!important;
       font-size:13.5px!important;font-weight:700!important;
     }
-    .mobile-nav a:hover,.mobile-nav a:focus-visible{background:rgba(255,255,255,.09)!important;color:#fff!important}
+    .mobile-nav a:hover,.mobile-nav a:focus-visible{background:rgba(255,255,255,.12)!important;color:#fff!important}
     .mobile-nav a.is-active,.mobile-nav a[aria-current="page"]{
-      background:rgba(245,183,0,.2)!important;border:1px solid rgba(255,208,47,.45)!important;color:#ffd02f!important;
+      background:rgba(11,21,40,.3)!important;border:1px solid var(--ed-gold-bright)!important;color:#ffffff!important;
     }
 
     /* Always-Visible 5-Tab Bottom App Bar (mobile + standalone) */
@@ -1544,13 +1548,13 @@
       position:fixed!important;left:0;right:0;bottom:0;z-index:700!important;
       grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px!important;
       padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important;
-      background:rgba(255,255,255,.97)!important;
+      background:rgba(255,255,255,.98)!important;
       border-top:1px solid var(--ed-border)!important;
       box-shadow:0 -8px 24px rgba(11,21,40,.08)!important;
     }
     @media (max-width:860px){
       .app-bottom-nav{display:grid!important}
-      body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+      body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
     }
     .app-bottom-tab{
       display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -1561,17 +1565,32 @@
     .app-bottom-tab svg{width:19px;height:19px;flex:none}
     .app-bottom-tab span{font-size:10px!important;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
     .app-bottom-tab.is-active,.app-bottom-tab[aria-current="page"]{
-      color:var(--ed-navy)!important;background:var(--ed-gold-soft)!important;
+      color:var(--ed-green)!important;background:var(--ed-green-soft)!important;
+      box-shadow:inset 0 -2px 0 var(--ed-gold);
     }
-    .app-bottom-tab.is-active span,.app-bottom-tab[aria-current="page"] span{color:var(--ed-gold-dark)!important;font-weight:850!important}
-    .app-bottom-tab.is-active svg,.app-bottom-tab[aria-current="page"] svg{stroke:var(--ed-gold-dark)}
+    .app-bottom-tab.is-active span,.app-bottom-tab[aria-current="page"] span{color:var(--ed-green)!important;font-weight:850!important}
+    .app-bottom-tab.is-active svg,.app-bottom-tab[aria-current="page"] svg{stroke:var(--ed-green)}
 
-    .footer{background:var(--ed-navy)!important;color:#cbd5e1!important;border-top:1px solid rgba(255,255,255,.08)}
+    .footer{background:var(--ed-navy)!important;color:#cbd5e1!important;border-top:2px solid var(--ed-gold)}
     .footer-brand{color:#ffffff!important;font-family:var(--font-display)}
     .sources a{color:var(--ed-gold-bright)!important}
-    .toast{background:var(--ed-navy)!important;color:#ffffff!important;border:1px solid rgba(255,208,47,.48)!important;border-radius:12px!important}
+    .toast{
+      background:var(--ed-navy2)!important;color:#ffffff!important;
+      border:1px solid var(--ed-gold)!important;border-radius:14px!important;
+      z-index:1200!important;line-height:1.38!important;
+      box-shadow:0 16px 38px rgba(11,21,40,.34)!important;
+      max-width:min(calc(100% - 28px),460px)!important;width:max-content!important;
+      padding:12px 18px!important;font-size:12.5px!important;font-weight:700!important;
+    }
     .toast.toast-error{background:var(--ed-red-dark)!important;border-color:#ff8a98!important}
-    :focus-visible{outline:2px solid var(--ed-gold)!important;outline-offset:2px}
+    @media (max-width:860px){
+      .toast{
+        bottom:calc(84px + env(safe-area-inset-bottom))!important;
+        max-width:min(calc(100% - 24px),440px)!important;
+        text-align:left!important;padding:12px 16px!important;
+      }
+    }
+    :focus-visible{outline:2px solid var(--ed-green-light)!important;outline-offset:2px}
 
     /* --- Global Surfaces (crisp white on cool slate gray, zero beige) --- */
     .game-section,.matches-section,.catalog-section,.builder-section,.guide-page,.guide-section,.match-section,.classifica-section{
@@ -1604,38 +1623,39 @@
     }
     .serie-a-source-badge{background:var(--ed-gold-soft)!important;border:1px solid rgba(184,128,0,.42)}
     .serie-a-source-badge.is-admin{background:var(--ed-navy)!important;color:var(--ed-gold-bright)!important}
-    .game-budget{background:var(--ed-navy)!important;color:#ffffff!important;border-radius:9px!important}
+    .game-budget{background:var(--ed-green)!important;color:#ffffff!important;border-radius:9px!important;border:1px solid rgba(198,160,82,.55)}
     .game-summary,.game-league-button,.game-review-row,.match-tl-row,.game-event-row{
-      background:var(--ed-surface-alt)!important;border-color:var(--ed-border)!important;color:var(--ed-ink)!important;
+      background:var(--ed-green-pale)!important;border-color:var(--ed-border)!important;color:var(--ed-ink)!important;
     }
     .game-league-button.is-selected,.league-tab-btn[aria-selected="true"],.auth-mode-tab[aria-selected="true"],
     .catalog-select[aria-pressed="true"],.catalog-roster-toggle[aria-pressed="true"],.journey-next-btn{
-      background:var(--ed-navy)!important;border-color:var(--ed-navy)!important;color:#ffffff!important;
+      background:var(--ed-green)!important;border-color:var(--ed-green)!important;color:#ffffff!important;
+      box-shadow:inset 0 -2px 0 var(--ed-gold-bright);
     }
     .league-tab-btn,.matches-nav-btn,.catalog-select,.catalog-roster-toggle,.game-player button,.game-roster-row button{
-      background:var(--ed-surface-alt)!important;border-color:var(--ed-border)!important;color:var(--ed-navy)!important;
+      background:var(--ed-green-pale)!important;border-color:var(--ed-border)!important;color:var(--ed-green)!important;
     }
     .game-form input,.game-tools input,.game-tools select,.catalog-tools input,.catalog-tools select,
     .matches-round-nav select,.matches-filter-selects select,.auth-form input,.game-manage-inline-form input{
       background:var(--ed-surface)!important;border:1px solid var(--ed-border)!important;color:var(--ed-ink)!important;border-radius:10px!important;
     }
     .glossary-card,.market-credits-banner,.match-detail-hero,.account-admin-shortcut,.match-result,.league-hero-card{
-      background:linear-gradient(135deg,#0b1528 0%,#142645 100%)!important;
-      border-color:rgba(255,255,255,.12)!important;color:#ffffff!important;
+      background:linear-gradient(135deg,#0b1528 0%,#132342 100%)!important;
+      border-color:rgba(198,160,82,.42)!important;color:#ffffff!important;
     }
     .glossary-card strong,.market-credits-banner strong,.account-admin-shortcut strong,.match-detail-score,.league-hero-card h3{
       color:var(--ed-gold-bright)!important;
     }
     .league-role-explain{color:#cbd5e1!important}
     .game-admin{border-color:var(--ed-gold)!important}
-    .game-admin .game-card-head{background:var(--ed-gold-soft)!important}
-    .admin-step-num{background:var(--ed-navy)!important;color:var(--ed-gold-bright)!important}
-    .game-role-badge.is-owner,.game-role-badge[data-role="owner"]{background:var(--ed-navy)!important;color:var(--ed-gold-bright)!important}
-    .game-role-badge.is-admin,.game-role-badge[data-role="admin"]{background:var(--ed-gold-soft)!important;color:var(--ed-gold-dark)!important}
-    .game-role-badge[data-role="global"]{background:var(--ed-navy2)!important;color:var(--ed-gold)!important}
-    .invite-preview-banner{background:var(--ed-gold-soft)!important;border-color:rgba(245,183,0,.45)!important;color:var(--ed-navy)!important}
-    .invite-code-chip{background:var(--ed-navy)!important;color:var(--ed-gold-bright)!important}
-    .ticker{background:var(--ed-navy)!important;color:#ffffff!important}
+    .game-admin .game-card-head{background:var(--ed-green-soft)!important;border-bottom:1px solid rgba(198,160,82,.4)}
+    .admin-step-num{background:var(--ed-green)!important;color:#ffffff!important}
+    .game-role-badge.is-owner,.game-role-badge[data-role="owner"]{background:var(--ed-green)!important;color:#ffffff!important}
+    .game-role-badge.is-admin,.game-role-badge[data-role="admin"]{background:var(--ed-gold-soft)!important;color:var(--ed-gold-dark)!important;border:1px solid rgba(198,160,82,.5)}
+    .game-role-badge[data-role="global"]{background:var(--ed-navy2)!important;color:var(--ed-gold-bright)!important}
+    .invite-preview-banner{background:var(--ed-green-soft)!important;border-color:rgba(23,107,69,.32)!important;color:var(--ed-ink)!important}
+    .invite-code-chip{background:var(--ed-navy2)!important;color:var(--ed-gold-bright)!important}
+    .ticker{background:var(--ed-navy2)!important;color:#ffffff!important}
     .ticker strong{color:var(--ed-gold-bright)!important}
 
     /* --- Boot Splash --- */
@@ -1683,32 +1703,32 @@
     .dash-col{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;padding-inline:4px}
 
     .dash-team-card{
-      background:var(--ed-surface)!important;border:1px solid rgba(11,21,40,.1)!important;
-      border-top:4px solid var(--ed-gold-dark)!important;border-radius:18px!important;
+      background:var(--ed-surface)!important;border:1px solid var(--ed-border)!important;
+      border-top:4px solid var(--ed-green)!important;border-radius:18px!important;
       padding:14px 15px!important;display:grid;gap:12px;
-      box-shadow:0 16px 34px rgba(11,21,40,.13),0 4px 10px rgba(11,21,40,.06)!important;
+      box-shadow:0 16px 34px rgba(11,21,40,.11),0 4px 10px rgba(11,21,40,.05)!important;
       margin-top:-12px!important;position:relative!important;z-index:25!important;
     }
     .dash-team-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
     .dash-team-identity{display:flex;align-items:center;gap:11px;min-width:0;flex:1 1 auto}
     .dash-team-identity h2{
       margin:0;font-family:var(--font-display);font-size:21px!important;font-weight:900;
-      letter-spacing:.01em;text-transform:uppercase;color:var(--ed-navy);line-height:1.1;
+      letter-spacing:.01em;text-transform:uppercase;color:var(--ed-ink);line-height:1.1;
     }
     .dash-team-identity p{margin:2px 0 0;font-size:12px!important;font-weight:650;color:var(--ed-muted)}
     .dash-edit-btn{
       width:36px;height:36px;border-radius:10px;border:1px solid var(--ed-border);
-      background:var(--ed-surface-alt);color:var(--ed-navy);font-size:16px;
+      background:var(--ed-green-pale);color:var(--ed-green);font-size:16px;
       display:grid;place-items:center;cursor:pointer;flex:none;
     }
-    .dash-edit-btn:hover{border-color:var(--ed-navy);background:#ebe2cd}
+    .dash-edit-btn:hover{border-color:var(--ed-green);background:var(--ed-green-soft)}
     .team-logo-badge{
       width:34px;height:34px;border-radius:10px;flex:none;display:inline-grid;place-items:center;overflow:hidden;
-      background:linear-gradient(145deg,#0b1528,#1a2f56);color:#ffffff;font-family:var(--font-display);
-      font-size:13px;font-weight:900;letter-spacing:.04em;border:1.5px solid rgba(184,128,0,.78);
+      background:linear-gradient(145deg,#132342,#0b1528);color:#ffffff;font-family:var(--font-display);
+      font-size:13px;font-weight:900;letter-spacing:.04em;border:1.5px solid var(--ed-gold);
     }
     .team-logo-badge.is-lg{width:46px;height:46px;font-size:16px;border-radius:12px}
-    .team-logo-badge.is-opp{width:34px;height:34px;font-size:12px;border-color:rgba(184,128,0,.5);background:linear-gradient(145deg,#0b1528,#162a4f);color:#f0c040}
+    .team-logo-badge.is-opp{width:34px;height:34px;font-size:12px;border-color:var(--ed-gold);background:linear-gradient(145deg,#132342,#0b1528);color:var(--ed-gold-bright)}
     .team-logo-badge img{width:100%;height:100%;object-fit:cover;display:block}
     .team-logo-badge[hidden]{display:none!important}
 
@@ -1718,26 +1738,26 @@
       padding-top:10px;border-top:1px solid var(--ed-border);
     }
     .dash-metric{
-      background:var(--ed-bg);border:1px solid var(--ed-border);border-radius:12px;
+      background:var(--ed-green-pale);border:1px solid var(--ed-border);border-radius:12px;
       padding:8px 9px;display:grid;gap:2px;justify-items:start;min-width:0;
     }
     .dash-metric-lbl{
       font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ed-muted);
     }
     .dash-metric-val{
-      font-size:19px;font-weight:900;line-height:1.1;color:var(--ed-navy);
+      font-size:19px;font-weight:900;line-height:1.1;color:var(--ed-green);
       display:inline-flex;align-items:center;gap:4px;min-width:0;
     }
 
     .dash-primary-cta{
       width:100%;min-height:48px;padding:11px 16px;border:0;border-radius:12px;
-      background:linear-gradient(135deg,#996900 0%,#704900 100%)!important;
+      background:linear-gradient(135deg,#27865a 0%,#176b45 100%)!important;
       color:#ffffff!important;font-family:var(--font-display);font-size:17px;font-weight:900;
       letter-spacing:.06em;text-transform:uppercase;cursor:pointer;
-      box-shadow:0 12px 26px rgba(112,73,0,.32),0 4px 10px rgba(11,21,40,.1);
-      transition:transform .15s ease,box-shadow .15s ease;
+      box-shadow:0 10px 24px rgba(23,107,69,.28),0 4px 10px rgba(11,21,40,.08);
+      transition:transform .15s ease,box-shadow .15s ease,filter .15s ease;
     }
-    .dash-primary-cta:hover{transform:translateY(-1px);background:#704900!important;box-shadow:0 14px 30px rgba(112,73,0,.42)}
+    .dash-primary-cta:hover{transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 14px 28px rgba(23,107,69,.36)}
 
     .dash-row-card{
       width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -1781,22 +1801,22 @@
     }
     .dash-skew-kicker{
       display:inline-flex;align-items:center;padding:4px 12px;border-radius:5px;
-      background:linear-gradient(135deg,#b88000 0%,#704900 100%);color:#ffffff;
+      background:linear-gradient(135deg,#27865a 0%,#176b45 100%);color:#ffffff;
       font-family:var(--font-display);font-size:12px;font-weight:900;letter-spacing:.08em;
       text-transform:uppercase;transform:skewX(-10deg);
-      box-shadow:0 4px 12px rgba(112,73,0,.28);width:fit-content;
+      box-shadow:0 4px 12px rgba(23,107,69,.24);border-bottom:1.5px solid var(--ed-gold-bright);width:fit-content;
     }
     .dash-skew-kicker > span{display:inline-block;transform:skewX(10deg)}
     .dash-row-main{display:flex;align-items:center;gap:10px;min-width:0}
-    .dash-row-main strong{font-size:17px;font-weight:900;color:var(--ed-navy);line-height:1.18;overflow-wrap:anywhere;flex:1 1 auto}
+    .dash-row-main strong{font-size:17px;font-weight:900;color:var(--ed-ink);line-height:1.18;overflow-wrap:anywhere;flex:1 1 auto}
     .dash-row-sub{font-size:11.5px;color:var(--ed-muted);line-height:1.3;overflow-wrap:anywhere}
     .dash-row-sub:empty,.dash-row-sub[hidden]{display:none!important}
-    .dash-chevron{font-size:20px;color:var(--ed-muted);flex:none;line-height:1}
+    .dash-chevron{font-size:20px;color:var(--ed-green);flex:none;line-height:1}
 
     .dash-opponent-top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
     .dash-opponent-match-pill{
       font-size:10px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;
-      padding:3px 9px;border-radius:6px;background:var(--ed-navy);color:#f0c040;white-space:nowrap;
+      padding:3px 9px;border-radius:6px;background:var(--ed-navy2);color:var(--ed-gold-bright);white-space:nowrap;
     }
     .dash-opponent-stats{
       display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:0;padding:0;border:0;background:transparent;
@@ -1806,14 +1826,14 @@
       display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:transparent;
       font-size:11.5px;font-weight:800;line-height:1.2;color:var(--ed-muted);
     }
-    .opp-stat-pill.is-rank{color:var(--ed-navy);font-weight:900}
-    .opp-stat-pill.is-up{padding:2px 7px;border-radius:6px;background:var(--ed-gold-soft);color:var(--ed-gold-dark);border:1px solid rgba(184,128,0,.48)}
+    .opp-stat-pill.is-rank{color:var(--ed-ink);font-weight:900}
+    .opp-stat-pill.is-up{padding:2px 7px;border-radius:6px;background:var(--ed-green-soft);color:var(--ed-green);border:1px solid rgba(23,107,69,.35)}
     .opp-stat-pill.is-down{padding:2px 7px;border-radius:6px;background:var(--ed-red-soft);color:var(--ed-red-dark);border:1px solid rgba(239,35,60,.36)}
-    .opp-stat-pill.is-flat{padding:2px 7px;border-radius:6px;background:var(--ed-surface-alt);color:var(--ed-muted)}
+    .opp-stat-pill.is-flat{padding:2px 7px;border-radius:6px;background:var(--ed-green-pale);color:var(--ed-muted)}
 
     /* Analisi avversario inside #dashOpponentBtn */
     .dash-opp-analysis{
-      background:#faf7ef;border-radius:12px;padding:10px 11px;
+      background:var(--ed-green-pale);border-radius:12px;padding:10px 11px;
       display:grid;gap:8px;width:100%;box-sizing:border-box;
     }
     .dash-opp-analysis[hidden]{display:none!important}
@@ -1821,7 +1841,7 @@
       display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
     }
     .dash-opp-analysis-title{
-      font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--ed-gold-dark);
+      font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--ed-green);
     }
     .opp-kpi-grid{
       display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
@@ -1832,7 +1852,7 @@
       box-shadow:0 2px 6px rgba(11,21,40,.06);
     }
     .opp-kpi-lbl{font-size:8.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ed-muted)}
-    .opp-kpi-val{font-family:var(--font-display);font-size:15.5px;font-weight:900;color:var(--ed-navy);line-height:1.1;font-variant-numeric:tabular-nums}
+    .opp-kpi-val{font-family:var(--font-display);font-size:15.5px;font-weight:900;color:var(--ed-ink);line-height:1.1;font-variant-numeric:tabular-nums}
     .opp-form-row{
       display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
       font-size:11px;font-weight:750;color:var(--ed-muted);
@@ -1843,51 +1863,51 @@
       display:inline-grid;place-items:center;
       font-size:9px;font-weight:900;color:#ffffff;line-height:1;
     }
-    .opp-form-dot.is-v{background:linear-gradient(135deg,#d69a0e 0%,#8c5e00 100%)}
+    .opp-form-dot.is-v{background:linear-gradient(135deg,#27865a 0%,#176b45 100%)}
     .opp-form-dot.is-p{background:#94a3b8}
     .opp-form-dot.is-s{background:linear-gradient(135deg,#f13a52 0%,#b31227 100%)}
     .opp-trend-badge{
       display:inline-flex;align-items:center;gap:5px;
-      font-size:11px;font-weight:850;color:var(--ed-navy);
+      font-size:11px;font-weight:850;color:var(--ed-ink);
     }
     .opp-trend-badge .trend-arrow-3d{width:22px;height:22px}
 
-    /* Admin Quick Matchday Calculation Card (navy + dorato scuro) */
+    /* Admin Quick Matchday Calculation Card (blu notte + bordo oro + CTA verde) */
     .dash-admin-card{
-      background:linear-gradient(135deg,#0b1528 0%,#162646 100%)!important;
-      border:1.5px solid rgba(214,154,14,.58)!important;border-radius:18px;
+      background:linear-gradient(135deg,#0b1528 0%,#132342 100%)!important;
+      border:1.5px solid var(--ed-gold)!important;border-radius:18px;
       padding:16px 17px;display:grid;gap:9px;color:#ffffff;
-      box-shadow:0 16px 36px rgba(11,21,40,.28),0 4px 12px rgba(0,0,0,.14);
+      box-shadow:0 16px 36px rgba(11,21,40,.26),0 4px 12px rgba(0,0,0,.12);
     }
     .dash-admin-card[hidden]{display:none!important}
     .dash-admin-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
     .admin-live-badge{
       display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;
-      background:rgba(214,154,14,.22);border:1px solid rgba(214,154,14,.55);
-      color:#f0c040;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+      background:rgba(198,160,82,.18);border:1px solid var(--ed-gold);
+      color:var(--ed-gold-bright);font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
     }
     .dash-admin-card h3{margin:0;font-size:16.5px;font-weight:900;letter-spacing:-.015em;color:#ffffff}
     .dash-admin-card p{margin:0;font-size:12px;color:#cbd5e1;line-height:1.35}
     .dash-admin-card-actions{display:flex;gap:8px;margin-top:4px}
     .dash-admin-card-actions .btn{
-      width:100%;min-height:42px;background:linear-gradient(135deg,#d69a0e 0%,#a87200 100%)!important;color:#1a1000!important;
-      font-weight:900!important;font-size:13px!important;border:0!important;border-radius:10px!important;
-      box-shadow:0 6px 16px rgba(184,128,0,.34)!important;
+      width:100%;min-height:42px;background:linear-gradient(135deg,#27865a 0%,#176b45 100%)!important;color:#ffffff!important;
+      font-weight:900!important;font-size:13px!important;border:1px solid rgba(217,182,107,.5)!important;border-radius:10px!important;
+      box-shadow:0 6px 16px rgba(23,107,69,.32)!important;
     }
     .dash-admin-card-actions .btn:hover{filter:brightness(1.06)!important}
     .admin-quick-jump-banner{
       display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-      padding:12px 14px;border-radius:12px;background:#f9efd2;border:1px solid #e5c878;
-      margin-bottom:12px;color:#704900;
+      padding:12px 14px;border-radius:12px;background:var(--ed-green-soft);border:1px solid rgba(23,107,69,.28);
+      margin-bottom:12px;color:var(--ed-ink);
     }
-    .admin-quick-jump-banner strong{font-size:13px;display:block;color:#4f3300}
-    .admin-quick-jump-banner p{margin:2px 0 0;font-size:11px;color:#704900}
+    .admin-quick-jump-banner strong{font-size:13px;display:block;color:var(--ed-green)}
+    .admin-quick-jump-banner p{margin:2px 0 0;font-size:11px;color:var(--ed-muted)}
     .admin-step-block.is-flash-highlight{
-      outline:3px solid #d69a0e;outline-offset:2px;
+      outline:3px solid var(--ed-gold);outline-offset:2px;
       animation:adminFlash 1.6s ease-out;
     }
     @keyframes adminFlash{
-      0%{background:#f9efd2}
+      0%{background:var(--ed-green-soft)}
       100%{background:transparent}
     }
 
@@ -1912,7 +1932,7 @@
       content:"";width:9px;height:9px;border-radius:50%;flex:none;background:currentColor;
     }
     .lineup-main-status.is-lime{background:#e9f9d4;color:#286800;border:1.5px solid #65d61a}
-    .lineup-main-status.is-gold{background:#f9efd2;color:#704900;border:1.5px solid #d69a0e}
+    .lineup-main-status.is-gold{background:#f6efe0;color:#8c6b27;border:1.5px solid #c6a052}
     .lineup-main-status.is-red{background:#ffe9ec;color:#b31227;border:1.5px solid #ef233c}
     .lineup-main-status.is-gray{background:#eceff4;color:#475569;border:1.5px solid #cbd5e1}
     .lineup-save-reason{
@@ -1957,7 +1977,7 @@
       background:rgba(101,214,26,.16);border:1px solid rgba(123,230,42,.55);color:#9bf257;
       font-size:10.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;
     }
-    .admin-cc-mode-pill.is-preview{background:rgba(214,154,14,.18);border-color:rgba(214,154,14,.55);color:#f0c040}
+    .admin-cc-mode-pill.is-preview{background:rgba(198,160,82,.18);border-color:rgba(217,182,107,.55);color:#d9b66b}
     .admin-cc-body{padding:16px 18px 20px;display:grid;gap:18px}
     .admin-cc-section-title{
       margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
@@ -1976,7 +1996,7 @@
     .admin-cc-kpi span{font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#64748b}
     .admin-cc-kpi strong{font-family:var(--font-display);font-size:18px;font-weight:900;color:#0b1528;line-height:1.15;overflow-wrap:anywhere}
     .admin-cc-kpi strong.is-lime{color:#2c7a00}
-    .admin-cc-kpi strong.is-gold{color:#996900}
+    .admin-cc-kpi strong.is-gold{color:#8c6b27}
     .admin-cc-kpi strong.is-red{color:#b31227}
 
     .admin-cc-meta-grid{
@@ -1988,7 +2008,7 @@
       display:grid;gap:2px;font-size:11.5px;color:#475569;border-top:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;
     }
     .admin-cc-meta-item strong{color:#0b1528;font-size:12.5px}
-    .admin-cc-meta-item.is-warn{border-left-color:#d69a0e}
+    .admin-cc-meta-item.is-warn{border-left-color:#c6a052}
     .admin-cc-meta-item.is-error{border-left-color:#ef233c}
 
     .admin-cc-toolbar{
@@ -2035,13 +2055,13 @@
       font-size:10px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
     }
     .admin-cc-pill.is-lime{background:#e9f9d4;color:#286800}
-    .admin-cc-pill.is-gold{background:#f9efd2;color:#704900}
+    .admin-cc-pill.is-gold{background:#f6efe0;color:#8c6b27}
     .admin-cc-pill.is-red{background:#ffe9ec;color:#b31227}
     .admin-cc-pill.is-gray{background:#eceff4;color:#475569}
 
     .account-admin-verify-banner{
       margin-top:12px;padding:12px 14px;border-radius:12px;
-      background:#f9efd2;border:1px solid #e5c878;color:#5c3d00;
+      background:#f6efe0;border:1px solid #c6a052;color:#5a4417;
       display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;
     }
     .account-admin-verify-banner[hidden]{display:none!important}
@@ -2148,8 +2168,8 @@
     }
     .ed-seg-btn:hover{color:var(--ed-navy)}
     .ed-seg-btn.is-active,.ed-seg-btn[aria-selected="true"]{
-      background:var(--ed-navy);color:#ffffff;
-      box-shadow:0 3px 10px rgba(11,21,40,.18),inset 0 -2.5px 0 var(--ed-gold-bright);
+      background:var(--ed-green);color:#ffffff;
+      box-shadow:0 3px 10px rgba(23,107,69,.22),inset 0 -2.5px 0 var(--ed-gold-bright);
     }
     .classifica-round-bar{
       display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
@@ -2170,8 +2190,8 @@
       transition:border-color .15s ease,transform .15s ease;
     }
     .classifica-row.is-rank-1{
-      border-color:rgba(245,183,0,.55);
-      background:linear-gradient(90deg,rgba(245,183,0,.11) 0%,#ffffff 34%);
+      border-color:rgba(198,160,82,.65);
+      background:linear-gradient(90deg,rgba(198,160,82,.11) 0%,#ffffff 34%);
     }
     .classifica-row.is-rank-2{
       border-color:rgba(148,163,184,.55);
@@ -2182,8 +2202,8 @@
       background:linear-gradient(90deg,rgba(205,127,50,.09) 0%,#ffffff 32%);
     }
     .classifica-row.is-me{
-      border-color:var(--ed-gold)!important;
-      box-shadow:inset 3.5px 0 0 var(--ed-gold),0 4px 14px rgba(245,183,0,.15)!important;
+      border-color:var(--ed-green)!important;
+      box-shadow:inset 3.5px 0 0 var(--ed-green),0 4px 14px rgba(23,107,69,.14)!important;
     }
     .classifica-rank-badge{
       width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
@@ -2230,8 +2250,8 @@
     }
     .cal-switch-btn.is-active,.cal-switch-btn[aria-selected="true"],
     .cal-unified-btn.is-active,.cal-unified-btn[aria-selected="true"]{
-      background:var(--ed-navy);color:#ffffff;
-      box-shadow:0 3px 10px rgba(11,21,40,.16),inset 0 -2px 0 var(--ed-gold-bright);
+      background:var(--ed-green);color:#ffffff;
+      box-shadow:0 3px 10px rgba(23,107,69,.22),inset 0 -2px 0 var(--ed-gold-bright);
     }
     @keyframes roundSwapFade{
       from{opacity:.42;transform:translateY(6px)}
@@ -2280,9 +2300,9 @@
       background:var(--ed-navy)!important;color:var(--ed-gold-bright)!important;
       border-radius:999px!important;padding:3px 10px!important;font-size:11px!important;font-weight:850!important;font-variant-numeric:tabular-nums!important;
     }
-    .lineup-subbar .pitch-mode-toggle{background:#e2e8f0;border:1px solid var(--ed-border);border-radius:9px}
-    .lineup-subbar .pitch-mode-toggle button{color:var(--ed-navy);min-height:28px;padding:3px 9px;font-size:11px;font-weight:800;border-radius:7px}
-    .lineup-subbar .pitch-mode-toggle button[aria-pressed="true"]{background:var(--ed-navy);color:#ffffff}
+    .lineup-subbar .pitch-mode-toggle{background:var(--ed-green-pale);border:1px solid var(--ed-border);border-radius:9px}
+    .lineup-subbar .pitch-mode-toggle button{color:var(--ed-ink);min-height:28px;padding:3px 9px;font-size:11px;font-weight:800;border-radius:7px}
+    .lineup-subbar .pitch-mode-toggle button[aria-pressed="true"]{background:var(--ed-green);color:#ffffff}
     .lineup-shell-body{padding:10px 12px 12px!important;display:grid;gap:10px;background:var(--ed-surface)!important}
     .lineup-desktop-grid{display:grid;gap:10px;min-width:0}
     .lineup-pitch-col,.lineup-side-col{display:grid;gap:9px;min-width:0;align-content:start}
@@ -2300,7 +2320,7 @@
         repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 26px,rgba(0,0,0,.05) 26px 52px),
         radial-gradient(ellipse at 50% 42%,rgba(184,128,0,.18),transparent 62%),
         linear-gradient(180deg,#16315e 0%,#102548 52%,#0b1a36 100%)!important;
-      border:3px solid #b88000!important;
+      border:3px solid #c6a052!important;
       box-shadow:0 9px 0 #071124,0 18px 26px rgba(11,21,40,.28),inset 0 2px 0 rgba(214,154,14,.36)!important;
       transform:rotateX(5deg)!important;transform-origin:center bottom!important;
     }
@@ -2363,9 +2383,9 @@
     .pitch-captain-summary[hidden],.lineup-captain-bar[hidden],.lineup-shell .pitch-hint,.lineup-shell .pitch-tactical-note{display:none!important}
     .lineup-action-bar{display:grid!important;grid-template-columns:44px 1fr 1.75fr!important;gap:9px!important;padding:10px 12px!important;background:var(--ed-surface-alt)!important;border-top:1px solid var(--ed-border)!important;position:sticky;bottom:0;z-index:8}
     .lineup-icon-btn,.lineup-clear-btn{background:var(--ed-surface)!important;border:1px solid var(--ed-border)!important;color:var(--ed-navy)!important;border-radius:11px!important;min-height:44px!important;font-weight:800!important}
-    .lineup-save-btn{min-height:44px!important;border:0!important;border-radius:11px!important;background:linear-gradient(135deg,#d69a0e 0%,#a87200 100%)!important;color:#160e00!important;font-family:var(--font-display);font-size:15px!important;font-weight:900!important;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 6px 16px rgba(184,128,0,.32)!important}
+    .lineup-save-btn{min-height:44px!important;border:1px solid rgba(217,182,107,.5)!important;border-radius:11px!important;background:linear-gradient(135deg,#27865a 0%,#176b45 100%)!important;color:#ffffff!important;font-family:var(--font-display);font-size:15px!important;font-weight:900!important;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 6px 16px rgba(23,107,69,.28)!important}
     .lineup-feedback-row{background:var(--ed-surface)!important;padding:0 12px 10px}
-    .lineup-feedback-row p{margin:0;font-size:11.5px;font-weight:750;color:var(--ed-gold-dark)}
+    .lineup-feedback-row p{margin:0;font-size:11.5px;font-weight:750;color:var(--ed-green)}
     .lineup-feedback-row p[data-error="true"]{color:var(--ed-red-dark)}
     #formationLeagueBanner{box-shadow:none!important;border-radius:14px!important;background:var(--ed-surface)!important;border:1px solid var(--ed-border)!important;padding:12px 14px!important}
     .formation-league-banner{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;flex-wrap:wrap!important}
@@ -2389,16 +2409,17 @@
     .league-create-join-details{margin:0 18px 18px;border-top:1px solid var(--ed-border);padding-top:12px}
     .league-create-join-details summary{
       list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;
-      padding:11px 14px;border-radius:11px;background:var(--ed-navy);color:#ffffff;font-size:13px;font-weight:850;min-height:44px;
+      padding:11px 14px;border-radius:11px;background:var(--ed-green);color:#ffffff;font-size:13px;font-weight:850;min-height:44px;
+      border-bottom:2px solid var(--ed-gold);
     }
     .league-create-join-details summary::-webkit-details-marker{display:none}
-    .league-create-join-details[open] summary{background:var(--ed-surface-alt);color:var(--ed-navy);border:1px solid var(--ed-border)}
+    .league-create-join-details[open] summary{background:var(--ed-green-pale);color:var(--ed-green);border:1px solid var(--ed-border)}
     .league-action-box{box-shadow:none!important;background:var(--ed-bg)!important;border:1px solid var(--ed-border)!important;border-radius:14px!important}
-    .league-step-badge{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--ed-navy);color:var(--ed-gold-bright);font-size:12px;font-weight:900;margin-right:7px;flex:none}
+    .league-step-badge{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--ed-green);color:#ffffff;font-size:12px;font-weight:900;margin-right:7px;flex:none}
     .game-league-button{box-shadow:none!important;border-radius:12px!important;padding:12px 14px!important}
-    .game-league-button.is-selected{background:var(--ed-navy)!important;border-color:var(--ed-navy)!important;color:#ffffff!important}
-    .game-league-button.is-selected .game-league-btn-name,.game-league-button.is-selected .game-league-btn-meta{color:#e2e8f0!important}
-    .game-league-button.is-selected .game-league-selected-tag{background:var(--ed-gold)!important;color:#1b1200!important}
+    .game-league-button.is-selected{background:var(--ed-green)!important;border-color:var(--ed-green)!important;color:#ffffff!important}
+    .game-league-button.is-selected .game-league-btn-name,.game-league-button.is-selected .game-league-btn-meta{color:#edf5ef!important}
+    .game-league-button.is-selected .game-league-selected-tag{background:var(--ed-gold)!important;color:#0b1528!important}
     .league-archived-banner{background:var(--ed-surface-alt)!important;border:1px solid var(--ed-border)!important;color:var(--ed-ink)!important}
     .league-archived-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:7px;background:var(--ed-navy);color:var(--ed-gold);font-size:10px;font-weight:900;text-transform:uppercase}
     .btn-whatsapp{background:var(--ed-navy)!important;color:var(--ed-gold-bright)!important;border-radius:11px!important}
@@ -2462,11 +2483,11 @@
 
     .auth-mode-tabs{background:var(--ed-surface-alt)!important;border-radius:11px!important;padding:4px!important}
     .auth-mode-tab{border-radius:8px!important;color:var(--ed-muted)!important}
-    .auth-mode-tab[aria-selected="true"]{background:var(--ed-navy)!important;color:#ffffff!important}
+    .auth-mode-tab[aria-selected="true"]{background:var(--ed-green)!important;color:#ffffff!important}
     .auth-forms-single .auth-form{background:transparent!important;border:0!important;padding:4px 0 0!important;display:grid;gap:12px}
     .auth-forms-single .auth-form input{border-radius:10px!important;min-height:44px!important;background:var(--ed-surface)!important;border:1px solid var(--ed-border)!important;color:var(--ed-ink)!important}
-    .auth-forms-single .auth-form button[type="submit"]{width:100%;border-radius:11px!important;min-height:46px!important;border:0!important;background:linear-gradient(135deg,#d69a0e 0%,#a87200 100%)!important;color:#160e00!important;font-weight:900!important}
-    .auth-outline-gold-btn{width:100%;min-height:44px;border-radius:11px;border:1.5px solid var(--ed-navy);background:transparent;color:var(--ed-navy);font-size:13px;font-weight:800;cursor:pointer}
+    .auth-forms-single .auth-form button[type="submit"]{width:100%;border-radius:11px!important;min-height:46px!important;border:0!important;background:linear-gradient(135deg,#27865a 0%,#176b45 100%)!important;color:#ffffff!important;font-weight:900!important}
+    .auth-outline-gold-btn{width:100%;min-height:44px;border-radius:11px;border:1.5px solid var(--ed-green);background:transparent;color:var(--ed-green);font-size:13px;font-weight:800;cursor:pointer}
     .auth-error{background:var(--ed-red-soft)!important;border:1px solid rgba(239,35,60,.35)!important;color:var(--ed-red-dark)!important;border-radius:11px!important}
 
     .cc-modal-card{
@@ -2489,6 +2510,355 @@
     .cc-warning-box{padding:10px 12px;border-radius:12px;background:var(--ed-gold-soft);border:1px solid rgba(245,183,0,.5);color:var(--ed-gold-dark);font-size:11.5px;font-weight:700;display:grid;gap:8px}
     .cc-confirm-row{display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:11.5px}
     .cc-modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+
+    /* === MERCATO UNBOXED EDITORIAL REDESIGN & SVINCOLA/ACQUISTA === */
+    body[data-active-view="mercato"] .journey-breadcrumb{display:none!important}
+    body[data-active-view="mercato"][data-authenticated="true"] .game-account{display:none!important}
+    body[data-active-view="mercato"] .game-view-title[data-title-for="mercato"]{margin-bottom:10px!important}
+    body[data-active-view="mercato"] .my-teams-bar{
+      background:transparent!important;border:0!important;border-bottom:1px solid var(--ed-border)!important;
+      border-radius:0!important;box-shadow:none!important;padding:4px 0 12px!important;margin-bottom:14px!important;
+    }
+    .market-workspace{display:grid;gap:20px;min-width:0}
+
+    .market-hero-strip{
+      position:relative;overflow:hidden;border-radius:18px;padding:18px 20px;
+      background:radial-gradient(circle at 92% 18%,rgba(39,134,90,.28),transparent 48%),linear-gradient(135deg,#0b1528 0%,#132342 100%);
+      border:1px solid rgba(198,160,82,.48);color:#ffffff;
+      box-shadow:0 16px 34px rgba(11,21,40,.18);
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;
+    }
+    .market-hero-strip::before{
+      content:"";position:absolute;left:0;right:0;top:0;height:3px;
+      background:linear-gradient(90deg,var(--ed-green) 0%,var(--ed-gold-bright) 50%,var(--ed-green) 100%);
+    }
+    .market-hero-pitch-svg{
+      position:absolute;right:-8px;top:50%;transform:translateY(-50%);width:185px;height:140px;
+      pointer-events:none;opacity:.14;color:#d9b66b;z-index:0;
+    }
+    .market-hero-col{
+      position:relative;z-index:1;display:grid;gap:6px;align-content:start;min-width:0;
+    }
+    .market-hero-col + .market-hero-col{
+      padding-left:16px;border-left:1px solid rgba(255,255,255,.14);
+    }
+    .market-hero-lbl{
+      display:inline-flex;align-items:center;gap:6px;
+      font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#d6e0f0;
+    }
+    .market-hero-lbl svg{width:15px;height:15px;color:var(--ed-gold-bright);flex:none}
+    .market-hero-val-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .market-hero-big{
+      font-family:var(--font-display);font-size:28px;font-weight:900;line-height:1;
+      color:#ffffff;font-variant-numeric:tabular-nums;
+    }
+    .market-hero-big.is-gold{color:var(--ed-gold-bright)}
+    .market-hero-sub-num{font-size:11.5px;font-weight:750;color:#cbd5e1;font-variant-numeric:tabular-nums}
+    .market-budget-track{
+      height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;
+    }
+    .market-budget-fill{
+      height:100%;width:0%;border-radius:999px;
+      background:linear-gradient(90deg,#176b45 0%,#27865a 65%,#d9b66b 100%);
+      transition:width .22s ease;
+    }
+    .market-budget-fill.is-over{background:var(--ed-red)}
+    .market-hero-hint{font-size:11px;color:#b8c6dc;line-height:1.35}
+    .market-slot-ticks{
+      display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-top:2px;
+    }
+    .market-slot-tick{
+      width:14px;height:8px;border-radius:3px;border:1px solid rgba(255,255,255,.28);
+      background:rgba(255,255,255,.06);transition:background .15s ease,border-color .15s ease;
+    }
+    .market-slot-tick.is-gk.is-filled{background:var(--ed-gold-bright);border-color:#fff2bd}
+    .market-slot-tick.is-mov.is-filled{background:#27865a;border-color:#e7f1e9}
+    .market-slot-tick.is-released{background:rgba(239,35,60,.28);border-color:#ff7b8a;border-style:dashed}
+    .market-slot-sep{width:1px;height:10px;background:rgba(255,255,255,.25);margin:0 2px}
+    .market-status-line{
+      display:inline-flex;align-items:center;gap:6px;
+      font-family:var(--font-display);font-size:19px;font-weight:900;letter-spacing:.03em;color:#ffffff;line-height:1.1;
+    }
+    .market-status-line.is-open{color:var(--ed-gold-bright)}
+    .market-status-line.is-closed{color:#fda4af}
+
+    /* La tua rosa in Mercato (aperta, zero box dentro box) */
+    .market-squad-section{
+      display:grid;gap:11px;padding-bottom:18px;border-bottom:1px solid var(--ed-border);min-width:0;
+    }
+    .market-section-head{
+      display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    }
+    .market-section-head h3{
+      margin:0;display:inline-flex;align-items:center;gap:8px;
+      font-family:var(--font-display);font-size:21px;font-weight:900;letter-spacing:.02em;
+      text-transform:uppercase;color:var(--ed-navy);line-height:1.1;
+    }
+    .market-section-head h3 svg{width:18px;height:18px;color:var(--ed-gold-dark);flex:none}
+    .market-section-sub{margin:2px 0 0;font-size:12px;color:var(--ed-muted)}
+    .market-section-meta{
+      font-size:12px;font-weight:800;color:var(--ed-navy);font-variant-numeric:tabular-nums;
+      white-space:nowrap;
+    }
+    .market-squad-grid{
+      display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:8px;
+    }
+    .market-squad-item{
+      display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px;
+      padding:8px 10px;border-radius:12px;background:var(--ed-surface);
+      border:1px solid var(--ed-border);min-width:0;
+      transition:border-color .15s ease,background .15s ease,transform .15s ease;
+    }
+    .market-squad-item:hover{border-color:#c9bfa9}
+    .market-squad-item.is-released{
+      background:var(--ed-gold-soft);border:1.5px dashed var(--ed-gold);
+    }
+    .market-squad-info{min-width:0;display:grid;gap:2px}
+    .market-squad-info strong{
+      font-size:12.5px;font-weight:850;color:var(--ed-navy);line-height:1.2;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .market-squad-meta{
+      display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ed-muted);
+      font-variant-numeric:tabular-nums;min-width:0;
+    }
+    .market-role-tag{
+      font-family:var(--font-display);font-size:11px;font-weight:900;letter-spacing:.05em;
+      color:var(--ed-navy);text-transform:uppercase;flex:none;
+    }
+    .market-role-tag.is-gk{color:var(--ed-gold-dark)}
+
+    /* Active Release / Transfer Action Strip */
+    .market-release-banner{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      padding:13px 16px;border-radius:14px;
+      background:linear-gradient(135deg,#0b1528 0%,#152849 100%);
+      border:1px solid rgba(214,154,14,.62);color:#ffffff;
+      box-shadow:0 12px 26px rgba(11,21,40,.16);
+    }
+    .market-release-banner[hidden]{display:none!important}
+    .market-release-info{display:flex;align-items:center;gap:11px;min-width:0;flex:1 1 240px}
+    .market-release-icon{
+      width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;
+      background:rgba(214,154,14,.2);border:1px solid rgba(214,154,14,.55);color:var(--ed-gold-bright);
+    }
+    .market-release-icon svg{width:18px;height:18px}
+    .market-release-text{display:grid;gap:2px;min-width:0}
+    .market-release-text strong{font-size:13.5px;font-weight:850;color:var(--ed-gold-bright);line-height:1.25}
+    .market-release-text span{font-size:11.5px;color:#d6e0f0;line-height:1.35}
+    .market-release-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .market-banner-btn{
+      min-height:36px;padding:7px 12px;border-radius:9px;font-size:11.5px;font-weight:800;
+      cursor:pointer;white-space:nowrap;border:1px solid rgba(255,255,255,.22);
+      background:rgba(255,255,255,.08);color:#ffffff;transition:background .15s ease;
+    }
+    .market-banner-btn:hover{background:rgba(255,255,255,.16)}
+    .market-banner-btn.is-gold{
+      border-color:rgba(217,182,107,.65);background:linear-gradient(135deg,#27865a 0%,#176b45 100%);color:#ffffff;
+    }
+
+    /* Filter Toolbar & Open Player Grid */
+    .market-catalog-section{display:grid;gap:12px;min-width:0}
+    .market-filter-bar{
+      display:grid;grid-template-columns:minmax(180px,1.25fr) minmax(150px,.8fr) auto;
+      gap:8px;align-items:center;
+    }
+    .market-search-wrap{
+      position:relative;display:flex;align-items:center;min-width:0;
+    }
+    .market-search-wrap svg{
+      position:absolute;left:12px;width:16px;height:16px;color:var(--ed-muted);pointer-events:none;
+    }
+    .market-search-wrap input{
+      width:100%;min-height:42px;padding:9px 12px 9px 36px;
+      border-radius:11px!important;border:1px solid var(--ed-border)!important;
+      background:var(--ed-surface)!important;color:var(--ed-ink)!important;font-size:13px;
+    }
+    .market-filter-bar select{
+      min-height:42px;padding:8px 11px;border-radius:11px!important;
+      border:1px solid var(--ed-border)!important;background:var(--ed-surface)!important;
+      color:var(--ed-ink)!important;font-size:12.5px;font-weight:700;
+    }
+    .market-role-tabs{
+      display:inline-grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;
+      padding:3px;border-radius:11px;background:var(--ed-green-pale);border:1px solid var(--ed-border);
+    }
+    .market-role-tab{
+      border:0;background:transparent;color:var(--ed-muted);border-radius:8px;
+      min-height:34px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+      transition:background .15s ease,color .15s ease;
+    }
+    .market-role-tab.is-active{
+      background:var(--ed-green);color:#ffffff;box-shadow:0 2px 8px rgba(23,107,69,.22);
+    }
+
+    .market-player-grid{
+      display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr));
+      gap:10px;padding:0!important;
+    }
+    .market-player-card{
+      display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:11px;
+      padding:11px 12px!important;border-radius:14px!important;
+      background:var(--ed-surface)!important;border:1px solid var(--ed-border)!important;
+      box-shadow:0 4px 12px rgba(11,21,40,.04);min-width:0;
+      transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease;
+    }
+    .market-player-card:hover{
+      border-color:rgba(23,107,69,.42)!important;box-shadow:0 8px 20px rgba(11,21,40,.08);
+    }
+    .market-player-card.is-selected{
+      background:linear-gradient(135deg,#ffffff 0%,#e7f1e9 100%)!important;
+      border-color:var(--ed-green)!important;
+    }
+    .market-player-card.is-released-pick{
+      border-style:dashed!important;border-color:var(--ed-gold)!important;
+    }
+    .market-player-info{min-width:0;display:grid;gap:3px}
+    .market-player-info b{
+      font-size:13px;font-weight:850;color:var(--ed-ink);line-height:1.2;
+      overflow-wrap:anywhere;
+    }
+    .market-player-club{font-size:11px;color:var(--ed-muted);line-height:1.2;overflow-wrap:anywhere}
+    .market-player-stats{
+      display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+      font-size:11px;color:var(--ed-muted);font-variant-numeric:tabular-nums;
+    }
+    .market-stat-item{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+    .market-stat-item svg{width:12px;height:12px;flex:none;color:var(--ed-gold-dark)}
+    .market-stat-price{color:var(--ed-green);font-weight:900}
+
+    .market-btn-buy,.market-btn-release,.market-btn-undo{
+      display:inline-flex;align-items:center;justify-content:center;gap:5px;
+      min-height:38px;padding:7px 12px!important;border-radius:10px!important;
+      font-size:11.5px!important;font-weight:850!important;white-space:nowrap;cursor:pointer;
+      transition:transform .12s ease,filter .12s ease,background .15s ease;
+    }
+    .market-btn-buy svg,.market-btn-release svg,.market-btn-undo svg{width:13px;height:13px;flex:none}
+    .market-btn-buy{
+      border:0!important;background:linear-gradient(135deg,#27865a 0%,#176b45 100%)!important;
+      color:#ffffff!important;box-shadow:0 4px 10px rgba(23,107,69,.22);
+    }
+    .market-btn-buy:hover:not(:disabled){
+      filter:brightness(1.07);
+    }
+    .market-btn-buy:disabled{
+      background:var(--ed-green-pale)!important;color:var(--ed-muted)!important;
+      border:1px solid var(--ed-border)!important;box-shadow:none!important;opacity:.72;cursor:not-allowed;
+    }
+    .market-btn-release{
+      background:var(--ed-red-soft)!important;color:var(--ed-red-dark)!important;
+      border:1px solid rgba(239,35,60,.36)!important;
+    }
+    .market-btn-release:hover:not(:disabled){
+      background:var(--ed-red)!important;color:#ffffff!important;border-color:var(--ed-red)!important;
+    }
+    .market-btn-release:disabled{opacity:.5;cursor:not-allowed}
+    .market-btn-undo{
+      background:#ffffff!important;color:var(--ed-green)!important;
+      border:1px solid var(--ed-gold)!important;
+    }
+
+    @media (max-width:860px){
+      .market-hero-strip{grid-template-columns:1fr;gap:12px;padding:15px}
+      .market-hero-col + .market-hero-col{padding-left:0;padding-top:11px;border-left:0;border-top:1px solid rgba(255,255,255,.14)}
+      .market-filter-bar{grid-template-columns:1fr}
+      .market-role-tabs{width:100%}
+    }
+    @media (max-width:520px){
+      .market-player-card{grid-template-columns:46px minmax(0,1fr)}
+      .market-player-card .market-action-btn{grid-column:1 / -1;width:100%;min-height:42px}
+    }
+
+    /* === MODALE CONFERMA SVINCOLO MERCATO === */
+    .release-modal{
+      position:fixed!important;inset:0!important;z-index:1300!important;
+      display:grid;place-items:center;padding:16px;
+      background:rgba(11,21,40,.68);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+    }
+    .release-modal[hidden]{display:none!important}
+    .release-modal-card{
+      width:min(440px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;
+      background:var(--ed-surface);border:1px solid var(--ed-border);
+      border-top:4px solid var(--ed-red);border-radius:18px;
+      padding:20px 18px 18px;display:grid;gap:14px;color:var(--ed-ink);
+      box-shadow:0 26px 64px rgba(11,21,40,.46);
+    }
+    .release-modal-head{
+      display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+    }
+    .release-modal-kicker{
+      display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:900;
+      letter-spacing:.12em;text-transform:uppercase;color:var(--ed-red-dark);
+    }
+    .release-modal-head h3{
+      margin:4px 0 0;font-family:var(--font-display);font-size:22px;font-weight:900;
+      line-height:1.12;color:var(--ed-ink);overflow-wrap:anywhere;
+    }
+    .release-modal-close{
+      width:34px;height:34px;flex:none;border-radius:10px;border:1px solid var(--ed-border);
+      background:var(--ed-bg);color:var(--ed-ink);font-size:20px;line-height:1;
+      display:grid;place-items:center;cursor:pointer;
+    }
+    .release-modal-close:hover{background:var(--ed-green-pale)}
+    .release-modal-player{
+      display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;
+      background:var(--ed-bg);border:1px solid rgba(198,160,82,.45);
+    }
+    .release-modal-player .player-avatar{width:54px;height:54px;flex:none;border-radius:12px;border:2px solid var(--ed-gold)}
+    .release-modal-player-info{min-width:0;display:grid;gap:2px}
+    .release-modal-player-info strong{font-size:15px;font-weight:850;color:var(--ed-ink);overflow-wrap:anywhere}
+    .release-modal-player-info span{font-size:12px;color:var(--ed-muted);font-weight:650}
+    .release-modal-credits{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+    }
+    .release-credit-box{
+      padding:10px 12px;border-radius:12px;border:1px solid var(--ed-border);
+      background:var(--ed-green-pale);display:grid;gap:2px;min-width:0;
+    }
+    .release-credit-box.is-after{background:var(--ed-navy2);border-color:rgba(198,160,82,.55);color:#ffffff}
+    .release-credit-box small{
+      font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ed-muted);
+    }
+    .release-credit-box.is-after small{color:#d6e0f0}
+    .release-credit-box strong{
+      font-family:var(--font-display);font-size:21px;font-weight:900;line-height:1.1;
+      color:var(--ed-green);font-variant-numeric:tabular-nums;
+    }
+    .release-credit-box.is-after strong{color:var(--ed-gold-bright)}
+    .release-modal-note{
+      margin:0;padding:10px 12px;border-radius:11px;
+      background:var(--ed-red-soft);border:1px solid rgba(239,35,60,.28);
+      color:var(--ed-red-dark);font-size:12px;line-height:1.4;font-weight:650;
+    }
+    .release-modal-note.is-neutral{
+      background:var(--ed-green-soft);border-color:rgba(23,107,69,.28);color:var(--ed-ink);
+    }
+    .release-modal-error{margin:0}
+    .release-modal-actions{
+      display:grid;grid-template-columns:1fr 1.45fr;gap:9px;
+    }
+    .release-modal-actions button{min-height:46px;border-radius:11px;font-weight:850;font-size:13px;cursor:pointer}
+    .release-modal-cancel{
+      background:var(--ed-surface);color:var(--ed-ink);border:1px solid var(--ed-border);
+    }
+    .release-modal-cancel:hover:not(:disabled){background:var(--ed-bg)}
+    .release-modal-confirm{
+      border:1px solid rgba(217,182,107,.5);
+      background:linear-gradient(135deg,#27865a 0%,#176b45 100%);
+      color:#ffffff;letter-spacing:.03em;text-transform:uppercase;
+      box-shadow:0 8px 18px rgba(23,107,69,.28);
+    }
+    .release-modal-confirm:hover:not(:disabled){filter:brightness(1.06)}
+    .release-modal-confirm:disabled,.release-modal-cancel:disabled{opacity:.58;cursor:not-allowed}
+    @media (max-width:420px){
+      .release-modal-credits{grid-template-columns:1fr}
+      .release-modal-actions{grid-template-columns:1fr}
+      .release-modal-confirm{order:-1}
+    }
+
+    /* Calendar top-priority spacing */
+    .cal-bottom-info{display:grid;gap:14px;margin-top:20px}
+    .cal-bottom-info .section-head{margin-bottom:4px!important}
   </style>
   </head>
 <body data-auth-resolving="true">
@@ -2847,7 +3217,7 @@
     <section class="game-section" id="fantasy-game" data-app-view="game">
       <div class="wrap">
         <div class="section-head game-view-title" data-title-for="rosa"><div><div class="kicker">La mia lega</div><h2>La mia rosa</h2></div><p>I 10 giocatori scelti (2 POR, 8 MOV, max 3 per club) e i crediti residui su 100.</p></div>
-        <div class="section-head game-view-title" data-title-for="mercato"><div><div class="kicker">Fantasy · Unica lista giocatori</div><h2>Mercato</h2></div><p>Cerca e filtra per nome, club e ruolo. Aggiungi in bozza o proponi sostituzioni 1 per 1.</p></div>
+        <div class="section-head game-view-title" data-title-for="mercato"><div><div class="kicker">Fantasy · Gestione Rosa &amp; Acquisti</div><h2>Mercato</h2></div><p>Svincola un calciatore dalla tua rosa e acquista il sostituto, oppure completa i 10 giocatori in bozza.</p></div>
         <div class="section-head game-view-title" data-title-for="formazione"><div><div class="kicker">La mia lega</div><h2>La mia formazione</h2></div><p>Schiera 1 portiere e 4 giocatori di movimento sul campo tattico 3D (1–1–2–1) o con la vista Elenchi. Consultabile anche a giornata chiusa.</p></div>
         <div class="section-head game-view-title" data-title-for="lega-calendario"><div><div class="kicker">La mia lega</div><h2>Calendario della lega</h2></div><p>Calendario scontri diretti andata e ritorno tra i membri della lega selezionata.</p></div>
         <div class="section-head game-view-title" data-title-for="classifiche"><div><div class="kicker">La mia lega · Fantasy</div><h2>Le mie leghe</h2></div><p>Crea una nuova lega, entra con codice o link, gestisci partecipanti, competizione H2H, calendario e classifica.</p></div>
@@ -2923,27 +3293,108 @@
             </article>
           </div>
 
-          <!-- 2. MERCATO (unica sezione di ricerca/filtro/scelta giocatori) -->
+          <!-- 2. MERCATO (workspace elegante senza box dentro box · flusso Svincola e Acquista) -->
           <div data-app-panel="mercato">
-            <article class="game-card">
-              <div class="game-card-head"><div><h3>Giocatori disponibili</h3><p>In composizione: <span id="gameRosterProgress">0 / 10</span> · prezzo 5 base +1 ogni 3 gol ufficiali 2025/26 (5–15 cr)</p></div></div>
-              <div class="market-credits-banner">
-                <strong id="marketBudgetLabel">0 / 100 cr</strong>
-                <span id="marketCreditsHint">Budget residuo: 100 cr · 2 POR · 8 MOV · max 3 per club</span>
+            <div class="market-workspace" id="marketWorkspace">
+              <div class="market-hero-strip" aria-label="Riepilogo crediti, rosa e finestra mercato">
+                <svg class="market-hero-pitch-svg" viewBox="0 0 220 140" fill="none" aria-hidden="true">
+                  <rect x="6" y="6" width="208" height="128" rx="10" stroke="currentColor" stroke-width="2"/>
+                  <line x1="110" y1="6" x2="110" y2="134" stroke="currentColor" stroke-width="1.6"/>
+                  <circle cx="110" cy="70" r="26" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M6 34 A36 36 0 0 1 6 106" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M214 34 A36 36 0 0 0 214 106" stroke="currentColor" stroke-width="1.6"/>
+                </svg>
+                <div class="market-hero-col">
+                  <span class="market-hero-lbl">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a3 3 0 1 0 0 5"/></svg>
+                    <span>Crediti disponibili</span>
+                  </span>
+                  <div class="market-hero-val-row">
+                    <strong class="market-hero-big is-gold" id="marketAvailableCredits">100 cr</strong>
+                    <span class="market-hero-sub-num" id="marketBudgetLabel">0 / 100 cr</span>
+                  </div>
+                  <div class="market-budget-track" aria-hidden="true"><div class="market-budget-fill" id="marketBudgetFill"></div></div>
+                  <span class="market-hero-hint" id="marketCreditsHint">Budget residuo: 100 cr · 2 POR · 8 MOV · max 3 per club</span>
+                </div>
+                <div class="market-hero-col">
+                  <span class="market-hero-lbl">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Composizione rosa</span>
+                  </span>
+                  <div class="market-hero-val-row">
+                    <strong class="market-hero-big" id="gameRosterProgress">0 / 10</strong>
+                    <span class="market-hero-sub-num" id="marketRoleRatioText">0/2 POR · 0/8 MOV</span>
+                  </div>
+                  <div class="market-slot-ticks" id="marketSlotTicks" aria-hidden="true"></div>
+                </div>
+                <div class="market-hero-col">
+                  <span class="market-hero-lbl">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                    <span>Finestra mercato</span>
+                  </span>
+                  <strong class="market-status-line" id="marketTransferBadge">Mercato aperto</strong>
+                  <span class="market-hero-hint" id="marketRoundInfo">Svincola un giocatore dalla rosa e acquista il sostituto.</span>
+                </div>
               </div>
-              <div class="game-tools game-tools-3"><input type="search" id="gameSearch" aria-label="Cerca calciatore per la rosa" placeholder="Cerca nome o club"><select id="gameTeamFilter" aria-label="Filtra club"><option value="">Tutti i club</option></select><select id="gameRoleFilter" aria-label="Filtra ruolo"><option value="">Tutti i ruoli</option><option value="POR">Portieri (POR)</option><option value="MOV">Movimento</option></select></div>
-              <div class="game-player-grid" id="gamePlayerGrid"></div>
-              <button type="button" class="catalog-more" id="gameMore" hidden>Mostra altri</button>
-              <div class="game-swap" id="gameSwap" hidden>
-                <strong>Mercato · sostituzione (1 per 1)</strong>
-                <p>Ogni sostituzione conta come 1 cambio (massimo 3 per giornata, prima del primo calcio d’inizio).</p>
-                <label for="gameSwapOut">Da togliere</label><select id="gameSwapOut"></select>
-                <label for="gameSwapIn">Da inserire</label><select id="gameSwapIn"></select>
-                <span class="game-swap-preview" id="gameSwapPreview" role="status"></span>
-                <button class="btn" type="button" id="gameConfirmSwap">Conferma sostituzione</button>
-                <span id="gameSwapStatus" role="status"></span>
+
+              <section class="market-squad-section" id="marketSquadSection" aria-label="La tua rosa attuale per svincoli">
+                <div class="market-section-head">
+                  <div>
+                    <h3>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+                      <span>La tua rosa</span>
+                    </h3>
+                    <p class="market-section-sub" id="marketSquadSubtitle">Premi Svincola su un calciatore per liberare posto e crediti, poi acquista un sostituto sotto.</p>
+                  </div>
+                  <span class="market-section-meta" id="marketSquadRoleMeta">0 / 10 in rosa</span>
+                </div>
+                <div class="market-squad-grid" id="marketSquadList"></div>
+              </section>
+
+              <div class="market-release-banner" id="marketReleaseBanner" role="status" aria-live="polite" hidden>
+                <div class="market-release-info">
+                  <span class="market-release-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                  </span>
+                  <div class="market-release-text">
+                    <strong id="marketReleaseTitle">Svincolo pronto</strong>
+                    <span id="marketReleaseSub">Scegli ora un nuovo calciatore nella lista e premi Acquista.</span>
+                  </div>
+                </div>
+                <div class="market-release-actions">
+                  <button type="button" class="market-banner-btn is-gold" id="marketFilterRoleBtn" hidden>Filtra ruolo</button>
+                  <button type="button" class="market-banner-btn" id="marketCancelPendingBtn">Annulla</button>
+                </div>
               </div>
-            </article>
+
+              <section class="market-catalog-section" aria-label="Catalogo giocatori disponibili">
+                <div class="market-section-head">
+                  <div>
+                    <h3>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      <span>Giocatori disponibili</span>
+                    </h3>
+                    <p class="market-section-sub">Quotazione ufficiale 5–15 cr basata sui gol Serie A 2025/26.</p>
+                  </div>
+                  <span class="market-section-meta" id="marketCatalogCount">0 giocatori</span>
+                </div>
+                <div class="market-filter-bar">
+                  <div class="market-search-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="search" id="gameSearch" aria-label="Cerca calciatore per la rosa" placeholder="Cerca nome o club">
+                  </div>
+                  <select id="gameTeamFilter" aria-label="Filtra club"><option value="">Tutti i club</option></select>
+                  <div class="market-role-tabs" id="marketRoleTabs" role="tablist" aria-label="Filtra per ruolo">
+                    <button type="button" class="market-role-tab is-active" role="tab" aria-selected="true" data-market-role="">Tutti</button>
+                    <button type="button" class="market-role-tab" role="tab" aria-selected="false" data-market-role="POR">POR</button>
+                    <button type="button" class="market-role-tab" role="tab" aria-selected="false" data-market-role="MOV">Movimento</button>
+                  </div>
+                  <select id="gameRoleFilter" aria-label="Filtra ruolo" hidden><option value="">Tutti i ruoli</option><option value="POR">Portieri (POR)</option><option value="MOV">Movimento</option></select>
+                </div>
+                <div class="market-player-grid" id="gamePlayerGrid"></div>
+                <button type="button" class="catalog-more" id="gameMore" hidden>Mostra altri</button>
+              </section>
+            </div>
           </div>
 
           <!-- 3. FORMAZIONE (campo verticale dedicato + modalita Elenchi) -->
@@ -3370,6 +3821,26 @@
               <button type="button" class="cal-unified-btn" role="tab" aria-selected="false" data-app-tab="calendario">Serie A KINTO</button>
             </div>
             <div class="h2h-calendar-stack">
+              <div class="matches-filter-card league-cal-filter-card">
+                <div class="matches-filter-row">
+                  <div class="matches-round-nav">
+                    <button type="button" class="matches-nav-btn" id="leagueCalendarPrevRoundBtn" aria-label="Giornata lega precedente">‹ Prec.</button>
+                    <select id="leagueCalendarRoundFilter" aria-label="Seleziona giornata della lega">
+                      <option value="all">Tutte le giornate</option>
+                    </select>
+                    <button type="button" class="matches-nav-btn" id="leagueCalendarNextRoundBtn" aria-label="Giornata lega successiva">Succ. ›</button>
+                  </div>
+                  <div class="matches-filter-selects">
+                    <select id="leagueCalendarPhaseFilter" aria-label="Filtra turno andata o ritorno">
+                      <option value="all">Tutto il calendario (Andata e Ritorno)</option>
+                      <option value="Andata">Solo Andata</option>
+                      <option value="Ritorno">Solo Ritorno</option>
+                    </select>
+                  </div>
+                </div>
+                <p id="leagueCalendarStatus" class="game-small-inline" role="status">Seleziona una lega privata per visualizzare gli accoppiamenti.</p>
+              </div>
+              <div id="leagueCalendarGrid" class="h2h-calendar-grid"></div>
               <div class="formation-league-banner" id="leagueCalendarBanner">
                 <div>
                   <strong id="leagueCalendarLeagueName">Nessuna lega selezionata</strong>
@@ -3391,26 +3862,6 @@
                   <button type="button" class="btn btn-ghost" id="resetCustomCalendarBtn" hidden>Ripristina automatico</button>
                 </div>
               </article>
-              <div class="matches-filter-card league-cal-filter-card">
-                <div class="matches-filter-row">
-                  <div class="matches-round-nav">
-                    <button type="button" class="matches-nav-btn" id="leagueCalendarPrevRoundBtn" aria-label="Giornata lega precedente">‹ Prec.</button>
-                    <select id="leagueCalendarRoundFilter" aria-label="Seleziona giornata della lega">
-                      <option value="all">Tutte le giornate</option>
-                    </select>
-                    <button type="button" class="matches-nav-btn" id="leagueCalendarNextRoundBtn" aria-label="Giornata lega successiva">Succ. ›</button>
-                  </div>
-                  <div class="matches-filter-selects">
-                    <select id="leagueCalendarPhaseFilter" aria-label="Filtra turno andata o ritorno">
-                      <option value="all">Tutto il calendario (Andata e Ritorno)</option>
-                      <option value="Andata">Solo Andata</option>
-                      <option value="Ritorno">Solo Ritorno</option>
-                    </select>
-                  </div>
-                </div>
-                <p id="leagueCalendarStatus" class="game-small-inline" role="status">Seleziona una lega privata per visualizzare gli accoppiamenti.</p>
-              </div>
-              <div id="leagueCalendarGrid" class="h2h-calendar-grid"></div>
               <article class="game-card league-h2h-standings-card">
                 <div class="game-card-head"><div><h4>Classifica H2H (3 vittoria · 1 pareggio · 0 sconfitta)</h4><p>Calcolata esclusivamente sugli scontri diretti della lega privata</p></div></div>
                 <div class="h2h-standings-wrap" id="leagueCalendarH2HStandings"></div>
@@ -3732,26 +4183,6 @@
           <button type="button" class="cal-unified-btn" role="tab" aria-selected="false" data-app-tab="lega-calendario">Lega Privata H2H</button>
           <button type="button" class="cal-unified-btn is-active" role="tab" aria-selected="true" data-app-tab="calendario">Serie A KINTO</button>
         </div>
-        <div class="section-head">
-          <div><span class="ed-skew-tag is-gold" style="margin-bottom:6px"><span>Campionato reale · Serie A Kinto</span></span><h2>Calendario &amp; Risultati Serie A.</h2></div>
-          <p>Tutte le 26 giornate (Andata e Ritorno), date, orari, risultati verificati e tabellini dalla Divisione Calcio a 5, con priorità alle convalide manuali ADMIN.</p>
-        </div>
-        <div class="serie-a-source-banner" aria-label="Fonte ufficiale calendario Serie A">
-          <div class="serie-a-source-meta">
-            <span class="serie-a-source-badge" id="serieASourceBadge">Divisione Calcio a 5</span>
-            <span id="serieASourceTimestamp">Caricamento stato fonte…</span>
-          </div>
-          <div class="serie-a-source-links">
-            <a href="https://divisionecalcioa5.it/serie-a/" target="_blank" rel="noopener noreferrer">Serie A ufficiale ↗</a>
-            <a href="https://divisionecalcioa5.it/calendar/partite-e-risultati/" target="_blank" rel="noopener noreferrer">Partite e risultati ↗</a>
-            <a href="https://divisionecalcioa5.it/wp-content/uploads/2026/08/Calendario-Serie-A-KINTO-2026_27.pdf" target="_blank" rel="noopener noreferrer">Calendario PDF ↗</a>
-            <button type="button" class="matches-nav-btn" id="matchesRefreshBtn">Aggiorna</button>
-          </div>
-        </div>
-        <div class="matches-notice">
-          <strong>Fonti ufficiali e verifica punteggi reali.</strong>
-          <span>I risultati delle giornate non ancora disputate restano indicati come <strong>Programmata</strong> (nessuno 0–0 futuro trattato come finale). Le eventuali correzioni o convalide manuali ADMIN hanno sempre la priorità sui feed esterni. <strong>Voto non disponibile:</strong> non esiste una fonte pubblica documentata per voti, assist o bonus portiere.</span>
-        </div>
         <div class="matches-filter-card">
           <div class="matches-filter-row">
             <div class="matches-round-nav">
@@ -3777,6 +4208,28 @@
         </div>
         <div id="matchesGrid" class="matches-grid"></div>
         <div id="matchesUnlinkedEvents" style="margin-top:16px"></div>
+        <div class="cal-bottom-info">
+          <div class="section-head">
+            <div><span class="ed-skew-tag is-gold" style="margin-bottom:6px"><span>Campionato reale · Serie A Kinto</span></span><h2>Calendario &amp; Risultati Serie A.</h2></div>
+            <p>Tutte le 26 giornate (Andata e Ritorno), date, orari, risultati verificati e tabellini dalla Divisione Calcio a 5, con priorità alle convalide manuali ADMIN.</p>
+          </div>
+          <div class="serie-a-source-banner" aria-label="Fonte ufficiale calendario Serie A">
+            <div class="serie-a-source-meta">
+              <span class="serie-a-source-badge" id="serieASourceBadge">Divisione Calcio a 5</span>
+              <span id="serieASourceTimestamp">Caricamento stato fonte…</span>
+            </div>
+            <div class="serie-a-source-links">
+              <a href="https://divisionecalcioa5.it/serie-a/" target="_blank" rel="noopener noreferrer">Serie A ufficiale ↗</a>
+              <a href="https://divisionecalcioa5.it/calendar/partite-e-risultati/" target="_blank" rel="noopener noreferrer">Partite e risultati ↗</a>
+              <a href="https://divisionecalcioa5.it/wp-content/uploads/2026/08/Calendario-Serie-A-KINTO-2026_27.pdf" target="_blank" rel="noopener noreferrer">Calendario PDF ↗</a>
+              <button type="button" class="matches-nav-btn" id="matchesRefreshBtn">Aggiorna</button>
+            </div>
+          </div>
+          <div class="matches-notice">
+            <strong>Fonti ufficiali e verifica punteggi reali.</strong>
+            <span>I risultati delle giornate non ancora disputate restano indicati come <strong>Programmata</strong> (nessuno 0–0 futuro trattato come finale). Le eventuali correzioni o convalide manuali ADMIN hanno sempre la priorità sui feed esterni. <strong>Voto non disponibile:</strong> non esiste una fonte pubblica documentata per voti, assist o bonus portiere.</span>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -3965,6 +4418,40 @@
       <div class="cc-modal-actions">
         <button type="button" class="btn btn-ghost" id="customCalCancelBtn">Annulla</button>
         <button type="button" class="btn btn-create-calendar" id="customCalConfirmBtn">Genera calendario</button>
+      </div>
+    </div>
+  </div>
+  <div id="marketReleaseModal" class="release-modal" role="dialog" aria-modal="true" aria-labelledby="marketReleaseModalTitle" hidden>
+    <div class="release-modal-card">
+      <div class="release-modal-head">
+        <div>
+          <span class="release-modal-kicker">Conferma svincolo</span>
+          <h3 id="marketReleaseModalTitle">Vuoi davvero svincolare questo giocatore?</h3>
+        </div>
+        <button type="button" class="release-modal-close" id="marketReleaseCloseBtn" aria-label="Chiudi finestra">×</button>
+      </div>
+      <div class="release-modal-player">
+        <div id="marketReleaseModalAvatar"></div>
+        <div class="release-modal-player-info">
+          <strong id="marketReleaseModalName">—</strong>
+          <span id="marketReleaseModalMeta">—</span>
+        </div>
+      </div>
+      <div class="release-modal-credits">
+        <div class="release-credit-box">
+          <small>Crediti recuperati</small>
+          <strong id="marketReleaseModalRecovered">+0 cr</strong>
+        </div>
+        <div class="release-credit-box is-after">
+          <small id="marketReleaseModalAfterLabel">Disponibili dopo svincolo</small>
+          <strong id="marketReleaseModalAfter">0 cr</strong>
+        </div>
+      </div>
+      <p class="release-modal-note" id="marketReleaseModalNote"></p>
+      <p class="auth-error release-modal-error" id="marketReleaseModalError" role="alert" hidden></p>
+      <div class="release-modal-actions">
+        <button type="button" class="release-modal-cancel" id="marketReleaseCancelBtn">Annulla</button>
+        <button type="button" class="release-modal-confirm" id="marketReleaseConfirmBtn">Conferma svincolo</button>
       </div>
     </div>
   </div>

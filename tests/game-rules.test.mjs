@@ -1367,8 +1367,14 @@ test('Sport Editorial Restyling (FICUP NEWS): identità grafica avorio & dorato 
   const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
   const appText = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
-  // Identità Sport Editorial avorio chiaro, blu notte & dorato scuro (zero verde lime/link verdi residui)
-  for (const token of ['--ed-bg:#faf7ef', '--ed-navy:#0b1528', '--ed-gold:#b88000', '--ed-gold-bright:#d69a0e', '--ed-gold-dark:#704900', '--ed-red:#ef233c', 'Barlow Condensed', 'Plus Jakarta Sans']) {
+  // Nuova identità Fanta Futsal & FICUP: verde principale, blu notte secondario, oro dettagli, avorio & bianco superfici
+  for (const token of [
+    '--ed-green:#176b45', '--ed-green-light:#27865a', '--ed-green-soft:#e7f1e9', '--ed-green-pale:#f0f6f0',
+    '--ed-navy:#0b1528', '--ed-navy2:#132342',
+    '--ed-gold:#c6a052', '--ed-gold-bright:#d9b66b',
+    '--ed-bg:#faf7ef', '--ed-surface:#ffffff', '--ed-ink:#17251d', '--ed-muted:#66736a',
+    '--ed-red:#ef233c', 'Barlow Condensed', 'Plus Jakarta Sans'
+  ]) {
     assert.ok(indexText.includes(token), `Missing editorial token/font: ${token}`);
   }
   assert.doesNotMatch(indexText, /#18c945|#22e61d|#0fa936|#0a7d28|#e6fce9|#248a38|#1d752e|#165d24|#16a34a|#22c55e|#4ade80/);
@@ -1444,6 +1450,77 @@ test('Sport Editorial Restyling (FICUP NEWS): identità grafica avorio & dorato 
   const switchOccurrences = (indexText.match(/class="cal-unified-switch"/g) || []).length;
   assert.equal(switchOccurrences, 2, 'cal-unified-switch must appear on both Calendario views');
 });
+
+test('Calendario subito dopo il filtro in alto e Mercato unboxed Svincola + Acquista senza Proponi cambio', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+
+  // Calendario Serie A: filtro in alto e #matchesGrid subito dopo il filtro (prima dei banner informativi)
+  const calSection = indexText.slice(indexText.indexOf('id="partite"'), indexText.indexOf('id="campionato-classifica"'));
+  const serieAFilterIdx = calSection.indexOf('class="matches-filter-card"');
+  const serieAGridIdx = calSection.indexOf('id="matchesGrid"');
+  const serieASourceIdx = calSection.indexOf('class="serie-a-source-banner"');
+  const serieANoticeIdx = calSection.indexOf('class="matches-notice"');
+  assert.ok(serieAFilterIdx > 0 && serieAGridIdx > serieAFilterIdx, '#matchesGrid deve seguire subito .matches-filter-card');
+  assert.ok(serieASourceIdx > serieAGridIdx && serieANoticeIdx > serieAGridIdx, 'Banner/note Serie A devono restare sotto al calendario');
+
+  // Calendario Lega H2H: filtro in alto e #leagueCalendarGrid subito dopo il filtro
+  const h2hStart = indexText.indexOf('<div data-app-panel="lega-calendario">');
+  const h2hEnd = indexText.indexOf('<!-- 4C. PUNTEGGI FANTASY -->');
+  const h2hSection = indexText.slice(h2hStart, h2hEnd);
+  const h2hFilterIdx = h2hSection.indexOf('league-cal-filter-card');
+  const h2hGridIdx = h2hSection.indexOf('id="leagueCalendarGrid"');
+  const h2hBannerIdx = h2hSection.indexOf('id="leagueCalendarBanner"');
+  assert.ok(h2hFilterIdx > 0 && h2hGridIdx > h2hFilterIdx, '#leagueCalendarGrid deve seguire subito il filtro H2H');
+  assert.ok(h2hBannerIdx > h2hGridIdx, '#leagueCalendarBanner deve trovarsi sotto al calendario H2H');
+
+  // Mercato: zero "Mercato · sostituzione (1 per 1)" e zero "Proponi cambio", flusso Svincola -> Acquista
+  assert.doesNotMatch(indexText, /Mercato\s*·\s*sostituzione\s*\(1\s*per\s*1\)/i);
+  assert.doesNotMatch(gameText, /Proponi cambio/i);
+  for (const id of ['marketWorkspace', 'marketSquadSection', 'marketSquadList', 'marketReleaseBanner', 'marketSlotTicks', 'marketRoleTabs']) {
+    assert.match(indexText, new RegExp(`id="${id}"`), `Missing market element #${id}`);
+  }
+  assert.match(gameText, /function renderMarketSquad\(/);
+  assert.match(gameText, /function handleMarketReleaseAction\(/);
+  assert.match(gameText, /function handleMarketBuyAction\(/);
+  assert.match(gameText, /'Svincola'/);
+  assert.match(gameText, /'Acquista'/);
+});
+
+test('Modale di conferma svincolo mercato, protezione doppio click e toast sopra bottom nav mobile', () => {
+  const indexText = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const gameText = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+
+  // Toast visibile sopra la barra di navigazione inferiore su mobile
+  assert.match(indexText, /\.toast\{[\s\S]*z-index:1200!important;/);
+  assert.match(indexText, /@media\s*\(max-width:860px\)\{\s*\.toast\{[\s\S]*bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)!important;/);
+
+  // Modale conferma svincolo reale e sopra la navigazione
+  assert.match(indexText, /\.release-modal\{[\s\S]*z-index:1300!important;/);
+  assert.match(indexText, /\.release-modal-card\{[\s\S]*max-height:calc\(100dvh - 32px\);overflow-y:auto;/);
+  for (const id of [
+    'marketReleaseModal', 'marketReleaseModalTitle', 'marketReleaseModalAvatar',
+    'marketReleaseModalName', 'marketReleaseModalMeta',
+    'marketReleaseModalRecovered', 'marketReleaseModalAfter',
+    'marketReleaseModalNote', 'marketReleaseModalError',
+    'marketReleaseConfirmBtn', 'marketReleaseCancelBtn', 'marketReleaseCloseBtn'
+  ]) {
+    assert.match(indexText, new RegExp(`id="${id}"`), `Missing release modal element #${id}`);
+  }
+  assert.match(indexText, />Conferma svincolo<\/button>/);
+  assert.match(indexText, />Annulla<\/button>/);
+  assert.match(indexText, /<meta name="theme-color" content="#176b45">/);
+
+  // Logica di conferma e guardia doppio click senza window.confirm/window.alert
+  assert.match(gameText, /function openMarketReleaseModal\(/);
+  assert.match(gameText, /function closeMarketReleaseModal\(/);
+  assert.match(gameText, /function confirmMarketRelease\(/);
+  assert.match(gameText, /releasingPlayer:\s*false/);
+  assert.match(gameText, /if \(state\.releasingPlayer \|\| state\.loading\) return;/);
+  assert.match(gameText, /Vuoi davvero svincolare \$\{player\.name\}\?/);
+  assert.match(gameText, /summary\.remaining \+ priceOut/);
+});
+
 
 
 
